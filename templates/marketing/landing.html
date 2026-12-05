@@ -12,6 +12,31 @@
   .lp-conversion-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8rem;margin:1.1rem 0 2rem;padding:1.1rem 1.25rem;background:#fff;border:1px solid #CFFAFE;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.06); }
   .lp-conversion-actions .btn-primary { background:#0891B2;border-color:#0891B2; }
   .lp-conversion-actions .btn-primary:hover { background:#0E7490;border-color:#0E7490; }
+  .lp-start-cta {
+    position:relative;
+    isolation:isolate;
+    background-image:linear-gradient(110deg,transparent 0%,rgba(255,255,255,.22) 46%,transparent 62%);
+    background-size:220% 100%;
+    background-position:120% 0;
+    box-shadow:0 7px 18px rgba(8,145,178,.24);
+    animation:lp-start-glow 3.6s ease-in-out infinite,lp-start-sheen 5.8s ease-in-out infinite;
+    transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease;
+  }
+  .lp-start-cta:hover {
+    animation-play-state:paused;
+    transform:translateY(-2px);
+    box-shadow:0 11px 25px rgba(8,145,178,.32);
+  }
+  .lp-start-cta:active { transform:translateY(0) scale(.98); }
+  .lp-start-cta:focus-visible { outline:3px solid rgba(8,145,178,.35);outline-offset:3px; }
+  @keyframes lp-start-glow {
+    0%,100% { box-shadow:0 6px 16px rgba(8,145,178,.19); }
+    50% { box-shadow:0 9px 24px rgba(8,145,178,.34); }
+  }
+  @keyframes lp-start-sheen {
+    0%,62% { background-position:120% 0; }
+    82%,100% { background-position:-120% 0; }
+  }
   .lp-conversion-note { flex-basis:100%;margin:0;text-align:center;color:#64748B;font-size:.78rem; }
   .lp-hero-meta { display:flex;flex-wrap:wrap;gap:1.5rem;margin-top:2rem;padding-top:1.5rem;border-top:1px solid #E2E8F0; }
   .lp-hero-meta div strong { display:block;font-size:1.35rem;font-weight:800;color:#0F172A;letter-spacing:-.02em; }
@@ -65,7 +90,10 @@
     .lp-hero-visual{order:1;min-height:360px;margin-bottom:.25rem}
   }
   @media (max-width:600px) { .lp-conversion-actions{align-items:stretch;flex-direction:column;margin-top:.75rem;padding:1rem}.lp-conversion-actions .btn{width:100%;text-align:center}.lp-hero-meta{gap:1rem}.lp-hero-visual{min-height:360px}.lp-visual-card{top:22%;width:min(86%,250px)} }
-  @media (prefers-reduced-motion:reduce) { .lp-visual-card{transition:none!important} }
+  @media (prefers-reduced-motion:reduce) {
+    .lp-visual-card{transition:none!important}
+    .lp-start-cta{animation:none!important;transition:none!important;background-image:none!important}
+  }
   .lp-capabilities { margin-top:.25rem; }
   .lp-cap-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem; }
   .lp-cap { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.9rem;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:1.05rem 1.1rem;text-decoration:none;transition:transform .16s,box-shadow .16s,border-color .16s; }
@@ -195,7 +223,7 @@
       </div>
     </div>
     <div class="lp-conversion-actions" aria-label="Get started with MaterialHub">
-      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket"></i> Start 45-Day Free Trial</a>
+      <a class="btn btn-primary btn-lg lp-start-cta" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket"></i> Start 45-Day Free Trial</a>
       <a class="btn btn-secondary btn-lg" href="{{ url_for('growth.demo') }}"><i class="fas fa-route"></i> Explore Sample Workflow</a>
       <p class="lp-conversion-note">Start with a free trial, or explore a clearly labelled sample project before creating your workspace.</p>
     </div>
@@ -289,7 +317,7 @@
   </section>
   <section class="lp-cta">
     <h2>Ready to bring your material workflow under control?</h2><p>Explore the sample workflow, then start your 45-day free trial when you are ready.</p>
-    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start 45-Day Free Trial</a>
+    <a class="btn btn-primary btn-lg lp-start-cta" href="{{ url_for('auth.register') }}">Start 45-Day Free Trial</a>
     <a class="btn btn-lg lp-cta-secondary" href="{{ url_for('growth.contact') }}">Talk to Our Team</a>
   </section>
 </div>
