@@ -9,7 +9,10 @@
   .lp-hero h1 { margin:0 0 1rem;font-size:clamp(1.85rem,4.2vw,3.1rem);font-weight:800;letter-spacing:-.03em;line-height:1.12;color:#0F172A; }
   .lp-hero h1 span { color:#0E7490; }
   .lp-hero-lead { margin:0;max-width:560px;font-size:1.05rem;line-height:1.65;color:#64748B; }
-  .lp-hero-actions { display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.85rem; }
+  .lp-conversion-actions { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.8rem;margin:1.1rem 0 2rem;padding:1.1rem 1.25rem;background:#fff;border:1px solid #CFFAFE;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,.06); }
+  .lp-conversion-actions .btn-primary { background:#0891B2;border-color:#0891B2; }
+  .lp-conversion-actions .btn-primary:hover { background:#0E7490;border-color:#0E7490; }
+  .lp-conversion-note { flex-basis:100%;margin:0;text-align:center;color:#64748B;font-size:.78rem; }
   .lp-hero-meta { display:flex;flex-wrap:wrap;gap:1.5rem;margin-top:2rem;padding-top:1.5rem;border-top:1px solid #E2E8F0; }
   .lp-hero-meta div strong { display:block;font-size:1.35rem;font-weight:800;color:#0F172A;letter-spacing:-.02em; }
   .lp-hero-meta div span { font-size:.8rem;color:#64748B;font-weight:500; }
@@ -61,7 +64,7 @@
     .lp-hero-grid > :first-child{order:2}
     .lp-hero-visual{order:1;min-height:360px;margin-bottom:.25rem}
   }
-  @media (max-width:600px) { .lp-hero-actions{flex-direction:column;align-items:stretch}.lp-hero-meta{gap:1rem}.lp-hero-visual{min-height:360px}.lp-visual-card{top:22%;width:min(86%,250px)} }
+  @media (max-width:600px) { .lp-conversion-actions{align-items:stretch;flex-direction:column;margin-top:.75rem;padding:1rem}.lp-conversion-actions .btn{width:100%;text-align:center}.lp-hero-meta{gap:1rem}.lp-hero-visual{min-height:360px}.lp-visual-card{top:22%;width:min(86%,250px)} }
   @media (prefers-reduced-motion:reduce) { .lp-visual-card{transition:none!important} }
   .lp-capabilities { margin-top:.25rem; }
   .lp-cap-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem; }
@@ -121,11 +124,7 @@
       <div>
         <div class="lp-hero-badge"><i class="fas fa-industry"></i> Construction & EPC</div>
         <h1>Know what you need.<br>Know <span>where it is</span>.<br>Know when it will arrive.</h1>
-        <p class="lp-hero-lead">MaterialHub connects demand, procurement, suppliers, delivery, quality, warehouse traceability and operational control — one serious workspace for industrial projects.</p>
-        <div class="lp-hero-actions">
-          <a class="btn btn-primary btn-lg" href="{{ url_for('growth.demo') }}"><i class="fas fa-play-circle"></i> Explore Demo</a>
-          <a class="btn btn-secondary btn-lg" href="{{ url_for('growth.contact') }}">Request a Demo</a>
-        </div>
+        <p class="lp-hero-lead">Control the complete material lifecycle in one workspace — from engineering demand and requisitions to purchasing, delivery, quality inspection, warehouse receipt and issue to site.</p>
         <div class="lp-hero-meta">
           <div><strong>MR → PO</strong><span>Engineering to Procurement</span></div>
           <div><strong>Delivery → WH</strong><span>Receive, QC & stock</span></div>
@@ -195,6 +194,11 @@
         </div>
       </div>
     </div>
+    <div class="lp-conversion-actions" aria-label="Get started with MaterialHub">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket"></i> Start 45-Day Free Trial</a>
+      <a class="btn btn-secondary btn-lg" href="{{ url_for('growth.demo') }}"><i class="fas fa-route"></i> Explore Sample Workflow</a>
+      <p class="lp-conversion-note">Start with a free trial, or explore a clearly labelled sample project before creating your workspace.</p>
+    </div>
   </section>
   <section class="lp-section lp-capabilities">
     <div class="lp-section-head">
@@ -262,13 +266,15 @@
 
   <section class="lp-section">
     <div class="lp-flow">
-      <div class="lp-section-head" style="margin-bottom:0;"><h2>How materials move</h2><p>A single operational chain — no disconnected spreadsheets.</p></div>
+      <div class="lp-section-head" style="margin-bottom:0;"><h2>How materials move</h2><p>Follow each material from its controlled identity to its final project use, with every handoff connected.</p></div>
       <div class="lp-flow-steps">
-        <div class="lp-step"><div class="lp-step-num">1</div><strong>Demand</strong><span>Requisition</span></div>
-        <div class="lp-step"><div class="lp-step-num">2</div><strong>Source</strong><span>RFQ → PO</span></div>
-        <div class="lp-step"><div class="lp-step-num">3</div><strong>Deliver</strong><span>Inbound logistics</span></div>
-        <div class="lp-step"><div class="lp-step-num">4</div><strong>Receive</strong><span>QC & stock</span></div>
-        <div class="lp-step"><div class="lp-step-num">5</div><strong>Issue</strong><span>To site / job</span></div>
+        <div class="lp-step"><div class="lp-step-num">1</div><strong>Material Master</strong><span>Identify & classify</span></div>
+        <div class="lp-step"><div class="lp-step-num">2</div><strong>Engineering Demand</strong><span>Define project need</span></div>
+        <div class="lp-step"><div class="lp-step-num">3</div><strong>Requisition (MR)</strong><span>Request & approve</span></div>
+        <div class="lp-step"><div class="lp-step-num">4</div><strong>RFQ & Purchase Order</strong><span>Source, compare & order</span></div>
+        <div class="lp-step"><div class="lp-step-num">5</div><strong>Delivery</strong><span>Track inbound shipment</span></div>
+        <div class="lp-step"><div class="lp-step-num">6</div><strong>Receiving & QC</strong><span>Inspect & accept</span></div>
+        <div class="lp-step"><div class="lp-step-num">7</div><strong>Warehouse & Issue</strong><span>Store, issue & reconcile</span></div>
       </div>
     </div>
   </section>
@@ -282,9 +288,9 @@
     </div>
   </section>
   <section class="lp-cta">
-    <h2>Ready to run materials with control?</h2><p>Start free. Scale when your projects demand it.</p>
-    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create account</a>
-    <a class="btn btn-lg lp-cta-secondary" href="{{ url_for('growth.demo') }}">View demo</a>
+    <h2>Ready to bring your material workflow under control?</h2><p>Explore the sample workflow, then start your 45-day free trial when you are ready.</p>
+    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start 45-Day Free Trial</a>
+    <a class="btn btn-lg lp-cta-secondary" href="{{ url_for('growth.contact') }}">Talk to Our Team</a>
   </section>
 </div>
 {% endblock %}
