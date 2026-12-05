@@ -160,6 +160,29 @@ def _resolve_database_url() -> str:
     )
 
 
+def _reset_public_schema_if_requested() -> bool:
+    """Perform an explicitly authorized, one-time production schema reset."""
+    if os.getenv("MATERIALHUB_RESET_DATABASE") != "RESET_PUBLIC_SCHEMA":
+        return False
+
+    if os.getenv("VERCEL_ENV") != "production":
+        raise RuntimeError(
+            "MATERIALHUB_RESET_DATABASE is only permitted in a production deployment."
+        )
+
+    engine = current_app.extensions["sqlalchemy"].engine
+    print(
+        "[vercel_migrate] explicit one-time reset requested; "
+        "dropping and recreating PostgreSQL schema public."
+    )
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public AUTHORIZATION CURRENT_USER"))
+
+    print("[vercel_migrate] public schema reset completed.")
+    return True
+
+
 def main() -> None:
     # Only run migrations on production builds.
     if os.getenv("VERCEL_ENV") != "production":
@@ -189,6 +212,9 @@ def main() -> None:
     app = create_app("production")
 
     with app.app_context():
+        reset_performed = _reset_public_schema_if_requested()
+        if reset_performed:
+            print("[vercel_migrate] applying all migrations to the empty database...")
         if not _reconcile_existing_baseline():
             print("[vercel_migrate] running Alembic upgrade()...")
             upgrade()
