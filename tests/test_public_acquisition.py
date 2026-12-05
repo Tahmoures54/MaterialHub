@@ -1,7 +1,5 @@
 """Regression tests for the public acquisition funnel and crawl metadata."""
 
-from email import message_from_string
-
 from models import ContactInquiry
 
 
@@ -103,13 +101,16 @@ def test_sales_email_notification_is_optional_and_sends(monkeypatch):
 
 
 def test_contact_is_not_broken_when_sales_email_fails(app, client, monkeypatch):
-    def fail_notification(_inquiry):
-        raise RuntimeError("mail service unavailable")
+    from services import sales_notifications
 
-    monkeypatch.setattr(
-        "blueprints.growth.send_sales_inquiry_notification",
-        fail_notification,
-    )
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("MAIL_FROM", "notices@example.test")
+    monkeypatch.setenv("SALES_NOTIFICATION_TO", "sales@example.test")
+
+    def fail_smtp(*_args, **_kwargs):
+        raise OSError("SMTP unavailable")
+
+    monkeypatch.setattr(sales_notifications.smtplib, "SMTP", fail_smtp)
     response = client.post(
         "/contact",
         data={
