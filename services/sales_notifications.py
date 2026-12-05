@@ -1,16 +1,16 @@
 """Low-volume, best-effort Resend notifications for important business events."""
 
+import http.client
 import json
 import logging
 import os
-import urllib.error
-import urllib.request
+import ssl
 from datetime import datetime, timezone
 
 from redis import Redis
 
 logger = logging.getLogger(__name__)
-RESEND_EMAILS_URL = "https://api.resend.com/emails"
+RESEND_API_HOST = "api.resend.com"
 REDIS_DAILY_LIMIT_SCRIPT = """
 local count = redis.call('INCR', KEYS[1])
 if count == 1 then
@@ -80,24 +80,28 @@ def send_sales_inquiry_notification(inquiry) -> bool:
                 f"Inquiry ID: {inquiry_id}\n"
             ),
         }
-        request = urllib.request.Request(
-            RESEND_EMAILS_URL,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "Idempotency-Key": f"materialhub-inquiry/{inquiry_id}",
-            },
-            method="POST",
-        )
-        with urllib.request.urlopen(request, timeout=10) as response:
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Idempotency-Key": f"materialhub-inquiry/{inquiry_id}",
+        }
+        with http.client.HTTPSConnection(
+            RESEND_API_HOST,
+            timeout=10,
+            context=ssl.create_default_context(),
+        ) as connection:
+            connection.request(
+                "POST",
+                "/emails",
+                body=json.dumps(payload).encode("utf-8"),
+                headers=headers,
+            )
+            response = connection.getresponse()
             if response.status not in (200, 201):
                 logger.warning("Resend rejected inquiry alert (HTTP %s).", response.status)
                 return False
+            response.read()
         return True
-    except urllib.error.HTTPError as exc:
-        logger.warning("Resend inquiry alert failed (HTTP %s).", exc.code)
-        return False
     except Exception as exc:
         logger.warning("Resend inquiry alert failed (%s).", type(exc).__name__)
         return False
