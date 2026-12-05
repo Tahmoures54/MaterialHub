@@ -2,7 +2,7 @@
 
 **Target:** current `main` release candidate  
 **Last reviewed:** 2026-12-05  
-**Current main baseline:** `f4147bf33b33124fd272d6c7096e6ab8e28d25b4`  
+**Current main baseline:** `8dce6523ae3a3a7dd87653c15b5dff81a610b8a8`  
 **Production deployment:** `dpl_9nZsdjq388aVBLc2vccN2EDLtuzq`  
 **Decision:** deployed and CI-verified; commercial go-live remains gated.
 
@@ -18,10 +18,11 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 ## 2. Verified release facts
 
-- PR #5, #6 and #7 are merged.
-- Main CI run #483 passed Quality, PostgreSQL Integration and Docker/Trivy.
-- Vercel reports the latest production deployment READY and associates it with the current main commit.
-- PostgreSQL migration head `20261017_0018` and 36 tables were verified during deployment.
+- PR #5, #6, #7 and #8 are merged.
+- Main CI run #483 passed Quality, PostgreSQL Integration and Docker/Trivy for the pre-audit baseline.
+- The documentation audit in PR #8 passed Quality, PostgreSQL Integration and Docker/Trivy before merge.
+- Vercel reported the prior production deployment READY; the latest main commit must be redeployed and verified independently.
+- PostgreSQL migration head `20261017_0018` and 36 tables were verified during the prior deployment.
 - The verified production hostname is `https://material-hub-pied.vercel.app`.
 - No destructive database reset was performed.
 - A READY deployment and green CI do not replace the live acceptance tests below.
@@ -71,9 +72,22 @@ Record tester, date, deployment ID, evidence and pass/fail result for each accep
 
 The application stores contact inquiries in PostgreSQL and provides a platform-administrator-only inbox at `/admin/inquiries` for the latest 100 entries.
 
-The inbox does **not** send email, Telegram or webhook alerts by itself. Before marketing campaigns:
-- Configure SMTP or an approved webhook using provider-side secrets.
-- Send a test inquiry and confirm delivery, retry/failure behavior and that secrets are not logged.
+Optional best-effort SMTP alerts are implemented for new inquiries. They are disabled until the following Vercel environment variables are configured:
+
+| Variable | Purpose |
+|---|---|
+| `SMTP_HOST` | SMTP server hostname |
+| `SMTP_PORT` | SMTP port (default 587) |
+| `SMTP_USERNAME` | SMTP login username (optional if relay allows unauthenticated sending) |
+| `SMTP_PASSWORD` | SMTP login password |
+| `SMTP_USE_TLS` | Enable STARTTLS; defaults to true |
+| `SMTP_TIMEOUT` | Connection timeout in seconds (default 10) |
+| `MAIL_FROM` | Verified sender address |
+| `SALES_NOTIFICATION_TO` | Sales inbox recipient |
+
+Set credentials as Sensitive environment variables in Vercel, for Production and Preview as appropriate. Do not send credentials in chat or commit them. After configuration, submit a synthetic inquiry and verify delivery. A mail failure is logged only by exception type and does not discard the inquiry or fail the form submission. Email delivery is best-effort, not a durable queue; continue reviewing the admin inbox.
+
+Also:
 - Assign a named sales owner and a response-time target.
 - Document the daily inbox review process.
 
@@ -101,7 +115,7 @@ The inbox does **not** send email, Telegram or webhook alerts by itself. Before 
 - [ ] Real-operator login, 2FA, recovery and RBAC accepted.
 - [ ] Two-company tenant isolation accepted.
 - [ ] Full material workflow accepted.
-- [ ] Inquiry notification channel tested and sales owner assigned.
+- [ ] SMTP inquiry notification configured and tested; sales owner assigned.
 - [ ] Encrypted off-host backup schedule active and production restore rehearsal passed.
 - [ ] Synthetic demo tenant, onboarding guide and walkthrough ready.
 - [ ] Pilot customer acceptance completed.

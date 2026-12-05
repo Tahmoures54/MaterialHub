@@ -27,7 +27,12 @@ def test_public_landing_page_does_not_request_missing_logo(client):
     assert b"/static/logo.png" not in response.data
 
 
-def test_contact_request_is_persisted_for_sales_follow_up(app, client):
+def test_contact_request_is_persisted_for_sales_follow_up(app, client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "blueprints.growth.send_sales_inquiry_notification",
+        lambda inquiry: calls.append(inquiry.email),
+    )
     response = client.post(
         "/contact",
         data={
@@ -46,6 +51,82 @@ def test_contact_request_is_persisted_for_sales_follow_up(app, client):
         ).one()
         assert inquiry.company == "Example EPC"
         assert inquiry.source == "website"
+    assert calls == ["release-test@example.com"]
+
+
+def test_sales_email_notification_is_optional_and_sends(monkeypatch):
+    from services import sales_notifications
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_USE_TLS", "true")
+    monkeypatch.setenv("MAIL_FROM", "notices@example.test")
+    monkeypatch.setenv("SALES_NOTIFICATION_TO", "sales@example.test")
+    monkeypatch.setenv("SMTP_USERNAME", "smtp-user")
+    monkeypatch.setenv("SMTP_PASSWORD", "smtp-password")
+    sent = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            assert (host, port, timeout) == ("smtp.example.test", 587, 10.0)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def starttls(self):
+            sent["tls"] = True
+
+        def login(self, username, password):
+            sent["login"] = (username, password)
+
+        def send_message(self, message):
+            sent["message"] = message
+
+    monkeypatch.setattr(sales_notifications.smtplib, "SMTP", FakeSMTP)
+    inquiry = ContactInquiry(
+        name="Procurement Lead",
+        email="buyer@example.test",
+        company="Example EPC",
+        message="Please arrange a demo.",
+    )
+
+    assert sales_notifications.send_sales_inquiry_notification(inquiry) is True
+    assert sent["tls"] is True
+    assert sent["login"] == ("smtp-user", "smtp-password")
+    assert sent["message"]["To"] == "sales@example.test"
+    assert "buyer@example.test" in sent["message"].get_content()
+
+
+def test_contact_is_not_broken_when_sales_email_fails(app, client, monkeypatch):
+    from services import sales_notifications
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("MAIL_FROM", "notices@example.test")
+    monkeypatch.setenv("SALES_NOTIFICATION_TO", "sales@example.test")
+
+    def fail_smtp(*_args, **_kwargs):
+        raise OSError("SMTP unavailable")
+
+    monkeypatch.setattr(sales_notifications.smtplib, "SMTP", fail_smtp)
+    response = client.post(
+        "/contact",
+        data={
+            "name": "Durable Inquiry",
+            "email": "durable@example.test",
+            "company": "Example EPC",
+            "message": "Persist even if email is down.",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 302
+    with app.app_context():
+        assert ContactInquiry.query.filter_by(
+            email="durable@example.test"
+        ).one()
 
 
 def test_sales_inquiry_inbox_is_admin_only(app, client):
