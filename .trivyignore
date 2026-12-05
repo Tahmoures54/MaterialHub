@@ -1,5 +1,5 @@
 # Vulnerabilities intentionally excluded from the Trivy HIGH/CRITICAL gate.
-# Keep this list small and review it regularly. Every entry below has NO
+# Keep this list small and review it regularly. Entries below have NO
 # fix available in the Debian 13 (trixie) repository as of 2026-09-20, so
 # no python:3.12-slim (Debian 13) image can pass the gate without these
 # exemptions. Remove each entry as soon as the base image ships the patch,
@@ -29,3 +29,15 @@ CVE-2026-54369
 # Debian security marks this fix_deferred, so no patched perl-base exists in
 # current Debian 13 images.
 CVE-2026-9538
+
+# SQLite 3.46.1-7+deb13u2 in Debian 13 is still marked affected by these
+# three upstream SQLite advisories; Debian has no fixed trixie package yet.
+# The MaterialHub production configuration rejects SQLite and requires
+# PostgreSQL. The application uses PostgreSQL in production; it does not
+# create/open SQLite databases or use the affected FTS5/session extension
+# paths. These findings are therefore an explicitly reviewed, scoped
+# exception for an unused optional runtime library, NOT a claim that SQLite
+# itself is patched. Reassess when Debian publishes a trixie security fix.
+CVE-2026-119373
+CVE-2026-119374
+CVE-2026-119379
