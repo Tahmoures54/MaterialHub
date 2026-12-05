@@ -1,7 +1,6 @@
 """Regression tests for the public acquisition funnel and low-volume Resend alerts."""
 
-import urllib.request
-from urllib.error import URLError
+import http.client
 
 from models import ContactInquiry
 
@@ -21,11 +20,29 @@ class FakeRedis:
 class FakeResponse:
     status = 200
 
+    def read(self):
+        return b'{"id":"email_test_id"}'
+
+
+class FakeHTTPSConnection:
+    def __init__(self, host, timeout, context):
+        assert host == "api.resend.com"
+        assert timeout == 10
+        assert context is not None
+        self.request_data = None
+
     def __enter__(self):
         return self
 
     def __exit__(self, *_args):
         return False
+
+    def request(self, method, path, body, headers):
+        self.request_data = (method, path, body, headers)
+        FakeHTTPSConnection.last_request = self.request_data
+
+    def getresponse(self):
+        return FakeResponse()
 
 
 def configure_resend(monkeypatch):
@@ -93,14 +110,11 @@ def test_resend_notification_sends_once_with_idempotency_and_daily_cap(monkeypat
     configure_resend(monkeypatch)
     fake_redis = FakeRedis(count=1)
     monkeypatch.setattr(sales_notifications.Redis, "from_url", lambda *_a, **_k: fake_redis)
-    captured = {}
-
-    def fake_urlopen(request, timeout):
-        captured["request"] = request
-        captured["timeout"] = timeout
-        return FakeResponse()
-
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(
+        sales_notifications.http.client,
+        "HTTPSConnection",
+        FakeHTTPSConnection,
+    )
     inquiry = ContactInquiry(
         id=42,
         name="Procurement Lead",
@@ -110,12 +124,11 @@ def test_resend_notification_sends_once_with_idempotency_and_daily_cap(monkeypat
     )
 
     assert sales_notifications.send_sales_inquiry_notification(inquiry) is True
-    request = captured["request"]
-    assert request.full_url == "https://api.resend.com/emails"
-    assert request.get_header("Authorization") == "Bearer re_test_key"
-    assert request.get_header("Idempotency-key") == "materialhub-inquiry/42"
-    assert captured["timeout"] == 10
-    assert b"buyer@example.test" in request.data
+    method, path, body, headers = FakeHTTPSConnection.last_request
+    assert (method, path) == ("POST", "/emails")
+    assert headers["Authorization"] == "Bearer re_test_key"
+    assert headers["Idempotency-Key"] == "materialhub-inquiry/42"
+    assert b"buyer@example.test" in body
     assert fake_redis.closed is True
 
 
@@ -126,8 +139,8 @@ def test_resend_alert_is_suppressed_after_daily_limit(monkeypatch):
     fake_redis = FakeRedis(count=4)
     monkeypatch.setattr(sales_notifications.Redis, "from_url", lambda *_a, **_k: fake_redis)
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        sales_notifications.http.client,
+        "HTTPSConnection",
         lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("must not send")),
     )
     inquiry = ContactInquiry(
@@ -149,8 +162,8 @@ def test_resend_alert_fails_closed_when_redis_is_unavailable(monkeypatch):
 
     monkeypatch.setattr(sales_notifications.Redis, "from_url", unavailable)
     monkeypatch.setattr(
-        urllib.request,
-        "urlopen",
+        sales_notifications.http.client,
+        "HTTPSConnection",
         lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("must not send")),
     )
     inquiry = ContactInquiry(id=44, name="Lead", email="lead@example.test")
@@ -169,9 +182,13 @@ def test_resend_failure_does_not_break_inquiry_submission(app, client, monkeypat
     )
 
     def fail_resend(*_args, **_kwargs):
-        raise URLError("Resend unavailable")
+        raise OSError("Resend unavailable")
 
-    monkeypatch.setattr(urllib.request, "urlopen", fail_resend)
+    monkeypatch.setattr(
+        sales_notifications.http.client,
+        "HTTPSConnection",
+        fail_resend,
+    )
     response = client.post(
         "/contact",
         data={
