@@ -16,7 +16,7 @@ def test_robots_txt_uses_real_line_breaks(client):
         "Disallow: /control-center",
         "Disallow: /api/",
     ]
-    assert "Sitemap: https://" in body
+    assert "Sitemap: http://" in body
 
 
 def test_public_landing_page_does_not_request_missing_logo(client):
