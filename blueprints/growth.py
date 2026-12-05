@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from models import ContactInquiry
 from extensions import db
+from services.sales_notifications import send_sales_inquiry_notification
 
 growth_bp = Blueprint("growth", __name__)
 
@@ -37,6 +38,8 @@ def contact():
         )
         db.session.add(inquiry)
         db.session.commit()
+        # Persist first; email is best-effort and must never break the public form.
+        send_sales_inquiry_notification(inquiry)
         flash("Thank you. Your demo request has been received.", "success")
         return redirect(url_for("growth.contact"))
     return render_template("marketing/contact.html")
