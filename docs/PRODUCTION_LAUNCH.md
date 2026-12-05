@@ -1,181 +1,112 @@
 # MaterialHub — Production Launch Guide
 
-**Version target:** v1.1.0+  
-**Last updated:** 2026-10-18
+**Target:** current `main` release candidate  
+**Last reviewed:** 2026-12-05  
+**Current main baseline:** `f4147bf33b33124fd272d6c7096e6ab8e28d25b4`  
+**Production deployment:** `dpl_9nZsdjq388aVBLc2vccN2EDLtuzq`  
+**Decision:** deployed and CI-verified; commercial go-live remains gated.
 
-This document is the single checklist to take MaterialHub from “code ready” to “live with real users and real data”.
-
----
-
-## 1. Architecture (final)
-
-```
-Internet
-   │
-   ▼
-Nginx (TLS termination, ports 80/443)
-   │  private Docker network
-   ▼
-Gunicorn × 3 workers  →  Flask (wsgi:app)
-   │
-   ├── PostgreSQL 16 (persistent volume)
-   └── Redis 7 (rate-limit + session support)
-```
+This guide distinguishes deployment checks from acceptance checks that require real production traffic, operator accounts or customer participation.
 
 ---
 
-## 2. Pre-flight checklist
+## 1. Production architecture
 
-### Secrets & environment
-- [ ] Copy `.env.prod.example` → `.env.prod`
-- [ ] Generate `SECRET_KEY` (≥ 32 bytes):
-  ```bash
-  python -c "import secrets; print(secrets.token_hex(32))"
-  ```
-- [ ] Create `secrets/` directory (never commit it):
-  ```bash
-  mkdir -p secrets
-  openssl rand -base64 32 > secrets/postgres_password
-  # place real TLS cert/key:
-  # secrets/tls_cert   (fullchain.pem)
-  # secrets/tls_key    (privkey.pem)
-  ```
-- [ ] Set `POSTGRES_DB` and `POSTGRES_USER` in `.env.prod`
-- [ ] Confirm `FLASK_ENV=production`
-- [ ] Set `PUBLIC_BASE_URL` to the canonical HTTPS origin (never derive recovery links from request Host headers)
-- [ ] Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME` / `SMTP_PASSWORD` if required by the provider, and verified `MAIL_FROM`
-- [ ] Send and receive a real recovery email in staging before enabling customer accounts
+The repository includes a Docker production topology using Nginx for TLS termination, Gunicorn/Flask application workers, PostgreSQL and Redis. The Vercel production deployment is a separate serverless hosting target and should not be assumed to run that Docker topology.
 
-### Domain & TLS
-- [ ] DNS A/AAAA records point to the server
-- [ ] Valid certificate (Let’s Encrypt or commercial)
-- [ ] Nginx config in `nginx/nginx.conf` references the secrets
+Production configuration requires PostgreSQL and shared rate-limit storage. The application rejects `memory://` rate-limit storage when production mode is selected.
 
-### Database
-- [ ] Review Alembic history (`migrations/versions/`) and confirm one head (`20261017_0018` for this branch)
-- [ ] Run `flask db upgrade` on a staging copy before production; do not stamp an existing database until its schema has been verified
-- [ ] If the DB already exists outside Alembic, stamp the correct baseline first
-- [ ] Plan first backup immediately after migrate
+## 2. Verified release facts
 
----
+- PR #5, #6 and #7 are merged.
+- Main CI run #483 passed Quality, PostgreSQL Integration and Docker/Trivy.
+- Vercel reports the latest production deployment READY and associates it with the current main commit.
+- PostgreSQL migration head `20261017_0018` and 36 tables were verified during deployment.
+- The verified production hostname is `https://material-hub-pied.vercel.app`.
+- No destructive database reset was performed.
+- A READY deployment and green CI do not replace the live acceptance tests below.
 
-## 3. Deploy commands
+## 3. Environment and secret handling
+
+- Set `SECRET_KEY` to a randomly generated value of at least 32 bytes.
+- Keep database, Redis, SMTP and webhook credentials in the hosting provider's secret store; never commit them or paste them into issues/logs.
+- Review duplicate/legacy PostgreSQL aliases in Vercel and remove unused aliases only after confirming which variables the runtime and migration commands consume.
+- Prefer Sensitive visibility for secret environment variables. Reclassify visibility without changing values where possible.
+- Do not rotate `SECRET_KEY` without a plan for existing encrypted TOTP data and account recovery.
+- Coordinate database password rotation between Neon and Vercel.
+- Verify `RATELIMIT_STORAGE_URI` points to shared Redis-compatible storage in the production environment; test actual behavior from deployed requests.
+
+## 4. Database and backups
+
+- Confirm the single Alembic head is `20261017_0018`.
+- Apply migrations through the controlled deployment process; never edit an already-applied migration.
+- Do not run database reset or demo-seed commands against Production.
+- CI validates migrations and backup/restore against isolated PostgreSQL test databases.
+- Still required: schedule encrypted off-host production backups, document retention, and restore a real production backup into a separate isolated database. Verify row counts and application-level integrity before declaring the rehearsal successful.
+
+## 5. Post-deployment smoke and acceptance
+
+Run from an authorized operator workstation against the production origin:
 
 ```bash
-# Build
-docker compose -f docker-compose.production.yml build
-
-# Start
-docker compose -f docker-compose.production.yml up -d
-
-# Watch
-docker compose -f docker-compose.production.yml ps
-docker compose -f docker-compose.production.yml logs -f web
-
-# Migrate (after services healthy)
-docker compose -f docker-compose.production.yml exec web flask db upgrade
-
-# Optional: load demo data (ONLY for staging / first demo environment)
-docker compose -f docker-compose.production.yml exec -e SEED_DEMO=1 web \
-  python scripts/seed_demo.py
+curl -fsS https://material-hub-pied.vercel.app/health/live
+curl -fsS https://material-hub-pied.vercel.app/health/ready
 ```
 
----
+Confirm the expected HTTP 200 responses. If a route is not exposed by the current deployment target, record that explicitly rather than treating a failed probe as a pass.
 
-## 4. Health & smoke tests
+Then:
+1. Open the public landing page, pricing and contact pages.
+2. Submit a clearly synthetic contact inquiry and confirm it appears in `/admin/inquiries` for a platform administrator only.
+3. Verify a non-admin cannot view the inquiry inbox or other tenants' inquiries.
+4. Verify one real production request appears in request logs/telemetry; no entries in a quiet log window are not a successful test.
+5. Verify Redis-backed rate limits across separate serverless instances/requests.
+6. Test login, 2FA enrollment, recovery codes, password reset and role-based permissions with dedicated operator accounts.
+7. Use two separate companies and confirm neither can read or mutate the other's records.
+8. Complete one end-to-end material workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
 
-```bash
-curl -fsS https://YOUR_DOMAIN/health/live
-curl -fsS https://YOUR_DOMAIN/health/ready
-# expect HTTP 200 both
+Record tester, date, deployment ID, evidence and pass/fail result for each acceptance gate. Do not use real customer data for synthetic tests.
 
-# metrics (Prometheus scrape)
-curl -fsS https://YOUR_DOMAIN/metrics | head
-```
+## 6. Sales inquiry handling
 
-Manual smoke:
-1. Open landing page → `/` or marketing routes
-2. Register or login with demo accounts (if seeded)
-3. Confirm 2FA flow
-4. Walk one full path: MR → Tender/PO → Delivery → QC → Warehouse
-5. Verify tenant isolation (two companies cannot see each other’s data)
+The application stores contact inquiries in PostgreSQL and provides a platform-administrator-only inbox at `/admin/inquiries` for the latest 100 entries.
 
----
+The inbox does **not** send email, Telegram or webhook alerts by itself. Before marketing campaigns:
+- Configure SMTP or an approved webhook using provider-side secrets.
+- Send a test inquiry and confirm delivery, retry/failure behavior and that secrets are not logged.
+- Assign a named sales owner and a response-time target.
+- Document the daily inbox review process.
 
-## 5. Demo accounts (after `seed_demo.py`)
+## 7. Demo and customer onboarding
 
-| Role             | Email                     | Password                 |
-|------------------|---------------------------|--------------------------|
-| Project Manager  | pm@pge.demo               | Demo@MaterialHub2026!    |
-| Purchase         | purchase@pge.demo         | Demo@MaterialHub2026!    |
-| Quality          | qc@pge.demo               | Demo@MaterialHub2026!    |
-| Warehouse        | warehouse@pge.demo        | Demo@MaterialHub2026!    |
-| Supplier         | sales@caspiansteel.demo   | Demo@MaterialHub2026!    |
+- Create a dedicated demo tenant containing synthetic data only.
+- Never publish shared demo credentials in repository documentation.
+- Issue individual, time-limited accounts to pilot users; require password change and 2FA where available.
+- Prepare a short walkthrough and first-project onboarding guide.
+- Recruit 3–5 pilot EPC/engineering companies; capture feedback and support issues before paid campaigns.
+- Verify canonical URL, TLS/HSTS, sitemap and Open Graph previews for the public hostname.
 
-**Change all passwords and rotate TOTP before giving access to real customers.**
+## 8. Repository and release controls
 
----
+- Protect `main` with required CI checks and restrict direct pushes where repository policy permits.
+- Delete merged topic branches only after confirming no active work depends on them.
+- Keep release tags off until every go-live gate has evidence and an owner sign-off.
+- Maintain rollback instructions and avoid automatic destructive migration downgrades.
 
-## 6. User-acquisition readiness
+## 9. Go-live sign-off checklist
 
-Already present:
-- `/demo`, `/pricing`, `/contact` (growth blueprint)
-- Marketing templates under `templates/marketing/`
-- ContactInquiry model + database persistence
-- Administrator-only lead inbox at `/admin/inquiries` (latest 100 website inquiries; included in the sales-inbox release change)
-- Public landing page, Open Graph metadata, sitemap and robots directives
+- [ ] Live HTTP smoke and telemetry evidence captured.
+- [ ] Redis connectivity and shared rate-limit behavior verified.
+- [ ] TLS/HSTS and canonical-domain behavior verified.
+- [ ] Real-operator login, 2FA, recovery and RBAC accepted.
+- [ ] Two-company tenant isolation accepted.
+- [ ] Full material workflow accepted.
+- [ ] Inquiry notification channel tested and sales owner assigned.
+- [ ] Encrypted off-host backup schedule active and production restore rehearsal passed.
+- [ ] Synthetic demo tenant, onboarding guide and walkthrough ready.
+- [ ] Pilot customer acceptance completed.
+- [ ] Main branch protection and release approval completed.
 
-Release follow-up (must be completed before active sales campaigns):
-1. Configure and verify a real sales-notification channel (SMTP or an approved webhook); the admin inbox does not send email/Telegram alerts by itself.
-2. Assign a sales owner and response-time target; review leads through the administrator-only `/admin/inquiries` page.
-3. Publish a short product walkthrough using a clean demo tenant with synthetic data only.
-4. Verify canonical domain, Open Graph preview, sitemap and robots output against the production URL.
-5. Complete onboarding and first-project setup instructions before promoting self-service registration.
+**Do not declare commercial go-live or create a release tag while any required gate remains unchecked.**
 
----
-
-## 7. Operational checklist (first week)
-
-- [ ] Schedule `bash scripts/backup_postgres.sh` daily and copy encrypted backups off-host
-- [ ] Test restore to a new isolated database with `bash scripts/restore_postgres.sh backups/FILE.dump materialhub_restore_test`
-- [ ] Keep backup files out of Git; verify checksum and retention policy
-- [ ] Alert on `/health/ready` returning non-200
-- [ ] Alert on 5xx rate and authentication failures
-- [ ] Log retention policy (JSON logs to stdout → collector)
-- [ ] Document rollback: previous image + no automatic migration downgrade
-- [ ] Rotate `SECRET_KEY` and Postgres password after any suspected leak
-
----
-
-## 8. Go-live decision
-
-You may declare production live when **all** of the following are true:
-
-1. TLS valid and HSTS active  
-2. PostgreSQL + Redis healthy  
-3. Migrations applied and baseline confirmed  
-4. Login + 2FA + RBAC tested with real roles  
-5. At least one end-to-end business workflow completed  
-6. Backup + restore verified  
-7. Monitoring/alerting in place  
-8. Demo or real seed data present for first users  
-
----
-
-## Quick reference commands
-
-```bash
-# Restart only the app
-docker compose -f docker-compose.production.yml restart web
-
-# Shell into app
-docker compose -f docker-compose.production.yml exec web bash
-
-# View recent logs
-docker compose -f docker-compose.production.yml logs --tail=200 web nginx
-
-# Scale workers later (edit command in compose or use gunicorn config)
-```
-
-For detailed security policy see `SECURITY.md`.  
-For the original hardening report see `PRODUCTION_READINESS_REPORT.md`.
+For the full risk register and current evidence, see `PRODUCTION_READINESS_REPORT.md` and `SECURITY.md`.
