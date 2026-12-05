@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %} — Sales Inquiries{% endblock %}
+{% block content %}
+<div class="mh-page" style="padding:0">
+  <section class="mh-workspace-hero">
+    <h1 style="margin:.1rem 0 .4rem">Sales inquiries</h1>
+    <p class="mh-muted">The latest 100 demo and contact requests submitted through the public website.</p>
+  </section>
+  <section class="mh-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0">Website leads</h2>
+        <p class="mh-muted" style="margin:.35rem 0 0">{{ inquiries|length }} inquiry record(s)</p>
+      </div>
+      <a class="mh-btn" href="{{ url_for('admin.admin') }}">Back to administration</a>
+    </div>
+    <div style="overflow:auto;margin-top:18px">
+      <table style="width:100%;border-collapse:collapse;min-width:760px">
+        <thead><tr>
+          <th style="text-align:left;padding:11px;border-bottom:1px solid #e2e8f0">Received (UTC)</th>
+          <th style="text-align:left;padding:11px;border-bottom:1px solid #e2e8f0">Contact</th>
+          <th style="text-align:left;padding:11px;border-bottom:1px solid #e2e8f0">Company</th>
+          <th style="text-align:left;padding:11px;border-bottom:1px solid #e2e8f0">Message</th>
+          <th style="text-align:left;padding:11px;border-bottom:1px solid #e2e8f0">Source</th>
+        </tr></thead>
+        <tbody>
+        {% for inquiry in inquiries %}
+          <tr>
+            <td style="padding:11px;border-bottom:1px solid #f1f5f9;white-space:nowrap">{{ inquiry.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td style="padding:11px;border-bottom:1px solid #f1f5f9"><strong>{{ inquiry.name }}</strong><br><a href="mailto:{{ inquiry.email }}">{{ inquiry.email }}</a></td>
+            <td style="padding:11px;border-bottom:1px solid #f1f5f9">{{ inquiry.company or '—' }}</td>
+            <td style="padding:11px;border-bottom:1px solid #f1f5f9;white-space:pre-wrap;max-width:420px">{{ inquiry.message or '—' }}</td>
+            <td style="padding:11px;border-bottom:1px solid #f1f5f9">{{ inquiry.source }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="padding:20px;color:#64748b">No sales inquiries have been received yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
