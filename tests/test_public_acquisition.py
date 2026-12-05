@@ -1,6 +1,39 @@
-"""Regression tests for the public acquisition funnel and crawl metadata."""
+"""Regression tests for the public acquisition funnel and low-volume Resend alerts."""
+
+import urllib.request
+from urllib.error import URLError
 
 from models import ContactInquiry
+
+
+class FakeRedis:
+    def __init__(self, count=1):
+        self.count = count
+        self.closed = False
+
+    def eval(self, _script, _numkeys, _key, _ttl):
+        return self.count
+
+    def close(self):
+        self.closed = True
+
+
+class FakeResponse:
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+
+def configure_resend(monkeypatch):
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_key")
+    monkeypatch.setenv("RESEND_FROM_EMAIL", "MaterialHub <alerts@example.test>")
+    monkeypatch.setenv("SALES_NOTIFICATION_TO", "sales@example.test")
+    monkeypatch.setenv("RATELIMIT_STORAGE_URI", "rediss://redis.example.test:6379")
+    monkeypatch.setenv("EMAIL_ALERT_DAILY_LIMIT", "3")
 
 
 def test_robots_txt_uses_real_line_breaks(client):
@@ -54,39 +87,22 @@ def test_contact_request_is_persisted_for_sales_follow_up(app, client, monkeypat
     assert calls == ["release-test@example.com"]
 
 
-def test_sales_email_notification_is_optional_and_sends(monkeypatch):
+def test_resend_notification_sends_once_with_idempotency_and_daily_cap(monkeypatch):
     from services import sales_notifications
 
-    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
-    monkeypatch.setenv("SMTP_PORT", "587")
-    monkeypatch.setenv("SMTP_USE_TLS", "true")
-    monkeypatch.setenv("MAIL_FROM", "notices@example.test")
-    monkeypatch.setenv("SALES_NOTIFICATION_TO", "sales@example.test")
-    monkeypatch.setenv("SMTP_USERNAME", "smtp-user")
-    monkeypatch.setenv("SMTP_PASSWORD", "smtp-password")
-    sent = {}
+    configure_resend(monkeypatch)
+    fake_redis = FakeRedis(count=1)
+    monkeypatch.setattr(sales_notifications.Redis, "from_url", lambda *_a, **_k: fake_redis)
+    captured = {}
 
-    class FakeSMTP:
-        def __init__(self, host, port, timeout):
-            assert (host, port, timeout) == ("smtp.example.test", 587, 10.0)
+    def fake_urlopen(request, timeout):
+        captured["request"] = request
+        captured["timeout"] = timeout
+        return FakeResponse()
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_args):
-            return False
-
-        def starttls(self):
-            sent["tls"] = True
-
-        def login(self, username, password):
-            sent["login"] = (username, password)
-
-        def send_message(self, message):
-            sent["message"] = message
-
-    monkeypatch.setattr(sales_notifications.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     inquiry = ContactInquiry(
+        id=42,
         name="Procurement Lead",
         email="buyer@example.test",
         company="Example EPC",
@@ -94,23 +110,68 @@ def test_sales_email_notification_is_optional_and_sends(monkeypatch):
     )
 
     assert sales_notifications.send_sales_inquiry_notification(inquiry) is True
-    assert sent["tls"] is True
-    assert sent["login"] == ("smtp-user", "smtp-password")
-    assert sent["message"]["To"] == "sales@example.test"
-    assert "buyer@example.test" in sent["message"].get_content()
+    request = captured["request"]
+    assert request.full_url == "https://api.resend.com/emails"
+    assert request.get_header("Authorization") == "Bearer re_test_key"
+    assert request.get_header("Idempotency-key") == "materialhub-inquiry/42"
+    assert captured["timeout"] == 10
+    assert b"buyer@example.test" in request.data
+    assert fake_redis.closed is True
 
 
-def test_contact_is_not_broken_when_sales_email_fails(app, client, monkeypatch):
+def test_resend_alert_is_suppressed_after_daily_limit(monkeypatch):
     from services import sales_notifications
 
-    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
-    monkeypatch.setenv("MAIL_FROM", "notices@example.test")
-    monkeypatch.setenv("SALES_NOTIFICATION_TO", "sales@example.test")
+    configure_resend(monkeypatch)
+    fake_redis = FakeRedis(count=4)
+    monkeypatch.setattr(sales_notifications.Redis, "from_url", lambda *_a, **_k: fake_redis)
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("must not send")),
+    )
+    inquiry = ContactInquiry(
+        id=43,
+        name="Another Lead",
+        email="another@example.test",
+    )
 
-    def fail_smtp(*_args, **_kwargs):
-        raise OSError("SMTP unavailable")
+    assert sales_notifications.send_sales_inquiry_notification(inquiry) is False
 
-    monkeypatch.setattr(sales_notifications.smtplib, "SMTP", fail_smtp)
+
+def test_resend_alert_fails_closed_when_redis_is_unavailable(monkeypatch):
+    from services import sales_notifications
+
+    configure_resend(monkeypatch)
+
+    def unavailable(*_args, **_kwargs):
+        raise ConnectionError("Redis unavailable")
+
+    monkeypatch.setattr(sales_notifications.Redis, "from_url", unavailable)
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("must not send")),
+    )
+    inquiry = ContactInquiry(id=44, name="Lead", email="lead@example.test")
+
+    assert sales_notifications.send_sales_inquiry_notification(inquiry) is False
+
+
+def test_resend_failure_does_not_break_inquiry_submission(app, client, monkeypatch):
+    from services import sales_notifications
+
+    configure_resend(monkeypatch)
+    monkeypatch.setattr(
+        sales_notifications.Redis,
+        "from_url",
+        lambda *_a, **_k: FakeRedis(count=1),
+    )
+
+    def fail_resend(*_args, **_kwargs):
+        raise URLError("Resend unavailable")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fail_resend)
     response = client.post(
         "/contact",
         data={
@@ -127,6 +188,17 @@ def test_contact_is_not_broken_when_sales_email_fails(app, client, monkeypatch):
         assert ContactInquiry.query.filter_by(
             email="durable@example.test"
         ).one()
+
+
+def test_resend_is_disabled_without_credentials(monkeypatch):
+    from services import sales_notifications
+
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    monkeypatch.delenv("RESEND_FROM_EMAIL", raising=False)
+    monkeypatch.delenv("SALES_NOTIFICATION_TO", raising=False)
+    inquiry = ContactInquiry(id=45, name="Lead", email="lead@example.test")
+
+    assert sales_notifications.send_sales_inquiry_notification(inquiry) is False
 
 
 def test_sales_inquiry_inbox_is_admin_only(app, client):
