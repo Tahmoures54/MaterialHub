@@ -2,8 +2,8 @@
 
 **Target:** current `main` release candidate  
 **Last reviewed:** 2026-12-05  
-**Current main baseline:** `8dce6523ae3a3a7dd87653c15b5dff81a610b8a8`  
-**Production deployment:** `dpl_9nZsdjq388aVBLc2vccN2EDLtuzq`  
+**Current main baseline:** `97fae4018e591011acc01359639a8d6f941cedeb`  
+**Production deployment:** `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm`  
 **Decision:** deployed and CI-verified; commercial go-live remains gated.
 
 This guide distinguishes deployment checks from acceptance checks that require real production traffic, operator accounts or customer participation.
@@ -18,10 +18,10 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 ## 2. Verified release facts
 
-- PR #5, #6, #7 and #8 are merged.
-- Main CI run #483 passed Quality, PostgreSQL Integration and Docker/Trivy for the pre-audit baseline.
-- The documentation audit in PR #8 passed Quality, PostgreSQL Integration and Docker/Trivy before merge.
-- Vercel reported the prior production deployment READY; the latest main commit must be redeployed and verified independently.
+- PRs #5, #6, #7, #8 and #10 are merged.
+- Main CI run #487 passed Quality, PostgreSQL Integration and Docker/Trivy for commit `97fae401`.
+- PR #10 added optional sales inquiry notifications; its SMTP transport was replaced by a low-volume Resend API integration in the current pending change.
+- Vercel deployment `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm` was reported READY for commit `97fae401`; live health and readiness endpoints returned HTTP 200.
 - PostgreSQL migration head `20261017_0018` and 36 tables were verified during the prior deployment.
 - The verified production hostname is `https://material-hub-pied.vercel.app`.
 - No destructive database reset was performed.
@@ -72,20 +72,19 @@ Record tester, date, deployment ID, evidence and pass/fail result for each accep
 
 The application stores contact inquiries in PostgreSQL and provides a platform-administrator-only inbox at `/admin/inquiries` for the latest 100 entries.
 
-Optional best-effort SMTP alerts are implemented for new inquiries. They are disabled until the following Vercel environment variables are configured:
+Low-volume Resend API alerts are implemented for new demo/contact inquiries. Normal browsing, sign-ins and routine application activity do not generate emails. Alerts are disabled until these Vercel environment variables are configured:
 
 | Variable | Purpose |
 |---|---|
-| `SMTP_HOST` | SMTP server hostname |
-| `SMTP_PORT` | SMTP port (default 587) |
-| `SMTP_USERNAME` | SMTP login username (optional if relay allows unauthenticated sending) |
-| `SMTP_PASSWORD` | SMTP login password |
-| `SMTP_USE_TLS` | Enable STARTTLS; defaults to true |
-| `SMTP_TIMEOUT` | Connection timeout in seconds (default 10) |
-| `MAIL_FROM` | Verified sender address |
-| `SALES_NOTIFICATION_TO` | Sales inbox recipient |
+| `RESEND_API_KEY` | Resend API key (Sensitive) |
+| `RESEND_FROM_EMAIL` | Verified sender, e.g. `MaterialHub <alerts@your-domain>` |
+| `SALES_NOTIFICATION_TO` | Sales/admin alert recipient |
+| `EMAIL_ALERT_DAILY_LIMIT` | Maximum alerts per UTC day; defaults to 3 |
+| `RATELIMIT_STORAGE_URI` | Existing shared Redis URL used for an atomic daily cap |
 
-Set credentials as Sensitive environment variables in Vercel, for Production and Preview as appropriate. Do not send credentials in chat or commit them. After configuration, submit a synthetic inquiry and verify delivery. A mail failure is logged only by exception type and does not discard the inquiry or fail the form submission. Email delivery is best-effort, not a durable queue; continue reviewing the admin inbox.
+Each persisted inquiry uses a stable Resend idempotency key. Shared Redis enforces a maximum of three sends per UTC day by default; after the cap, new inquiries remain safely stored in `/admin/inquiries` without sending more emails. If Redis is unavailable, email alerts fail closed to avoid an uncontrolled burst. Delivery is best-effort and the inbox remains the source of truth.
+
+**Vercel Marketplace prerequisite:** the Resend Marketplace integration currently requires a domain purchased through Vercel. This project currently has only the `material-hub-pied.vercel.app` hostname and no custom sending domain attached. Do not purchase a domain or select a paid Resend plan without owner approval. Once a suitable sending domain is available, install Resend from Vercel Marketplace or create a Resend API key directly, verify the sender domain, and add the three alert variables above as Sensitive/appropriate project variables. Then submit one synthetic inquiry and verify delivery.
 
 Also:
 - Assign a named sales owner and a response-time target.
@@ -115,7 +114,7 @@ Also:
 - [ ] Real-operator login, 2FA, recovery and RBAC accepted.
 - [ ] Two-company tenant isolation accepted.
 - [ ] Full material workflow accepted.
-- [ ] SMTP inquiry notification configured and tested; sales owner assigned.
+- [ ] Resend API key and verified sender configured; low-volume inquiry alert tested; sales owner assigned.
 - [ ] Encrypted off-host backup schedule active and production restore rehearsal passed.
 - [ ] Synthetic demo tenant, onboarding guide and walkthrough ready.
 - [ ] Pilot customer acceptance completed.
