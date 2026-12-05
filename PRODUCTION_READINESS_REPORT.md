@@ -1,18 +1,32 @@
 # MaterialHub Production Readiness Report
 
-Repository: Tahmoures54/MaterialHub
-Target branch: main
-Review/update date: 2026-10-17
-Scope: Production hardening, warehouse transaction integrity, authentication recovery and operational verification. Changes are on PR #3; main has not been modified.
+Repository: Tahmoures54/MaterialHub  
+Target branch: main  
+Review/update date: 2026-12-05  
+Current release baseline: `03dc225` (PR #6 merged)  
+Status: **Production deployment READY; commercial go-live is not yet approved.**
 
 ## Executive summary
-MaterialHub now has security, production runtime, observability, CI/CD, and operational documentation foundations.
 
-Production architecture:
-Internet -> Nginx/TLS -> Gunicorn/Flask -> PostgreSQL + Redis
+MaterialHub has a working Flask/PostgreSQL production deployment and a substantial EPC material-control workflow. The latest release hardening merged dependency security updates, corrected the OpenTelemetry initialization timing, repaired crawler metadata, and removed a broken logo request.
+
+The project is now in release-hardening and early customer-acquisition preparation. Do not equate a successful Vercel deployment with a completed commercial launch: lead notifications, assigned sales ownership, Redis/readiness verification, live workflow acceptance and customer onboarding still need closure.
+
+## Current repository and deployment state
+
+- PR #5: merged — dependency security patch for Pillow and OpenTelemetry.
+- PR #6: merged — telemetry initialization, robots.txt, missing logo request, regression tests and launch documentation.
+- Main commit: `03dc225aa560b8be1ad37c23ffbfb2c6f2e77b41`.
+- Vercel Production deployment: READY — deployment `dpl_3MCLC588gryFVWGVcBfMUT8LSa9u`.
+- Production build ran Alembic successfully against PostgreSQL: revision `20261017_0018`, 36 tables.
+- The Vercel build used `DATABASE_URL`; no database reset or destructive schema operation was run.
+- Latest completed PR #6 CI run #478 passed Quality, PostgreSQL Integration and Docker/Trivy. Main run #477 also passed all three jobs.
+- PR #7 adds the administrator-only sales inquiry inbox and is under validation at the time of this report.
 
 ## Implemented controls
+
 ### Application security
+
 - Production SECRET_KEY is environment-only and requires at least 32 characters.
 - Production requires PostgreSQL; SQLite remains for development/test configurations.
 - Secure session and remember cookies use HttpOnly, Secure in production, and SameSite controls.
@@ -21,9 +35,9 @@ Internet -> Nginx/TLS -> Gunicorn/Flask -> PostgreSQL + Redis
 - MAX_CONTENT_LENGTH bounds request bodies.
 - CSP, X-Content-Type-Options, X-Frame-Options and production HSTS are configured.
 - TOTP secrets written by the application are encrypted at rest.
-- QR provisioning payloads are no longer persisted.
-- Password hashing uses Argon2id, with transparent migration of legacy Werkzeug hashes after successful authentication.
-- High-risk intelligence queries were reviewed for tenant scoping.
+- QR provisioning payloads are not persisted.
+- Password hashing uses Argon2id, with migration of legacy Werkzeug hashes after successful authentication.
+- Dependency auditing, Bandit and Trivy are included in CI.
 
 ### Business workflow integrity
 
@@ -33,83 +47,73 @@ Internet -> Nginx/TLS -> Gunicorn/Flask -> PostgreSQL + Redis
 - OS&D records discrepancies generated from inbound receiving.
 - QC can release passed receipt-line stock from quarantine.
 - Warehouse transactions retain inbound document references.
-- Warehouse issue preserves cumulative inbound quantity and reduces only the available balance.
+- Warehouse issue preserves cumulative inbound quantity and reduces only available balance.
 - Reconciliation reports expose quantity differences through the procurement-to-warehouse chain.
 
-## Production runtime
+### Production runtime and observability
+
 - Multi-stage Python 3.12-slim production image.
 - Gunicorn is the production WSGI server.
 - Container runs as a dedicated non-root user.
 - SIGTERM is used for graceful shutdown.
 - Nginx terminates TLS and forwards traffic over a private Docker network.
-- PostgreSQL and Redis have health checks, persistence and resource limits.
-- Production compose configuration uses Docker secrets for PostgreSQL and TLS material.
+- PostgreSQL and Redis have health checks, persistence and resource limits in the Docker production configuration.
+- JSON application logs include request ID, user ID when available, duration, status, method and route template.
+- Liveness, readiness and Prometheus metrics endpoints are implemented.
+- OpenTelemetry Flask and SQLAlchemy instrumentation is initialized at app creation after route registration and before the first request.
 
-### Observability
-- JSON application logs are written to stdout.
-- Structured request logs include request ID, user ID when available, duration, status, method and the Flask route template (not raw path parameters).
-- Nginx access logs omit request URIs and production Gunicorn raw access logging is disabled to avoid recording recovery bearer tokens.
-- Incoming request IDs are validated before reuse.
-- /health/live provides liveness.
-- /health/ready checks database and configured Redis dependencies and returns 503 when readiness fails.
-- /metrics exposes Prometheus metrics.
-- OpenTelemetry Flask and SQLAlchemy instrumentation is available through environment configuration.
+## Recent release corrections
 
-### CI/CD
-- Ruff, Mypy, Pytest with coverage threshold, Bandit and pip-audit are configured.
-- Production Docker build is configured.
-- Trivy HIGH/CRITICAL image scanning is configured.
-- Docker validation depends on the quality job.
+1. **Dependency security:** PR #5 updated vulnerable Pillow/OpenTelemetry dependencies. The PR's Quality, PostgreSQL Integration and Docker/Trivy checks passed.
+2. **OpenTelemetry timing:** initialization was previously deferred to a first-request hook, when Flask no longer permits adding instrumentation hooks. It now runs at the end of the application factory before request handling begins.
+3. **robots.txt:** real newline characters now separate crawler directives.
+4. **Missing logo:** the layout no longer requests nonexistent `/static/logo.png`; it uses the existing CSS brand mark.
+5. **Regression coverage:** tests cover crawler output, landing-page asset references and persisted contact inquiries.
 
-## CI status
+## Database and migration status
 
-The latest fully completed CI run for the runtime changes is [39041939729](https://github.com/Tahmoures54/MaterialHub/actions/runs/39041939729) on commit f41d84a:
-- Ruff: passed.
-- Mypy: passed.
-- Pytest: 80 passed, 0 failed; coverage 81.58% against an 80% gate.
-- Operational shell syntax checks: passed.
-- Bandit and pip-audit: passed; Werkzeug is pinned to 3.1.9 after the earlier PYSEC-2026-4312 finding.
-- PostgreSQL migrations from an empty database: passed.
-- Forward upgrade from 20260922_0015 through 20261017_0018: passed.
-- PostgreSQL backup/restore round trip into an isolated database: passed.
-- Production app readiness/public-route smoke tests: passed.
-- Nginx configuration validation, production image build and Trivy scan: passed.
+The production Vercel build verified the existing PostgreSQL database and applied/confirmed the Alembic head at `20261017_0018`, with 36 tables. The migration chain has also been tested in CI from an empty PostgreSQL database and by forward upgrade from the prior schema revision.
 
-Older failed runs preceded the dependency, source, route and test corrections and are superseded by this completed run.
+No database reset was performed. Do not modify an already-applied migration or run destructive reset scripts against Production.
 
-## Database migration note
-The repository contains an explicit Alembic baseline followed by a linear migration chain. The current PR adds 20261017_0016 (hashed TOTP recovery tokens), 20261017_0017 (Goods Receipt idempotency fingerprint) and 20261017_0018 (user auth-version for session revocation) after 20260922_0015. The baseline intentionally has `down_revision = None`; subsequent migrations form a linear chain. Do not modify an already-applied migration in production.
+CI validates PostgreSQL backup/restore round trips into an isolated test database. This is not a substitute for scheduling encrypted off-host backups and rehearsing restoration of the actual production dataset.
 
-Before first production deployment, compare the production schema with this migration history. If the database was created outside Alembic, establish the correct baseline before running flask db upgrade. Do not blindly downgrade production migrations.
+## Customer acquisition status
 
-## Verification status
+Already present:
+- Public landing page and product messaging for construction/EPC.
+- Interactive demo, pricing and contact routes.
+- ContactInquiry persistence in PostgreSQL.
+- Open Graph metadata, sitemap and corrected robots.txt.
+- PR #7 (in validation) adds a platform-administrator-only inbox at `/admin/inquiries` for the latest 100 website inquiries.
 
-Verified in CI on the PR branch:
-- Warehouse source imports without runtime decompression; inbound workflow, repeated-receipt idempotency and tenant-isolation regression tests pass.
-- TOTP recovery is time-limited and single-use; invalid/expired/reused tokens fail; email failures do not claim delivery; old TOTP fails, the new TOTP signs in, prior sessions are rejected after recovery, and recovery tokens are not placed in logged path segments.
-- Empty PostgreSQL migrations, forward upgrade to 20261017_0018, isolated PostgreSQL backup/restore, app readiness/public-route smoke tests, Nginx config validation, production image build, Trivy, Bandit and pip-audit all pass in run 39041939729.
+Still required before active sales campaigns:
+- Configure and test SMTP or an approved webhook for new-inquiry notifications. Database persistence and the admin inbox do not send alerts by themselves.
+- Assign a sales owner and response-time target.
+- Prepare a short product walkthrough and a clean synthetic demo tenant.
+- Verify canonical domain and social preview metadata.
+- Finish first-project onboarding and customer support instructions.
+- Recruit 3–5 pilot EPC/engineering companies and collect structured feedback before paid advertising.
 
-Not verified against the live production environment:
-- Real SMTP delivery, production TLS certificates/secrets and deployment.
-- Scheduling encrypted off-host backups and restoring the real production dataset.
-- Redis behavior under multi-worker load, complete manual RBAC review across every business route, Excel import/export edge cases, load testing and rollback rehearsal.
+## Remaining production go-live gates
 
-Backup/restore scripts are provided and their database round trip is exercised in CI, but no production database was accessed or modified. Recovery email requires valid PUBLIC_BASE_URL, SMTP_HOST, MAIL_FROM and provider credentials where needed. Recovery responses intentionally neither reveal account existence nor guarantee delivery.
+- [ ] Verify Redis connectivity and shared rate-limit behavior in the live Vercel/production runtime.
+- [ ] Exercise a real production HTTP request after deployment and inspect OpenTelemetry spans and request logs.
+- [ ] Confirm the production custom domain, TLS and HSTS.
+- [ ] Test login, 2FA, password/TOTP recovery and role-based access with real operator accounts.
+- [ ] Perform a two-company tenant-isolation acceptance test.
+- [ ] Complete at least one real workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
+- [ ] Configure and test sales inquiry notifications and assign an owner.
+- [ ] Schedule encrypted off-host backups and rehearse a production-data restore in isolation.
+- [ ] Publish onboarding material and conduct pilot customer acceptance.
+- [ ] Create a release tag only after all go-live gates are signed off.
 
-## Production launch checklist
-- [ ] Set FLASK_ENV=production.
-- [ ] Set a strong SECRET_KEY.
-- [ ] Configure PostgreSQL and Redis.
-- [ ] Create Docker secret files outside source control.
-- [ ] Install valid TLS certificate/key as Docker secrets.
-- [ ] Validate the Alembic migration baseline.
-- [ ] Start the stack and verify liveness/readiness.
-- [ ] Test login, 2FA and RBAC.
-- [ ] Test MR -> RFQ/Tender -> PO -> Delivery -> QC -> Warehouse.
-- [ ] Test Excel import/export with representative files.
-- [ ] Execute backup and restore verification.
-- [ ] Confirm monitoring and alerting.
-- [ ] Perform a controlled rollback test.
+## Verification boundaries
+
+The merged release changes have passed the CI suites described above, and Vercel reports the Production deployment as READY. The production build also verified PostgreSQL migration state. No runtime errors were reported in the recent Vercel error window; however, the latest deployment had no runtime log entries during the checked interval, so a post-deployment live-request trace has not yet been observed.
+
+Some Vercel environment-variable security findings require a separate review. Do not expose or copy secret values into source control or logs; rotate credentials if the Vercel security review confirms any secret was exposed.
 
 ## Conclusion
-The repository has the main production-hardening foundations in place. It should be treated as production-ready by architecture and code hardening, but not yet production-validated until the real PostgreSQL/Redis/TLS environment, migration baseline, backup/restore and end-to-end operational tests have been executed.
+
+MaterialHub is technically deployable and has passed its current CI and database migration gates. It is **not yet a fully approved commercial launch**. The next priorities are to finish the sales inbox, configure notifications, verify live Redis/telemetry behavior, complete the real-operator workflow and tenant-isolation acceptance tests, and start a small pilot program.
