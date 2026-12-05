@@ -3,24 +3,27 @@
 Repository: Tahmoures54/MaterialHub  
 Target branch: main  
 Review/update date: 2026-12-05  
-Current release baseline: `f4147bf33b33124fd272d6c7096e6ab8e28d25b4` (PRs #5, #6 and #7 merged)  
-Production deployment: `dpl_9nZsdjq388aVBLc2vccN2EDLtuzq`  
+Current release baseline: `97fae4018e591011acc01359639a8d6f941cedeb` (PRs #5, #6, #7, #8 and #10 merged)  
+Production deployment: `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm`  
 Status: **Production deployment READY; commercial go-live is not yet approved.**
 
 ## Executive summary
 
 The Flask/PostgreSQL application is deployed on Vercel and the latest `main` commit has passed all three GitHub Actions jobs. PR #5 delivered dependency security updates, PR #6 hardened production telemetry and crawler/landing-page behavior, and PR #7 added a platform-administrator-only inquiry inbox.
 
-A successful build is not proof of full live operational acceptance. Sales notifications, live Redis/rate-limit verification, real-operator acceptance, tenant isolation, a complete business workflow, production backup restoration and pilot onboarding remain open.
+A successful build is not proof of full live operational acceptance. Resend sender configuration and live delivery, real-operator acceptance, tenant isolation, a complete business workflow, production backup restoration and pilot onboarding remain open.
 
 ## Verified repository and deployment state
 
 - PR #5: merged — Pillow/OpenTelemetry dependency security updates.
 - PR #6: merged — OpenTelemetry initialization timing, robots.txt, missing logo request, regression tests and launch documentation.
 - PR #7: merged — administrator-only sales inquiry inbox at `/admin/inquiries`.
-- Current main commit: `f4147bf33b33124fd272d6c7096e6ab8e28d25b4`.
-- Main CI run #483 (run ID `47516656077`): Quality, PostgreSQL Integration and Docker/Trivy all completed successfully.
-- Production deployment: READY — `dpl_9nZsdjq388aVBLc2vccN2EDLtuzq`, built from the current main commit.
+- PR #8: merged — production go-live audit and launch documentation.
+- PR #10: merged — optional SMTP alert baseline; superseded by the Resend API change currently under review.
+- Current main commit: `97fae4018e591011acc01359639a8d6f941cedeb`.
+- Main CI run #487 (run ID `47527775547`): Quality, PostgreSQL Integration and Docker/Trivy all completed successfully.
+- Production deployment: READY — `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm`, built from commit `97fae401`.
+- Live `/health/live`, `/health/ready` and `/` smoke checks returned HTTP 200.
 - Verified Vercel production domain: `material-hub-pied.vercel.app`.
 - The latest checked 30-minute Vercel runtime-log window returned no entries. This is not evidence of a successful live HTTP transaction or observed trace.
 - Production build verified the PostgreSQL Alembic head at `20261017_0018` and 36 tables.
@@ -69,7 +72,7 @@ Implemented:
 - Platform-administrator-only inbox at `/admin/inquiries` for the latest 100 inquiries.
 
 Still required:
-- Configure and test SMTP or an approved webhook for new-inquiry alerts. The inbox and database persistence do not send alerts by themselves.
+- Configure Resend API credentials and a verified sender domain, then test low-volume new-inquiry alerts. The code is prepared, but delivery remains disabled until owner-provided credentials and a sender domain are configured.
 - Assign a sales owner and response-time target.
 - Prepare a short product walkthrough and a clean synthetic demo tenant.
 - Verify canonical URL and social preview behavior.
@@ -84,7 +87,7 @@ Still required:
 - [ ] Test login, 2FA, password/TOTP recovery and RBAC with real operator accounts.
 - [ ] Perform a two-company tenant-isolation acceptance test.
 - [ ] Complete a real workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
-- [ ] Configure and test sales inquiry notifications; assign an owner and response target.
+- [ ] Configure Resend API credentials and verified sender domain; test the three-per-day capped inquiry alert; assign an owner and response target.
 - [ ] Schedule encrypted off-host backups and rehearse restore of a production backup into an isolated database.
 - [ ] Publish onboarding material and conduct pilot-customer acceptance.
 - [ ] Enable suitable GitHub branch protection/rules for `main`.
