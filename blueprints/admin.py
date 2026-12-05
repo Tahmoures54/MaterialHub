@@ -14,7 +14,7 @@ def admin():
     return render_template('admin/admin.html', users=users)
 
 
-@admin_bp.route('/admin/inquiries', methods=['GET'])
+@admin_bp.route('/inquiries', methods=['GET'])
 @login_required
 def inquiries():
     if not current_user.is_admin:
