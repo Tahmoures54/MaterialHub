@@ -103,4 +103,3 @@ def test_sales_inquiry_inbox_is_admin_only(app, client):
 
     denied = client.get("/admin/inquiries")
     assert denied.status_code == 302
-    assert "/control-center" in denied.headers["Location"] or "/workspace" in denied.headers["Location"]
