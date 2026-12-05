@@ -43,12 +43,9 @@ def _configure_observability(app):
     """Configure JSON logging and optional OpenTelemetry instrumentation.
 
     Note: this must run after all module imports have completed.
-    ``Resource.create()`` spins up a short-lived ThreadPoolExecutor and
-    joins it; doing that while the interpreter import lock is still held
-    (i.e. during ``import app``) can deadlock against background threads
-    that need the import lock (observed under coverage tracing, where
-    every traced import performs an importlib lookup). See
-    ``_ensure_observability`` in ``create_app`` for the deferred call.
+    ``Resource.create()`` spins up a short-lived ThreadPoolExecutor, so
+    instrumentation is initialized at the end of ``create_app``: all app
+    modules are imported and routes are registered, but no request has run.
     """
     level = getattr(logging, app.config.get('LOG_LEVEL', 'INFO'), logging.INFO)
     handler = logging.StreamHandler(sys.stdout)
@@ -111,15 +108,6 @@ def create_app(config_name=None):
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
-
-    @app.before_request
-    def _ensure_observability():
-        # Deferred to the first request (after all imports finished) to
-        # avoid the import-lock/ThreadPoolExecutor deadlock described on
-        # _configure_observability.
-        if not app.extensions.get('materialhub_observability'):
-            _configure_observability(app)
-            app.extensions['materialhub_observability'] = True
 
     @app.before_request
     def _csrf_token_from_json():
@@ -318,7 +306,7 @@ def create_app(config_name=None):
     def robots_txt():
         sitemap = url_for('sitemap_xml', _external=True)
         return Response(
-            f"User-agent: *\\nAllow: /\\nDisallow: /admin\\nDisallow: /control-center\\nDisallow: /api/\\nSitemap: {sitemap}\\n",
+            f"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /control-center\nDisallow: /api/\nSitemap: {sitemap}\n",
             mimetype='text/plain',
         )
 
@@ -475,6 +463,10 @@ def create_app(config_name=None):
     app.register_error_handler(404, page_not_found)
     app.register_error_handler(500, internal_server_error)
     app.register_error_handler(403, forbidden)
+
+    # Register OpenTelemetry hooks after all routes are defined but before
+    # Flask handles its first request; late instrumentation is rejected by Flask.
+    _configure_observability(app)
 
     app.logger.info("MaterialHub application created successfully.")
     return app
