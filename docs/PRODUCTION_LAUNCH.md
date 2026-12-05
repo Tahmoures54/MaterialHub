@@ -121,14 +121,15 @@ Manual smoke:
 Already present:
 - `/demo`, `/pricing`, `/contact` (growth blueprint)
 - Marketing templates under `templates/marketing/`
-- ContactInquiry model + persistence
+- ContactInquiry model + database persistence
+- Public landing page, Open Graph metadata, sitemap and robots directives
 
-Recommended next steps (product):
-1. Improve landing page copy & CTA (Request Demo)
-2. Add email/Telegram notification when a ContactInquiry is created
-3. Publish a 2-minute product video or Loom
-4. SEO: title, description, Open Graph tags
-5. Free-trial or “Start with demo data” onboarding path
+Release follow-up (must be completed before active sales campaigns):
+1. Configure and verify a real sales-notification channel (SMTP or an approved webhook); database persistence alone does not alert the sales owner.
+2. Assign an owner and response-time target for every inquiry; verify the inquiry can be reviewed securely by an authorized operator.
+3. Publish a short product walkthrough using a clean demo tenant with synthetic data only.
+4. Verify canonical domain, Open Graph preview, sitemap and robots output against the production URL.
+5. Complete onboarding and first-project setup instructions before promoting self-service registration.
 
 ---
 
