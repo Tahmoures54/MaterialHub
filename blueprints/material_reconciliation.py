@@ -14,7 +14,11 @@ material_reconciliation_bp = Blueprint('material_reconciliation', __name__, temp
 
 def _tenant(query, model):
     if not current_user.is_admin:
-        query = query.filter(model.company_name == current_user.company_name)
+        tenant_id = getattr(current_user, 'company_id', None)
+        if tenant_id is not None and hasattr(model, 'company_id'):
+            query = query.filter(model.company_id == tenant_id)
+        else:
+            query = query.filter(model.company_name == current_user.company_name)
     return query
 
 
@@ -38,7 +42,7 @@ def _build_rows(project_no=None, status='all', search=''):
     if not current_user.is_admin:
         po_items = [
             x for x in po_items
-            if x.purchase_order and x.purchase_order.company_name == current_user.company_name
+            if x.purchase_order and x.purchase_order.company_id == getattr(current_user, 'company_id', None)
         ]
 
     by_material = defaultdict(list)
@@ -224,7 +228,7 @@ def detail():
         item for item in po_items
         if item.material_requisition_id in mr_ids
         and item.purchase_order
-        and (current_user.is_admin or item.purchase_order.company_name == current_user.company_name)
+        and (current_user.is_admin or item.purchase_order.company_id == getattr(current_user, 'company_id', None))
     ]
 
     po_groups = {}
