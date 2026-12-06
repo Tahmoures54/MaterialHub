@@ -477,10 +477,18 @@ def test_contact_form_accepts_database_aligned_max_lengths(client, app):
         assert len(inquiry.company) == 160
 
 
-def test_first_company_manager_is_redirected_to_team_setup_then_workspace(client, app):
+def test_first_company_admin_is_redirected_to_team_setup_then_workspace(client, app):
     owner = _persist_user(
         app, "first-owner@example.com", AccessLevel.project_manager, "First Setup EPC"
     )
+    with app.app_context():
+        company_admin = db.session.get(User, owner.id)
+        company_admin.is_company_admin = True
+        registry = CompanyRegistry.query.filter_by(
+            normalized_name=CompanyRegistry.normalize_name("First Setup EPC")
+        ).one()
+        registry.admin_user_id = company_admin.id
+        db.session.commit()
     _authenticate_session(client, owner)
 
     first_visit = client.get("/workspace/", follow_redirects=False)
@@ -504,7 +512,7 @@ def test_first_company_manager_is_redirected_to_team_setup_then_workspace(client
 
     after_team_setup = client.get("/workspace/", follow_redirects=False)
     assert after_team_setup.status_code == 302
-    assert after_team_setup.headers["Location"].endswith("/workspace/project_manager")
+    assert after_team_setup.headers["Location"].endswith("/workspace/company_admin")
 
 
 def test_delivery_role_is_routed_to_logistics_workspace(client, app):
