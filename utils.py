@@ -55,7 +55,7 @@ def company_filter(query, model, *, allow_admin: bool = False):
         return query
     if allow_admin and getattr(current_user, 'is_admin', False):
         return query
-    return query.filter(model.company_name == current_user.company_name)
+    if hasattr(model, 'company_id') and getattr(current_user, 'company_id', None) is not None:\n        return query.filter(model.company_id == current_user.company_id)\n    return query.filter(model.company_name == current_user.company_name)
 
 
 def tenant_query(model, *, allow_admin: bool = False):
