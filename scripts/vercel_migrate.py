@@ -236,10 +236,10 @@ def main() -> None:
                 if result is None:
                     raise RuntimeError(f"Required tenant key missing: {table_name}.company_id")
 
-        if revisions != ["20261207_0020"]:
+        if revisions != ["20261206_0020"]:
             raise RuntimeError(
                 "Database migration verification failed; expected revision "
-                "20261207_0020, found " + repr(revisions)
+                "20261206_0020, found " + repr(revisions)
             )
 
         print(
