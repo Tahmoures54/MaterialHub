@@ -110,3 +110,17 @@ def test_team_member_form_limits_roles_to_operational_departments():
         assert f'("{role}",' in source
     assert '("project_manager",' not in source
     assert '("supplier",' not in source
+
+
+def test_public_signup_exposes_only_the_two_administrator_account_types():
+    source = (ROOT / "forms" / "auth_forms.py").read_text(encoding="utf-8")
+    assert "company_type = SelectField('Account type'" in source
+    assert "('company_admin', 'Company Admin — Execution Company')" in source
+    assert "('supply_manager', 'Supply Manager — Supplier Company')" in source
+    assert "access_level = SelectField" not in source
+
+
+def test_supply_manager_uses_supplier_workspace_template():
+    source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
+    assert '"supply_manager": "workspaces/supplier.html"' in source
+    assert 'registry.company_type == "supplier"' in source
