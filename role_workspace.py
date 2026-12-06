@@ -85,6 +85,7 @@ def company_setup_snapshot():
 
 def workspace_kpis(role):
     today = date.today()
+    total_mrs = _safe_count(lambda: _company_query(MaterialRequisition).count())
     pending_mrs = _safe_count(lambda: _company_query(MaterialRequisition).filter(
         MaterialRequisition.status == ApprovalStatus.pending).count())
     overdue_mrs = _safe_count(lambda: _company_query(MaterialRequisition).filter(
@@ -105,7 +106,8 @@ def workspace_kpis(role):
         QualityControl.status == InspectionStatus.pending).count())
     failed_qc = _safe_count(lambda: _company_query(QualityControl).filter(
         QualityControl.status == InspectionStatus.failed).count())
-    open_tenders = _safe_count(lambda: _company_query(Tender).count())
+    open_tenders = _safe_count(lambda: _company_query(Tender).filter(
+        Tender.status == TenderStatus.open).count())
     materials = _safe_count(lambda: _company_query(SupplierMaterial).count())
     supplier_query = User.query.filter_by(access_level=AccessLevel.supplier)
     user_query = User.query
@@ -140,10 +142,10 @@ def workspace_kpis(role):
             ("Delayed Deliveries", delayed_deliveries),
         ],
         "engineering": [
-            ("Open Requisitions", pending_mrs),
+            ("Pending MR Reviews", pending_mrs),
             ("Overdue Need Dates", overdue_mrs),
-            ("Materials Catalog", materials),
-            ("Readiness Reviews", overdue_mrs),
+            ("Total Material Requisitions", total_mrs),
+            ("Company Projects", _safe_count(lambda: Project.query.filter_by(company_name=current_user.company_name).count())),
         ],
         "procurement": [
             ("Pending Requisitions", pending_mrs),
@@ -159,15 +161,15 @@ def workspace_kpis(role):
         ],
         "warehouse": [
             ("Inventory Records", inventory_lines),
-            ("Low Stock", low_stock),
-            ("Pending Receipts", pending_receipts),
-            ("Awaiting Approval", pending_warehouse),
+            ("Delivered Shipments", pending_receipts),
+            ("Awaiting Warehouse Processing", pending_warehouse),
+            ("Pending Inspections", pending_qc),
         ],
         "quality": [
             ("Pending Inspections", pending_qc),
             ("Failed Inspections", failed_qc),
             ("Delayed Deliveries", delayed_deliveries),
-            ("Low Stock Lots", low_stock),
+            ("Inventory Records", inventory_lines),
         ],
         "supplier": [
             ("Listed Materials", supplier_materials),
@@ -179,7 +181,7 @@ def workspace_kpis(role):
             ("Users", users),
             ("Suppliers", suppliers),
             ("Open Purchase Orders", open_pos),
-            ("Low Stock", low_stock),
+            ("Pending Inspections", pending_qc),
         ],
     }
     # supplier_deliveries reserved for future KPI expansion
