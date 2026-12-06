@@ -1453,6 +1453,22 @@ class User(db.Model, UserMixin):
         return f"<User {self.company_email}: {self.access_level.value}>"
 
 
+
+class CompanyDeletionRequest(db.Model):
+    """Auditable request to remove a tenant, reviewed only by Platform Super Admin."""
+    __tablename__ = "company_deletion_request"
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey("company_registry.id", ondelete="SET NULL"), nullable=True, index=True)
+    company_name = db.Column(db.String(100), nullable=False)
+    requested_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    status = db.Column(db.String(20), nullable=False, default="pending", server_default="pending", index=True)
+    reason = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
+    reviewed_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    review_note = db.Column(db.Text, nullable=True)
+
+
 class ContactInquiry(db.Model):
     """Inbound demo / sales requests from the public growth funnel."""
     __tablename__ = 'contact_inquiry'
