@@ -198,7 +198,7 @@
           </div>
           <div class="lp-visual-card">
             <div class="lp-visual-card-label"><i class="fas fa-qrcode"></i> Quality & Traceability</div>
-            <strong>QC · MTC / CoC · QR</strong><span>Keep quality evidence and material identity connected to the record.</span>
+            <strong>Technical Review · QC</strong><span>Check compliance before purchase, inspect when required and verify at receipt.</span>
           </div>
           <div class="lp-visual-card">
             <div class="lp-visual-card-label"><i class="fas fa-file-export"></i> Reports</div>
@@ -284,7 +284,7 @@
       <a class="lp-cap" href="{{ url_for('purchase_order.purchase_order') }}"><span class="lp-cap-icon"><i class="fas fa-file-invoice-dollar"></i></span><div><strong>Procurement</strong><p>Move approved demand into procurement and purchase orders while keeping the source request connected.</p></div><span class="lp-cap-arrow">→</span></a>
       <a class="lp-cap" href="{{ url_for('delivery.delivery_order') }}"><span class="lp-cap-icon"><i class="fas fa-truck"></i></span><div><strong>Delivery Control</strong><p>Track inbound deliveries, references and timing before they affect project execution.</p></div><span class="lp-cap-arrow">→</span></a>
       <a class="lp-cap" href="{{ url_for('warehouse.warehouse_operations') }}"><span class="lp-cap-icon"><i class="fas fa-warehouse"></i></span><div><strong>Warehouse</strong><p>Receive, issue, return and transfer material with controlled inventory transactions.</p></div><span class="lp-cap-arrow">→</span></a>
-      <a class="lp-cap" href="{{ url_for('quality_control.quality_control') }}"><span class="lp-cap-icon"><i class="fas fa-shield-alt"></i></span><div><strong>Quality Control</strong><p>Connect inspection and release status to the same material flow instead of separate records.</p></div><span class="lp-cap-arrow">→</span></a>
+      <a class="lp-cap" href="{{ url_for('quality_control.quality_control') }}"><span class="lp-cap-icon"><i class="fas fa-shield-alt"></i></span><div><strong>Quality Control & Inspection</strong><p>Review technical compliance before purchase, coordinate vendor inspection and verify received materials before warehouse release.</p></div><span class="lp-cap-arrow">→</span></a>
       <a class="lp-cap" href="{{ url_for('intelligence.dashboard') }}"><span class="lp-cap-icon"><i class="fas fa-brain"></i></span><div><strong>Material Intelligence</strong><p>Surface readiness, risk signals, supplier intelligence and operational actions from live data.</p></div><span class="lp-cap-arrow">→</span></a>
       <a class="lp-cap" href="{{ url_for('intelligence.traceability') }}"><span class="lp-cap-icon"><i class="fas fa-qrcode"></i></span><div><strong>Traceability</strong><p>Connect material identity with PO, delivery, warehouse, project and traceability references.</p></div><span class="lp-cap-arrow">→</span></a>
       <a class="lp-cap" href="{{ url_for('intelligence.excel_import') }}"><span class="lp-cap-icon"><i class="fas fa-file-excel"></i></span><div><strong>Excel Import</strong><p>Bring structured project data into the system without rebuilding every record manually.</p></div><span class="lp-cap-arrow">→</span></a>
@@ -294,17 +294,17 @@
   <section class="lp-section">
     <div class="lp-coding">
       <div class="lp-coding-copy">
-        <span class="lp-kicker">Material Intelligence · Coding System</span>
-        <h2>Every material gets one controlled identity.</h2>
-        <p>Stop managing industrial materials by inconsistent descriptions and scattered supplier part numbers. MaterialHub gives each material a stable <strong>Material Code</strong> and keeps technical identity, classification and traceability connected.</p>
+        <span class="lp-kicker">Material Coding System · Material Library</span>
+        <h2>Find the right material. Give it one reliable identity.</h2>
+        <p>Engineering teams need more than a free-text description. MaterialHub's <strong>Material Coding System</strong> organizes materials by family, discipline, standard, grade, size and unit, then assigns a stable code that follows the item through requisitions, purchasing, delivery, quality and warehouse records. Teams can build and maintain a controlled company catalog, with a clear foundation for an expanding shared industrial reference library.</p>
         <div class="lp-code-example"><span>MAT-000247</span><small>Stable Material Code</small></div>
         <div class="lp-coding-points">
-          <div><i class="fas fa-layer-group"></i><span><strong>Structured identity</strong><small>Family, discipline, group, standard, grade and size.</small></span></div>
-          <div><i class="fas fa-barcode"></i><span><strong>Industry classifications</strong><small>UNSPSC · eCl@ss · ETIM when required.</small></span></div>
-          <div><i class="fas fa-fingerprint"></i><span><strong>Duplicate protection</strong><small>Detect similar material identities before creating another record.</small></span></div>
-          <div><i class="fas fa-link"></i><span><strong>Traceability ready</strong><small>Supplier part, revision, certificate, lot, heat and serial controls stay with the material.</small></span></div>
+          <div><i class="fas fa-layer-group"></i><span><strong>Searchable material catalog</strong><small>Browse and maintain materials by family, discipline and technical identity.</small></span></div>
+          <div><i class="fas fa-barcode"></i><span><strong>Standardized coding</strong><small>Stable MAT codes with optional UNSPSC, eCl@ss and ETIM mappings.</small></span></div>
+          <div><i class="fas fa-fingerprint"></i><span><strong>Duplicate protection</strong><small>Check technical attributes before adding a duplicate material record.</small></span></div>
+          <div><i class="fas fa-link"></i><span><strong>One identity downstream</strong><small>Carry material identity into MR, PO, delivery, inspection and warehouse transactions.</small></span></div>
         </div>
-        <a class="lp-code-link" href="{{ url_for('material_master.catalog') }}">Explore Material Master <i class="fas fa-arrow-right"></i></a>
+        <a class="lp-code-link" href="{{ url_for('material_master.catalog') }}">Explore Material Catalog <i class="fas fa-arrow-right"></i></a>
       </div>
       <div class="lp-coding-visual">
         <div class="lp-code-window">
@@ -322,32 +322,29 @@
     </div>
   </section>
 
-  <section class="lp-section">
-    <div class="lp-control">
-      <div>
-        <span class="lp-kicker">Operational control</span>
-        <h2>From material identity to project readiness</h2>
-        <p>MaterialHub is not just a collection of forms. The workflow is built around a continuous chain: identify the material, request it, procure it, receive it, inspect it, store it and keep its traceability intact.</p>
-      </div>
-      <div class="lp-control-checks">
-        <div><i class="fas fa-check-circle"></i><span><strong>Stable Material Master</strong><small>One controlled identity for each material.</small></span></div>
-        <div><i class="fas fa-check-circle"></i><span><strong>Company-scoped data</strong><small>Operational records stay within the tenant boundary.</small></span></div>
-        <div><i class="fas fa-check-circle"></i><span><strong>Role-aware workspaces</strong><small>Each project function sees the work it owns.</small></span></div>
-        <div><i class="fas fa-check-circle"></i><span><strong>Traceable transactions</strong><small>Receipt, issue, return and transfer remain auditable.</small></span></div>
-      </div>
+  <section class="lp-section lp-quality-gates">
+    <div class="lp-section-head">
+      <span class="lp-kicker">Quality across the supply chain</span>
+      <h2>Quality starts before the purchase order.</h2>
+      <p>Quality is not a single warehouse checkpoint. It belongs at the stages where technical compliance and material acceptance protect the project.</p>
+    </div>
+    <div class="lp-roles">
+      <div class="lp-role"><strong>1 · Before purchase</strong><p>Review technical bids and verify that the proposed material, standards and documents meet requisition requirements before an order is placed.</p></div>
+      <div class="lp-role"><strong>2 · During manufacture / before dispatch</strong><p>Coordinate source inspection, witness points and required certificates when the project inspection plan calls for them.</p></div>
+      <div class="lp-role"><strong>3 · On receipt</strong><p>Verify delivered quantity, condition, identity and documents; accept, quarantine or reject before material is released to available stock.</p></div>
     </div>
   </section>
 
   <section class="lp-section">
     <div class="lp-flow">
-      <div class="lp-section-head" style="margin-bottom:0;"><h2>How materials move</h2><p>Follow each material from its controlled identity to its final project use, with every handoff connected.</p></div>
+      <div class="lp-section-head" style="margin-bottom:0;"><h2>Seven steps. One connected material lifecycle.</h2><p>Start with a standardized material identity, define the project need, then follow every commercial, logistics, quality and warehouse handoff.</p></div>
       <div class="lp-flow-steps">
-        <div class="lp-step"><div class="lp-step-num">1</div><strong>Material Master</strong><span>Identify & classify</span></div>
+        <div class="lp-step"><div class="lp-step-num">1</div><strong>Material Coding System</strong><span>Search, define & standardize</span></div>
         <div class="lp-step"><div class="lp-step-num">2</div><strong>Engineering Demand</strong><span>Define project need</span></div>
-        <div class="lp-step"><div class="lp-step-num">3</div><strong>Requisition (MR)</strong><span>Request & approve</span></div>
-        <div class="lp-step"><div class="lp-step-num">4</div><strong>RFQ & Purchase Order</strong><span>Source, compare & order</span></div>
+        <div class="lp-step"><div class="lp-step-num">3</div><strong>Requisition (MR)</strong><span>Specify, request & approve</span></div>
+        <div class="lp-step"><div class="lp-step-num">4</div><strong>Technical Review & PO</strong><span>Evaluate offers, source & order</span></div>
         <div class="lp-step"><div class="lp-step-num">5</div><strong>Delivery</strong><span>Track inbound shipment</span></div>
-        <div class="lp-step"><div class="lp-step-num">6</div><strong>Receiving & QC</strong><span>Inspect & accept</span></div>
+        <div class="lp-step"><div class="lp-step-num">6</div><strong>Receiving & QC</strong><span>Inspect, verify & accept</span></div>
         <div class="lp-step"><div class="lp-step-num">7</div><strong>Warehouse & Issue</strong><span>Store, issue & reconcile</span></div>
       </div>
     </div>
