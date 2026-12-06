@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
-from models import db, User, AccessLevel
+from models import db, User, AccessLevel, CompanyRegistry
 from utils import tenant_query
 from forms.user_forms import AddUserForm
 import pyotp
@@ -243,3 +243,41 @@ def delete_user():
         flash('An error occurred while deleting the team member.', 'danger')
 
     return redirect(url_for('project_dashboard.dashboard'))
+
+@project_dashboard_bp.route('/transfer_company_admin', methods=['POST'])
+@login_required
+def transfer_company_admin():
+    """Transfer tenant administration with approval from the current Company Admin."""
+    if not _can_manage_company_team():
+        flash('Only the current Company Admin can transfer administration.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    target = tenant_query(User).filter_by(
+        id=request.form.get('user_id')
+    ).first_or_404()
+    if target.id == current_user.id:
+        flash('The selected user is already the Company Admin.', 'info')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    company = CompanyRegistry.query.filter_by(
+        id=current_user.company_id
+    ).with_for_update().first()
+    if company is None or company.admin_user_id != current_user.id:
+        flash('Company administrator assignment could not be verified.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    try:
+        current_user.is_company_admin = False
+        target.is_company_admin = True
+        company.admin_user_id = target.id
+        db.session.commit()
+        logger.warning(
+            "Company Admin transferred (company_id=%s, from_user_id=%s, to_user_id=%s)",
+            company.id, current_user.id, target.id
+        )
+        flash('Company administration was transferred successfully.', 'success')
+    except Exception:
+        db.session.rollback()
+        logger.exception("Company Admin transfer failed (company_id=%s)", current_user.company_id)
+        flash('The administrator transfer could not be completed.', 'danger')
+    return redirect(url_for('role_workspace.my_workspace'))
