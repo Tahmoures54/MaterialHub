@@ -205,7 +205,7 @@ def create_app(config_name=None):
         pass
 
     from forms.material_forms import MaterialMarketplaceForm, AddMaterialForm
-    from models import SupplierMaterial, User, AccessLevel, CompanyRegistry
+    from models import SupplierMaterial, User, AccessLevel, CompanyRegistry, Tender, TenderStatus
     import models_intelligence  # register vNext intelligence tables
 
     from blueprints.auth import auth_bp
@@ -320,6 +320,7 @@ def create_app(config_name=None):
             'growth.subscription_required',
             'growth.contact',
             'growth.demo',
+            'tender',
             'auth.logout',
         }
         if request.endpoint in allowed_endpoints:
@@ -350,7 +351,7 @@ def create_app(config_name=None):
     @app.get('/sitemap.xml')
     def sitemap_xml():
         public_endpoints = [
-            'index', 'material_marketplace', 'growth.contact',
+            'index', 'material_marketplace', 'tender', 'growth.contact',
             'help.getting_started', 'help.user_guide', 'help.about',
         ]
         urls = ''.join(
@@ -540,10 +541,44 @@ def create_app(config_name=None):
         materials = query.order_by(SupplierMaterial.updated_at.desc()).all()
         return render_template('procurement/materials.html', materials=materials)
 
-    @app.route('/tender')
-    @login_required
+    @app.get('/tender')
     def tender():
-        return render_template('procurement/tender.html')
+        """Public tender board; bidding remains restricted to signed-in suppliers."""
+        open_tenders = (
+            Tender.query
+            .filter_by(status=TenderStatus.open)
+            .order_by(Tender.created_at.desc())
+            .limit(100)
+            .all()
+        )
+        tender_rows = []
+        for item in open_tenders:
+            requisition = item.material_requisition
+            if requisition is None:
+                continue
+            tender_rows.append({
+                'id': item.id,
+                'tender_no': item.tender_no,
+                'material': requisition.material_description,
+                'quantity': requisition.quantity,
+                'unit': requisition.unit_of_measure,
+                'required_date': requisition.required_date,
+                'specification': requisition.standard_specification,
+                'status': 'Open',
+            })
+        can_bid = (
+            current_user.is_authenticated
+            and (
+                current_user.access_level == AccessLevel.supplier
+                or current_user.is_admin
+            )
+        )
+        return render_template(
+            'procurement/tender.html',
+            tenders=tender_rows,
+            can_bid=can_bid,
+            current_year=datetime.now().year,
+        )
 
     @app.route('/privacy_policy')
     def privacy_policy():
