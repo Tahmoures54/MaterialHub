@@ -31,6 +31,14 @@ TENANT_TABLES = (
     "user",
     "report_share",
     "material_request",
+    "material_trace",
+    "material_document",
+    "supplier_score",
+    "rfq",
+    "material_receipt",
+    "supplier_invoice",
+    "material_price_history",
+    "schedule_risk",
 )
 
 
