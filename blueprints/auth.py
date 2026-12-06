@@ -184,9 +184,11 @@ def confirm_totp():
             user.subscription_status = 'trial'
             db.session.commit()
             session.pop('pending_user_id', None)
-            logger.info("TOTP confirmed (user_id=%s)", user.id)
-            flash('Two-factor authentication setup confirmed. You can now log in.', 'success')
-            return redirect(url_for('auth.login'))
+            login_user(user)
+            session['auth_version'] = int(user.auth_version or 0)
+            logger.info("TOTP confirmed and first session started (user_id=%s)", user.id)
+            flash('Your account is ready. Let us set up your company team first.', 'success')
+            return redirect(url_for('role_workspace.my_workspace'))
         else:
             flash('Invalid TOTP code or confirmation not checked.', 'danger')
     else:
