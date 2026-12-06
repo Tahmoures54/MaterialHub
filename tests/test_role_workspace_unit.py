@@ -1,12 +1,6 @@
-"""Fast unit tests for MaterialHub's role-aware workspace contract.
-
-These tests use the standard library so they can run even before application
-runtime dependencies are installed. They validate the source contract and
-workspace assets. Integration tests are provided separately.
-"""
+"""Fast unit tests for MaterialHub's role-aware workspace contract."""
 from pathlib import Path
 import ast
-import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -56,8 +50,24 @@ def test_login_uses_role_aware_workspace():
 def test_live_kpi_api_is_used_by_workspaces():
     for path in (ROOT / "templates" / "workspaces").glob("*.html"):
         source = path.read_text(encoding="utf-8")
-        assert "role_workspace.api_kpis" in source, path.name
-        assert "MaterialHubKPIs" in source, path.name
+        assert "role_workspace.api_kpis" in source
+        assert "MaterialHubKPIs" in source
+
+
+def test_company_manager_workspace_guides_first_run():
+    source = (ROOT / "templates" / "workspaces" / "project_manager.html").read_text(encoding="utf-8")
+    assert "Get your company ready" in source
+    assert "Team and responsibilities" in source
+    assert "Engineering request (MR)" in source
+    assert "Receipt and warehouse" in source
+
+
+def test_setup_snapshot_is_tenant_scoped():
+    source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
+    assert "def company_setup_snapshot()" in source
+    assert "User.query.filter_by(company_name=company)" in source
+    assert "Project.query.filter_by(company_name=company)" in source
+    assert "MaterialRequisition.query.filter_by(company_name=company)" in source
 
 
 def test_design_system_is_loaded():
