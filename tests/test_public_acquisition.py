@@ -315,6 +315,14 @@ def test_supplier_marketplace_is_publicly_discoverable(client):
     marketplace = client.get("/material_marketplace")
     assert marketplace.status_code == 200
     assert b"MaterialHub Marketplace" in marketplace.data
+    assert b"Advanced filters" in marketplace.data
+
+    # GET filters must render safely and remain shareable as a URL.
+    filtered = client.get(
+        "/material_marketplace?material_type=Steel&supplier=Example&min_price=10"
+    )
+    assert filtered.status_code == 200
+    assert b"MaterialHub Marketplace" in filtered.data
 
     sitemap = client.get("/sitemap.xml")
     assert sitemap.status_code == 200
