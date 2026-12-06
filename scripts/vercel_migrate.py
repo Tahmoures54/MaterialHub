@@ -209,7 +209,9 @@ def main() -> None:
             "supplier_material", "purchase_order", "quality_control", "delivery",
             "packing_list", "goods_receipt", "osd_report", "warehouse_inventory",
             "warehouse_transaction", "approval", "tender", "bid", "user",
-            "report_share", "material_request",
+            "report_share", "material_request", "material_trace", "material_document",
+            "supplier_score", "rfq", "material_receipt", "supplier_invoice",
+            "material_price_history", "schedule_risk",
         )
         missing_company_id = [
             table for table in tenant_tables
