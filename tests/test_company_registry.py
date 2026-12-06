@@ -43,11 +43,11 @@ def test_public_registration_cannot_join_existing_company(client, app):
 
     response = client.post("/auth/register", data={
         "company_name": "  EXISTING   ENGINEERING LTD ",
-        "company_email": "intruder@example.test",
+        "company_email": "intruder@example.com",
         "company_phone": "+491234567890",
         "full_name": "Unauthorized User",
         "company_address": "Test Street 10",
-        "country": "Germany",
+        "country": "DE",
         "access_level": "project_manager",
         "captcha_answer": "9",
         "accept_terms": "y",
@@ -65,7 +65,7 @@ def test_new_company_registration_claims_registry_atomically(client, app):
 
     response = client.post("/auth/register", data={
         "company_name": "Fresh Engineering Ltd",
-        "company_email": "owner@example.test",
+        "company_email": "owner@example.com",
         "company_phone": "+491234567891",
         "full_name": "Company Owner",
         "company_address": "Test Street 11",
