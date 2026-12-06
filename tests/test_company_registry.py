@@ -82,6 +82,7 @@ def test_new_company_registration_claims_registry_atomically(client, app):
         ).one()
         owner = User.query.filter_by(company_email="owner@example.com").one()
         assert owner.company_name == registry.company_name
+        assert owner.company_id == registry.id
 
 
 def test_temporary_database_reset_endpoint_is_removed(client):
