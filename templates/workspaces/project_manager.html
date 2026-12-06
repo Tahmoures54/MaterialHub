@@ -92,8 +92,8 @@ window.MaterialHubKPIs = {{ workspace_kpis|default([])|tojson }};
   <section id="live-kpis" class="mh-grid mh-grid-4" style="margin-top:1rem">
     {% for kpi in workspace_kpis %}
     <article class="mh-card mh-kpi">
-      <div class="mh-muted">{{ kpi.label }}</div>
-      <div class="value">{{ kpi.value }}</div>
+      <div class="mh-muted" id="kpi-label-{{ loop.index0 }}">{{ kpi.label }}</div>
+      <div class="value" id="kpi-value-{{ loop.index0 }}">{{ kpi.value }}</div>
       <small class="mh-muted">Live database metric</small>
     </article>
     {% endfor %}
