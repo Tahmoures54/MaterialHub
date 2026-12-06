@@ -14,6 +14,14 @@ from datetime import datetime
 project_dashboard_bp = Blueprint('project_dashboard', __name__, template_folder='templates')
 logger = logging.getLogger(__name__)
 
+
+def _same_company(user):
+    tenant_id = getattr(current_user, "company_id", None)
+    user_tenant_id = getattr(user, "company_id", None)
+    if tenant_id is not None and user_tenant_id is not None:
+        return tenant_id == user_tenant_id
+    return user.company_name == current_user.company_name
+
 def generate_qr_code(totp_uri):
     """Generate QR code for TOTP URI as base64 string."""
     qr = qrcode.QRCode(version=1, box_size=10, border=4)
@@ -122,11 +130,9 @@ def edit_user():
         return redirect(url_for('project_dashboard.dashboard'))
 
     user_id = request.form.get('user_id')
-    user = User.query.get_or_404(user_id)
+    user = tenant_query(User).filter_by(id=user_id).first_or_404()
     
-    if (getattr(user, 'company_id', None) != getattr(current_user, 'company_id', None)
-            if getattr(user, 'company_id', None) is not None and getattr(current_user, 'company_id', None) is not None
-            else user.company_name != current_user.company_name):
+    if not _same_company(user):
         flash('You can only edit users from your company.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
@@ -216,7 +222,7 @@ def delete_user():
     user_id = request.form.get('user_id')
     user = User.query.get_or_404(user_id)
     
-    if user.company_name != current_user.company_name:
+    if not _same_company(user):
         flash('You can only delete users from your company.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
     
