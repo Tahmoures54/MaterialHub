@@ -169,7 +169,7 @@
       <td><div>${esc([x.standard,x.grade].filter(Boolean).join(' · '))}</div><div class="small text-muted">${esc([x.size,x.schedule].filter(Boolean).join(' · '))}</div></td>
       <td><div class="small">UNSPSC: ${esc(x.unspsc_code||'—')}</div><div class="small">eCl@ss: ${esc(x.eclass_code||'—')}</div><div class="small">ETIM: ${esc(x.etim_class||'—')}</div></td>
       <td><span class="badge bg-success">Published</span></td>
-      <td class="text-end">{% if can_write %}<button class="btn btn-sm btn-primary" data-import-global="${x.id}"><i class="fas fa-plus me-1"></i>Add to company</button>{% endif %}{% if is_platform_admin %}<button class="btn btn-sm btn-light border ms-1" data-archive-global="${x.id}" title="Archive global reference"><i class="fas fa-box-archive"></i></button>{% endif %}</td>
+      <td class="text-end">{% if can_write %}<button class="btn btn-sm btn-primary" data-import-global="${x.id}"><i class="fas fa-plus me-1"></i>Add to company</button>{% endif %}{% if is_platform_admin %}<button class="btn btn-sm btn-light border me-1" data-edit-global="${x.id}" title="Edit global reference"><i class="fas fa-pen"></i></button><button class="btn btn-sm btn-light border" data-archive-global="${x.id}" title="Archive global reference"><i class="fas fa-box-archive"></i></button>{% endif %}</td>
     </tr>`).join(''):'<tr><td colspan="7"><div class="mm-empty">No published global materials match your search yet.</div></td></tr>';
     refreshStats(globalMaterials);
   }
@@ -231,8 +231,8 @@
   function formData(){
     return {csrf_token:csrf,family:val('family'),material_name:val('materialName'),description:val('description'),unit:val('unit'),material_group:val('materialGroup'),discipline:val('discipline'),unspsc_code:val('unspsc'),eclass_code:val('eclass'),etim_class:val('etim'),standard:val('standard'),grade:val('grade'),size:val('size'),schedule:val('schedule'),manufacturer:val('manufacturer'),manufacturer_part_no:val('partNo'),supplier_material_no:val('supplierMaterialNo'),revision:val('revision'),certificate_required:$('certificateRequired').checked,inspection_required:$('inspectionRequired').checked,lot_control:$('lotControl').checked,heat_control:$('heatControl').checked,serial_control:$('serialControl').checked,quarantine_allowed:$('quarantineAllowed').checked,project_peg_required:$('projectPegRequired').checked,lifecycle_status:val('lifecycleStatus')||'active',exclude_id:editingId};
   }
-  function edit(x){
-    globalMode=false;editingId=x.id;set('materialId',x.id);set('family',x.family_code);set('materialName',x.material_name);set('description',x.description);set('unit',x.unit);set('materialGroup',x.material_group);set('discipline',x.discipline);set('unspsc',x.unspsc_code);set('eclass',x.eclass_code);set('etim',x.etim_class);set('standard',x.standard);set('grade',x.grade);set('size',x.size);set('schedule',x.schedule);set('manufacturer',x.manufacturer);set('partNo',x.manufacturer_part_no);set('supplierMaterialNo',x.supplier_material_no);set('revision',x.revision);$('certificateRequired').checked=!!x.certificate_required;$('inspectionRequired').checked=!!x.inspection_required;$('lotControl').checked=!!x.lot_control;$('heatControl').checked=!!x.heat_control;$('serialControl').checked=!!x.serial_control;$('quarantineAllowed').checked=x.quarantine_allowed!==false;$('projectPegRequired').checked=!!x.project_peg_required;set('lifecycleStatus',x.lifecycle_status||'active');step=1;$('materialModalTitle').textContent='Edit '+x.material_code;showStep();modal.show();
+  function edit(x,isGlobal=false){
+    globalMode=isGlobal;editingId=x.id;set('materialId',x.id);set('family',x.family_code);set('materialName',x.material_name);set('description',x.description);set('unit',x.unit);set('materialGroup',x.material_group);set('discipline',x.discipline);set('unspsc',x.unspsc_code);set('eclass',x.eclass_code);set('etim',x.etim_class);set('standard',x.standard);set('grade',x.grade);set('size',x.size);set('schedule',x.schedule);set('manufacturer',x.manufacturer);set('partNo',x.manufacturer_part_no);set('supplierMaterialNo',x.supplier_material_no);set('revision',x.revision);$('certificateRequired').checked=!!x.certificate_required;$('inspectionRequired').checked=!!x.inspection_required;$('lotControl').checked=!!x.lot_control;$('heatControl').checked=!!x.heat_control;$('serialControl').checked=!!x.serial_control;$('quarantineAllowed').checked=x.quarantine_allowed!==false;$('projectPegRequired').checked=!!x.project_peg_required;set('lifecycleStatus',x.lifecycle_status||'active');step=1;$('materialModalTitle').textContent=(isGlobal?'Edit global ':'Edit ')+(x.material_code||x.global_code);showStep();modal.show();
   }
   $('newMaterial')?.addEventListener('click',()=>{reset();modal.show()});
   $('newGlobalMaterial')?.addEventListener('click',()=>{reset();globalMode=true;$('materialModalTitle').textContent='Publish Global Reference Material';modal.show()});
@@ -245,13 +245,13 @@
     if(step===1&&!val('description')){alert('Enter the standard description.');return}
     if(step<3){step++;showStep();return}
     const payload=formData();
-    const url=editingId?'/api/material-master/'+editingId:(globalMode?'/api/material-library/global':'/api/material-master');
+    const url=editingId?(globalMode?'/api/material-library/global/'+editingId:'/api/material-master/'+editingId):(globalMode?'/api/material-library/global':'/api/material-master');
     const method=editingId?'PUT':'POST',btn=$('nextStep');btn.disabled=true;
     try{
       const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(payload)});
       const d=await r.json();
       if(!r.ok){if(d.duplicate)alert('A matching material already exists: '+(d.duplicate.material_code||d.duplicate.global_code));else throw new Error(d.error||'Failed');return}
-      modal.hide();alert(globalMode?'Global reference published: '+d.material.global_code:(editingId?'Material updated.':'Material created: '+d.material.material_code));
+      modal.hide();alert(globalMode?(editingId?'Global reference updated: ':'Global reference published: ')+d.material.global_code:(editingId?'Material updated.':'Material created: '+d.material.material_code));
       reset();load();
     }catch(e){alert(e.message)}finally{btn.disabled=false}
   });
@@ -263,6 +263,8 @@
     }
   });
   $('globalMaterialsBody').addEventListener('click',async e=>{
+    const editId=e.target.closest('[data-edit-global]')?.dataset.editGlobal;
+    if(editId){const x=globalMaterials.find(m=>m.id===Number(editId));if(x){edit(x,true);modal.show();}return;}
     const importId=e.target.closest('[data-import-global]')?.dataset.importGlobal;
     if(importId){
       const r=await fetch('/api/material-library/global/'+importId+'/import',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({csrf_token:csrf})});
