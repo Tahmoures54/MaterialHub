@@ -98,6 +98,7 @@ class RFQ(db.Model):
 class RFQSupplier(db.Model):
     __tablename__='rfq_supplier'
     id=db.Column(db.Integer,primary_key=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     rfq_id=db.Column(db.Integer,db.ForeignKey('rfq.id'),nullable=False,index=True)
     supplier_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
     invited_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC))
@@ -143,6 +144,7 @@ class SupplierInvoice(db.Model):
 class ThreeWayMatch(db.Model):
     __tablename__='three_way_match'
     id=db.Column(db.Integer,primary_key=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     po_id=db.Column(db.Integer,db.ForeignKey('purchase_order.id'),nullable=False,index=True)
     receipt_id=db.Column(db.Integer,db.ForeignKey('material_receipt.id'))
     invoice_id=db.Column(db.Integer,db.ForeignKey('supplier_invoice.id'))
