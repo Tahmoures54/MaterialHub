@@ -53,7 +53,7 @@ def user_role():
 
 def _company_query(model):
     query = model.query
-    if not getattr(current_user, "is_admin", False) and hasattr(model, "company_name"):
+    if not getattr(current_user, "is_admin", False) and (hasattr(model, "company_name") or hasattr(model, "company_id")):
         tenant_id = getattr(current_user, "company_id", None)
         if tenant_id is not None and hasattr(model, "company_id"):
             query = query.filter(model.company_id == tenant_id)
