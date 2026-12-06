@@ -147,8 +147,6 @@ def create_app(config_name=None):
     @limiter.limit('3 per minute')
     def temporary_database_reset():
         """One-time, short-lived, production-only reset for an explicitly empty test DB."""
-        from html import escape
-
         expected_host = 'material-hub-pied.vercel.app'
         if (
             os.getenv('VERCEL_ENV') != 'production'
@@ -172,13 +170,15 @@ def create_app(config_name=None):
             return 'Temporary reset code has expired.', 410
 
         if request.method == 'GET':
-            response = app.make_response('''<!doctype html><html lang="en"><meta charset="utf-8">'
+            response = app.make_response(
+                '<!doctype html><html lang="en"><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width,initial-scale=1">'
                 '<title>Temporary database reset</title><body style="font:16px sans-serif;max-width:560px;margin:12vh auto;padding:24px">'
                 '<h1>Temporary database reset</h1><p>This permanently deletes all application records in the production database. '
                 'The database schema and migration history will be preserved.</p>'
                 '<form method="post"><label>One-time reset code <input name="code" required autocomplete="off"></label> '
-                '<button type="submit">Permanently reset database</button></form></body></html>''')
+                '<button type="submit">Permanently reset database</button></form></body></html>'
+            )
             response.headers['Cache-Control'] = 'no-store'
             response.headers['Referrer-Policy'] = 'no-referrer'
             return response
