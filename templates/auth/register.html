@@ -204,7 +204,7 @@
           <section class="mh-register-section" aria-labelledby="account-section-title">
             <div class="mh-register-section-head">
               <span class="mh-register-section-num">02</span>
-              <div><h3 id="account-section-title">Company administrator</h3><p>Register your organization as an execution company or a supplier.</p></div>
+              <div><h3 id="account-section-title">Company administrator</h3><p>Choose the administrator account for your organization.</p></div>
             </div>
             <div class="mh-register-grid">
               <div class="mh-register-field">
@@ -213,9 +213,9 @@
                 {% for error in form.full_name.errors %}<span class="error" id="full_name_error" role="alert">{{ error }}</span>{% endfor %}
               </div>
               <div class="mh-register-field">
-                {{ form.access_level.label("Company type") }}
-                {{ form.access_level(id="access_level", required=True, **{'aria-describedby':'access_level_error'}) }}
-                {% for error in form.access_level.errors %}<span class="error" id="access_level_error" role="alert">{{ error }}</span>{% endfor %}
+                {{ form.company_type.label }}
+                {{ form.company_type(id="company_type", required=True, **{'aria-describedby':'company_type_error'}) }}
+                {% for error in form.company_type.errors %}<span class="error" id="company_type_error" role="alert">{{ error }}</span>{% endfor %}
               </div>
               <div class="mh-register-field full" id="store_name_group" {% if form.access_level.data != 'supplier' %}hidden{% endif %}>
                 {{ form.store_name.label }}
@@ -258,12 +258,12 @@
 </main>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  const role = document.getElementById('access_level');
+  const role = document.getElementById('company_type');
   const storeGroup = document.getElementById('store_name_group');
   const storeInput = document.getElementById('store_name');
   function syncSupplierField() {
     if (!role || !storeGroup) return;
-    const isSupplier = role.value === 'supplier';
+    const isSupplier = role.value === 'supply_manager';
     storeGroup.hidden = !isSupplier;
     if (storeInput) {
       storeInput.required = isSupplier;
