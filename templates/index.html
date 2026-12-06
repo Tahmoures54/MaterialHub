@@ -398,25 +398,88 @@
 (function () {
   const story = document.getElementById('materialhub-story');
   const trigger = document.querySelector('.mh-public-nav a[href="#materialhub-story"]');
-  if (story && trigger) {
-    let lastFocused = null;
-    const close = () => {
-      story.classList.remove('is-open');
-      story.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('lp-story-open');
-      if (lastFocused) lastFocused.focus();
-    };
-    trigger.addEventListener('click', event => {
-      event.preventDefault();
-      lastFocused = trigger;
-      story.classList.add('is-open');
-      story.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('lp-story-open');
-      story.querySelector('.lp-story-close').focus();
-    });
-    story.querySelectorAll('[data-story-close]').forEach(el => el.addEventListener('click', close));
-    story.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+  if (!story || !trigger) return;
+
+  const panel = story.querySelector('.lp-story-panel');
+  const focusSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  let lastFocused = null;
+  let previousBodyPaddingRight = '';
+
+  function getFocusable() {
+    return Array.from(panel.querySelectorAll(focusSelector)).filter(element =>
+      element.getClientRects().length &&
+      getComputedStyle(element).visibility !== 'hidden' &&
+      element.getAttribute('aria-hidden') !== 'true'
+    );
   }
+
+  function openStory() {
+    if (!story.hidden) return;
+    lastFocused = document.activeElement;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    previousBodyPaddingRight = document.body.style.paddingRight;
+    if (scrollbarWidth > 0) document.body.style.paddingRight = scrollbarWidth + 'px';
+
+    story.hidden = false;
+    story.inert = false;
+    story.removeAttribute('aria-hidden');
+    story.setAttribute('aria-modal', 'true');
+    document.body.classList.add('lp-story-open');
+
+    const focusable = getFocusable();
+    (focusable[0] || panel).focus();
+    document.addEventListener('keydown', onStoryKeydown);
+  }
+
+  function closeStory() {
+    if (story.hidden) return;
+    story.hidden = true;
+    story.inert = true;
+    story.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('lp-story-open');
+    document.body.style.paddingRight = previousBodyPaddingRight;
+    document.removeEventListener('keydown', onStoryKeydown);
+
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+    lastFocused = null;
+  }
+
+  function onStoryKeydown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeStory();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const focusable = getFocusable();
+    if (!focusable.length) {
+      event.preventDefault();
+      panel.focus();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  trigger.addEventListener('click', event => {
+    event.preventDefault();
+    openStory();
+  });
+  story.querySelectorAll('[data-story-close]').forEach(element =>
+    element.addEventListener('click', closeStory)
+  );
+  story.hidden = true;
+  story.inert = true;
+  story.setAttribute('aria-hidden', 'true');
 })();
 (function () {
   const root = document.querySelector('.lp-hero-visual');
