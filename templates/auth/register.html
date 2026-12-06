@@ -1,279 +1,272 @@
 {% extends "base.html" %}
-{% block title %}Register - MaterialHub{% endblock %}
+{% block title %}Create your MaterialHub account{% endblock %}
+{% block meta_description %}Create a MaterialHub workspace for your engineering or construction company and start a 45-day free trial.{% endblock %}
 {% block head %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* Custom styles for MaterialHub registration page */
-        .auth-container {
-            @apply min-h-screen bg-gray-100 flex items-center justify-center p-4;
-        }
-        .auth-box {
-            @apply bg-white rounded-lg shadow-xl p-8 max-w-md w-full;
-        }
-        .auth-title {
-            @apply text-2xl font-bold text-gray-800 mb-2 text-center;
-        }
-        .auth-subtitle {
-            @apply text-gray-600 mb-6 text-center;
-        }
-        .input-group label {
-            @apply block text-sm font-medium text-gray-700 mb-1;
-        }
-        .input-group input, .input-group select, .input-group textarea {
-            @apply w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200;
-        }
-        .error {
-            @apply text-red-600 text-sm mt-1;
-        }
-        .captcha-group p {
-            @apply text-gray-700 font-medium bg-gray-50 p-3 rounded-md mb-2;
-        }
-        .auth-btn {
-            @apply w-full bg-blue-600 text-white p-3 rounded-md hover:bg-blue-700 transition duration-200 disabled:bg-gray-400 disabled:cursor-not-allowed;
-        }
-        .terms-group label {
-            @apply text-gray-700 text-sm;
-        }
-        .qr-wrapper {
-            @apply flex justify-center my-6;
-        }
-        .qr-code {
-            @apply max-w-[180px] border border-gray-200 p-2 rounded-md;
-        }
-        .register-footer {
-            @apply mt-6 text-center text-gray-600 text-sm;
-        }
-        .footer-links a {
-            @apply text-blue-600 hover:underline mx-2;
-        }
-        .alert {
-            @apply p-3 rounded-md mb-4;
-        }
-        .alert-success {
-            @apply bg-green-100 text-green-700 border border-green-300;
-        }
-        .alert-danger {
-            @apply bg-red-100 text-red-700 border border-red-300;
-        }
-        .alert-info {
-            @apply bg-blue-100 text-blue-700 border border-blue-300;
-        }
-    </style>
+<style>
+  .mh-register-page{width:min(1160px,100%);margin:0 auto;padding:clamp(20px,4vw,48px) 20px 56px}
+  .mh-register-shell{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.42fr);background:var(--mh-surface);border:1px solid var(--mh-border-soft);border-radius:18px;overflow:hidden;box-shadow:var(--mh-shadow-md)}
+  .mh-register-aside{position:relative;overflow:hidden;padding:clamp(26px,4vw,44px);background:linear-gradient(155deg,#0B1622 0%,#122B3B 58%,#0E7490 130%);color:#E2E8F0;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+  .mh-register-aside:after{content:"";position:absolute;width:340px;height:340px;border:1px solid rgba(103,232,249,.13);border-radius:50%;right:-190px;top:15%;box-shadow:0 0 0 35px rgba(103,232,249,.035),0 0 0 70px rgba(103,232,249,.025);pointer-events:none}
+  .mh-register-brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+  .mh-register-brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#0891B2,#0E7490);color:#fff;font-weight:850;font-size:1.05rem;box-shadow:0 5px 16px rgba(8,145,178,.3)}
+  .mh-register-brand strong{display:block;color:#fff;font-size:1.12rem;letter-spacing:-.02em}
+  .mh-register-brand span{display:block;color:#A5B8C8;font-size:.73rem;margin-top:2px}
+  .mh-register-aside-copy{position:relative;z-index:1}
+  .mh-register-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#A5F3FC;font-size:.75rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+  .mh-register-eyebrow:before{content:"";width:20px;height:2px;background:#22D3EE}
+  .mh-register-aside h1{font-size:clamp(1.8rem,3vw,2.55rem);line-height:1.16;letter-spacing:-.045em;color:#fff;margin:18px 0 14px;font-weight:800}
+  .mh-register-aside-copy>p{color:#C1D0DC;line-height:1.75;font-size:.94rem;max-width:380px;margin:0}
+  .mh-register-benefits{display:grid;gap:15px;margin-top:30px}
+  .mh-register-benefit{display:flex;align-items:flex-start;gap:12px;color:#E2E8F0;font-size:.86rem;line-height:1.5}
+  .mh-register-benefit i{width:28px;height:28px;display:grid;place-items:center;border:1px solid rgba(103,232,249,.22);border-radius:8px;color:#67E8F9;flex-shrink:0;margin-top:1px}
+  .mh-register-aside-foot{position:relative;z-index:1;border-top:1px solid rgba(203,213,225,.16);padding-top:18px;color:#9FB2C2;font-size:.76rem;line-height:1.6}
+  .mh-register-main{padding:clamp(24px,4vw,46px);min-width:0}
+  .mh-register-heading{margin-bottom:26px}
+  .mh-register-heading h2{margin:0;color:var(--mh-text);font-size:1.55rem;letter-spacing:-.035em;font-weight:800}
+  .mh-register-heading p{margin:7px 0 0;color:var(--mh-muted);font-size:.9rem;line-height:1.6}
+  .mh-register-trial{display:flex;align-items:center;gap:10px;padding:11px 14px;margin:0 0 24px;border:1px solid #A5F3FC;background:#ECFEFF;color:#155E75;border-radius:10px;font-size:.83rem;line-height:1.5}
+  .mh-register-trial i{font-size:1rem;color:#0891B2}
+  .mh-register-flashes{margin-bottom:18px}
+  .mh-register-flashes .alert{margin:0 0 8px;padding:11px 13px;border-radius:9px;font-size:.85rem}
+  .mh-register-section{margin:0 0 24px}
+  .mh-register-section-head{display:flex;align-items:center;gap:10px;margin-bottom:15px;padding-bottom:11px;border-bottom:1px solid var(--mh-border-soft)}
+  .mh-register-section-num{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:var(--mh-primary-light);color:var(--mh-primary);font-size:.78rem;font-weight:800}
+  .mh-register-section-head h3{margin:0;font-size:.94rem;color:var(--mh-text);font-weight:750}
+  .mh-register-section-head p{margin:2px 0 0;color:var(--mh-muted);font-size:.75rem}
+  .mh-register-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 16px}
+  .mh-register-field{min-width:0}
+  .mh-register-field.full{grid-column:1/-1}
+  .mh-register-field label{display:block;color:var(--mh-text);font-size:.81rem;font-weight:650;margin-bottom:6px}
+  .mh-register-field input,.mh-register-field select,.mh-register-field textarea{display:block;width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid var(--mh-border);border-radius:8px;background:var(--mh-surface);color:var(--mh-text);font:inherit;font-size:.87rem;transition:border-color .15s,box-shadow .15s}
+  .mh-register-field textarea{min-height:76px;resize:vertical}
+  .mh-register-field input:focus,.mh-register-field select:focus,.mh-register-field textarea:focus{outline:none;border-color:var(--mh-primary);box-shadow:0 0 0 3px rgba(14,116,144,.13)}
+  .mh-register-field input::placeholder,.mh-register-field textarea::placeholder{color:#94A3B8}
+  .mh-register-field .error{display:block;color:#B91C1C;font-size:.76rem;margin-top:5px}
+  .mh-register-field .field-hint{display:block;color:var(--mh-muted);font-size:.73rem;margin-top:5px;line-height:1.45}
+  .mh-register-captcha{display:flex;align-items:center;gap:12px;padding:13px;border:1px dashed var(--mh-border);border-radius:10px;background:var(--mh-surface-2)}
+  .mh-register-captcha-question{flex:1;min-width:0;color:var(--mh-text);font-size:.9rem;font-weight:750}
+  .mh-register-captcha .mh-register-field{width:130px;flex-shrink:0}
+  .mh-register-terms{display:flex;align-items:flex-start;gap:10px;margin:18px 0 16px;color:var(--mh-muted);font-size:.78rem;line-height:1.6}
+  .mh-register-terms input{width:17px;height:17px;margin:2px 0 0;flex-shrink:0;accent-color:var(--mh-primary)}
+  .mh-register-terms a,.mh-register-links a{color:var(--mh-primary);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+  .mh-register-submit{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:9px;background:linear-gradient(110deg,#0E7490,#0891B2);color:#fff;font:inherit;font-size:.92rem;font-weight:750;cursor:pointer;box-shadow:0 6px 16px rgba(8,145,178,.2);transition:transform .18s,box-shadow .18s,filter .18s}
+  .mh-register-submit:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(8,145,178,.28);filter:saturate(1.08)}
+  .mh-register-submit:active{transform:translateY(0)}
+  .mh-register-submit:focus-visible{outline:3px solid rgba(8,145,178,.3);outline-offset:3px}
+  .mh-register-signin{text-align:center;color:var(--mh-muted);font-size:.82rem;margin:17px 0 0}
+  .mh-register-signin a{color:var(--mh-primary);font-weight:700}
+  .mh-register-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:24px;padding-top:18px;border-top:1px solid var(--mh-border-soft);font-size:.74rem}
+  .mh-register-totp{text-align:center}
+  .mh-register-totp .mh-register-heading{text-align:center}
+  .mh-register-qr{width:min(190px,100%);margin:20px auto;padding:10px;border:1px solid var(--mh-border-soft);border-radius:12px;background:#fff;box-shadow:var(--mh-shadow)}
+  .mh-register-qr img{width:100%;height:auto}
+  .mh-register-secret{padding:12px;background:var(--mh-warning-bg);border:1px solid #FDE68A;border-radius:9px;color:#92400E;font-size:.82rem;line-height:1.65;text-align:left;overflow-wrap:anywhere}
+  .mh-register-secret code{font-size:.9rem;font-weight:800}
+  .mh-register-security-note{color:var(--mh-muted);font-size:.8rem;line-height:1.6;margin:0 0 18px}
+  @media(max-width:850px){.mh-register-shell{grid-template-columns:1fr}.mh-register-aside{padding:25px 28px;gap:20px}.mh-register-aside-copy{max-width:650px}.mh-register-aside h1{font-size:1.8rem;margin:12px 0 8px}.mh-register-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.mh-register-aside-foot{display:none}}
+  @media(max-width:560px){.mh-register-page{padding:14px 10px 30px}.mh-register-aside{padding:22px 20px}.mh-register-benefits{grid-template-columns:1fr}.mh-register-main{padding:24px 18px}.mh-register-grid{grid-template-columns:1fr;gap:13px}.mh-register-field.full{grid-column:auto}.mh-register-captcha{align-items:stretch;flex-direction:column}.mh-register-captcha .mh-register-field{width:100%}.mh-register-heading h2{font-size:1.35rem}}
+  @media(prefers-reduced-motion:reduce){.mh-register-submit{transition:none}.mh-register-shell *{scroll-behavior:auto}}
+</style>
 {% endblock %}
 {% block content %}
-<div class="auth-container">
-    <div class="auth-box">
-        {% if registered %}
-            <h2 class="auth-title">Welcome to MaterialHub!</h2>
-            <p class="auth-subtitle">Secure your account with two-factor authentication.</p>
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-            <p class="qr-instruction text-gray-600 mb-4">
-                Download <a href="https://www.microsoft.com/en-us/security/mobile-authenticator-app" target="_blank" class="text-blue-600 hover:underline">Microsoft Authenticator</a> and scan the QR code below to set up your account.
-            </p>
-            <div class="qr-wrapper">
-                <img src="data:image/png;base64,{{ qr_code }}" alt="TOTP QR Code" class="qr-code">
-            </div>
-            <p class="secret-instruction text-gray-600 mb-4">
-                Or manually enter this code: <strong>{{ totp_secret }}</strong><br>
-                <strong class="text-red-600">Important:</strong> Save this code securely to recover your account if you lose access to your Authenticator app.
-            </p>
-            <form method="POST" action="{{ url_for('auth.confirm_totp') }}" class="mt-4">
-                {{ totp_form.csrf_token }}
-                <div class="input-group">
-                    {{ totp_form.totp_code.label }}
-                    {{ totp_form.totp_code(class="w-full p-3 border border-gray-300 rounded-md", id="totp_code", placeholder="Enter 6-digit code", required=True, **{'aria-describedby': 'totp_code_error'}) }}
-                    {% if totp_form.totp_code.errors %}
-                        {% for error in totp_form.totp_code.errors %}
-                            <span class="error" id="totp_code_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="terms-group flex items-center mb-4">
-                    {{ totp_form.totp_confirmed(id="totp_confirmed", class="mr-2", **{'aria-describedby': 'totp_confirmed_error'}) }}
-                    <label for="totp_confirmed">I have saved the TOTP secret and understand I am responsible for any loss of access.</label>
-                </div>
-                {% if totp_form.totp_confirmed.errors %}
-                    {% for error in totp_form.totp_confirmed.errors %}
-                        <span class="error" id="totp_confirmed_error" role="alert">{{ error }}</span>
-                    {% endfor %}
-                {% endif %}
-                {{ totp_form.submit(class="auth-btn", id="confirm-totp-btn") }}
-            </form>
-        {% else %}
-            <div class="form-header">
-                <h2 class="auth-title">Create Your Account</h2>
-                <p class="auth-subtitle">Join MaterialHub to streamline material management.</p>
-            </div>
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
-            <form method="POST" class="auth-form" id="register-form">
-                {{ form.csrf_token }}
-                <div class="input-group">
-                    {{ form.company_name.label }}
-                    {{ form.company_name(class="w-full p-3 border border-gray-300 rounded-md", id="company_name", placeholder="Enter company name", required=True, **{'aria-describedby': 'company_name_error', 'aria-label': 'Company Name'}) }}
-                    {% if form.company_name.errors %}
-                        {% for error in form.company_name.errors %}
-                            <span class="error" id="company_name_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group">
-                    {{ form.company_email.label }}
-                    {{ form.company_email(class="w-full p-3 border border-gray-300 rounded-md", id="company_email", placeholder="Enter company email", required=True, **{'aria-describedby': 'company_email_error', 'aria-label': 'Company Email'}) }}
-                    {% if form.company_email.errors %}
-                        {% for error in form.company_email.errors %}
-                            <span class="error" id="company_email_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group">
-                    {{ form.company_phone.label }}
-                    {{ form.company_phone(class="w-full p-3 border border-gray-300 rounded-md", id="company_phone", placeholder="e.g., +989123456789", required=True, **{'aria-describedby': 'company_phone_error', 'aria-label': 'Company Phone'}) }}
-                    {% if form.company_phone.errors %}
-                        {% for error in form.company_phone.errors %}
-                            <span class="error" id="company_phone_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group">
-                    {{ form.full_name.label }}
-                    {{ form.full_name(class="w-full p-3 border border-gray-300 rounded-md", id="full_name", placeholder="Enter your full name", required=True, **{'aria-describedby': 'full_name_error', 'aria-label': 'Full Name'}) }}
-                    {% if form.full_name.errors %}
-                        {% for error in form.full_name.errors %}
-                            <span class="error" id="full_name_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group">
-                    {{ form.company_address.label }}
-                    {{ form.company_address(class="w-full p-3 border border-gray-300 rounded-md", id="company_address", placeholder="Enter company address", required=True, **{'aria-describedby': 'company_address_error', 'aria-label': 'Company Address'}) }}
-                    {% if form.company_address.errors %}
-                        {% for error in form.company_address.errors %}
-                            <span class="error" id="company_address_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group">
-                    {{ form.country.label }}
-                    {{ form.country(class="w-full p-3 border border-gray-300 rounded-md", id="country", required=True, **{'aria-describedby': 'country_error', 'aria-label': 'Country'}) }}
-                    {% if form.country.errors %}
-                        {% for error in form.country.errors %}
-                            <span class="error" id="country_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group">
-                    {{ form.access_level.label("Role") }}
-                    {{ form.access_level(class="w-full p-3 border border-gray-300 rounded-md", id="access_level", required=True, **{'aria-describedby': 'access_level_error', 'aria-label': 'Role'}) }}
-                    {% if form.access_level.errors %}
-                        {% for error in form.access_level.errors %}
-                            <span class="error" id="access_level_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group" id="store_name_group" {% if form.access_level.data != 'supplier' %}style="display: none;"{% endif %}>
-                    {{ form.store_name.label }}
-                    {{ form.store_name(class="w-full p-3 border border-gray-300 rounded-md", id="store_name", placeholder="Enter store name (required for Suppliers)", **{'aria-describedby': 'store_name_error', 'aria-label': 'Store Name'}) }}
-                    {% if form.store_name.errors %}
-                        {% for error in form.store_name.errors %}
-                            <span class="error" id="store_name_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="input-group captcha-group">
-                    <p id="captcha_question" aria-describedby="captcha_error">{{ captcha_question }}</p>
-                    {{ form.captcha_answer(class="w-full p-3 border border-gray-300 rounded-md", id="captcha_answer", placeholder="Enter answer", type="number", required=True, **{'aria-describedby': 'captcha_error captcha_question', 'aria-label': 'CAPTCHA Answer'}) }}
-                    {% if form.captcha_answer.errors %}
-                        {% for error in form.captcha_answer.errors %}
-                            <span class="error" id="captcha_error" role="alert">{{ error }}</span>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-                <div class="terms-group flex items-center mb-4">
-                    <input type="checkbox" id="accept_terms" name="accept_terms" required aria-describedby="terms-error" class="mr-2">
-                    <label for="accept_terms">I agree to the <a href="{{ url_for('auth.terms_of_service') }}" target="_blank" class="text-blue-600 hover:underline">Terms of Service</a> and <a href="{{ url_for('auth.privacy_policy') }}" target="_blank" class="text-blue-600 hover:underline">Privacy Policy</a>.</label>
-                </div>
-                <span class="error" id="terms-error" style="display: none;" role="alert">You must agree to the Terms of Service and Privacy Policy.</span>
-                <div class="form-footer">
-                    {{ form.submit(class="auth-btn", id="submit-btn") }}
-                </div>
-            </form>
-        {% endif %}
-        <div class="register-footer">
-            <p>© {{ current_year }} MaterialHub. All Rights Reserved.</p>
-            <div class="footer-links">
-                <a href="{{ url_for('auth.privacy_policy') }}">Privacy Policy</a>
-                <a href="{{ url_for('auth.terms_of_service') }}">Terms of Service</a>
-                <a href="{{ url_for('auth.contact_support') }}">Contact Us</a>
-                <a href="{{ url_for('help.help') }}">Help</a>
-            </div>
+<main class="mh-register-page">
+  <div class="mh-register-shell">
+    <aside class="mh-register-aside" aria-label="About MaterialHub">
+      <div class="mh-register-brand">
+        <div class="mh-register-brand-mark" aria-hidden="true">M</div>
+        <div><strong>MaterialHub</strong><span>Material Operations Platform</span></div>
+      </div>
+      <div class="mh-register-aside-copy">
+        <span class="mh-register-eyebrow">One connected workspace</span>
+        <h1>Bring every material operation into control.</h1>
+        <p>Connect procurement, suppliers, delivery, quality and warehouse activities in one structured workspace for your projects.</p>
+        <div class="mh-register-benefits">
+          <div class="mh-register-benefit"><i class="fas fa-project-diagram" aria-hidden="true"></i><span>Follow the material journey from requisition to receipt.</span></div>
+          <div class="mh-register-benefit"><i class="fas fa-clipboard-check" aria-hidden="true"></i><span>Keep approvals, inspections and records traceable.</span></div>
+          <div class="mh-register-benefit"><i class="fas fa-users" aria-hidden="true"></i><span>Give each team member a role-based workspace.</span></div>
+          <div class="mh-register-benefit"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>Protect sign-in with authenticator-based two-factor security.</span></div>
         </div>
-    </div>
-</div>
+      </div>
+      <div class="mh-register-aside-foot">Built for engineering, construction and EPC material teams.</div>
+    </aside>
 
+    <section class="mh-register-main">
+      {% if registered %}
+        <div class="mh-register-totp">
+          <div class="mh-register-heading">
+            <span class="mh-register-eyebrow">One more step</span>
+            <h2>Secure your MaterialHub account</h2>
+            <p>Your company registration is saved. Set up your authenticator to activate your account.</p>
+          </div>
+          <div class="mh-register-flashes" role="status" aria-live="polite">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}{% for category, message in messages %}
+                <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+              {% endfor %}{% endif %}
+            {% endwith %}
+          </div>
+          <p class="mh-register-security-note">Open <a href="https://www.microsoft.com/en-us/security/mobile-authenticator-app" target="_blank" rel="noopener noreferrer">Microsoft Authenticator</a> or another compatible authenticator app, then scan this QR code.</p>
+          <div class="mh-register-qr"><img src="data:image/png;base64,{{ qr_code }}" alt="Authenticator setup QR code"></div>
+          <div class="mh-register-secret">
+            <strong>Manual setup key</strong><br>
+            <code>{{ totp_secret }}</code><br>
+            Keep this key private. Anyone with it may generate sign-in codes for your account.
+          </div>
+          <form method="POST" action="{{ url_for('auth.confirm_totp') }}" class="mh-register-form" style="margin-top:22px">
+            {{ totp_form.hidden_tag() }}
+            <div class="mh-register-field" style="text-align:left">
+              {{ totp_form.totp_code.label }}
+              {{ totp_form.totp_code(id="totp_code", inputmode="numeric", autocomplete="one-time-code", maxlength="6", placeholder="Enter your 6-digit code", required=True, **{'aria-describedby':'totp_code_error'}) }}
+              {% for error in totp_form.totp_code.errors %}<span class="error" id="totp_code_error" role="alert">{{ error }}</span>{% endfor %}
+            </div>
+            <label class="mh-register-terms" for="totp_confirmed">
+              {{ totp_form.totp_confirmed(id="totp_confirmed", **{'aria-describedby':'totp_confirmed_error'}) }}
+              <span>I have saved the setup key securely and understand that I need my authenticator to sign in.</span>
+            </label>
+            {% for error in totp_form.totp_confirmed.errors %}<span class="error" id="totp_confirmed_error" role="alert">{{ error }}</span>{% endfor %}
+            {{ totp_form.submit(class="mh-register-submit", id="confirm-totp-btn", value="Confirm and activate account") }}
+          </form>
+        </div>
+      {% else %}
+        <div class="mh-register-heading">
+          <span class="mh-register-eyebrow">Create your workspace</span>
+          <h2>Start your 45-day free trial</h2>
+          <p>Register your company to create its secure MaterialHub workspace. It only takes a few minutes.</p>
+        </div>
+        <div class="mh-register-trial"><i class="fas fa-calendar-check" aria-hidden="true"></i><span><strong>45 days of full access, free.</strong> Your trial begins after you complete the authenticator setup.</span></div>
+        <div class="mh-register-flashes" role="status" aria-live="polite">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}{% for category, message in messages %}
+              <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+            {% endfor %}{% endif %}
+          {% endwith %}
+        </div>
+
+        <form method="POST" class="mh-register-form" id="register-form" novalidate>
+          {{ form.hidden_tag() }}
+          <section class="mh-register-section" aria-labelledby="company-section-title">
+            <div class="mh-register-section-head">
+              <span class="mh-register-section-num">01</span>
+              <div><h3 id="company-section-title">Company information</h3><p>Tell us about the organization using MaterialHub.</p></div>
+            </div>
+            <div class="mh-register-grid">
+              <div class="mh-register-field">
+                {{ form.company_name.label }}
+                {{ form.company_name(id="company_name", autocomplete="organization", placeholder="e.g. Alay Mahestan Engineering", required=True, **{'aria-describedby':'company_name_error'}) }}
+                {% for error in form.company_name.errors %}<span class="error" id="company_name_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+              <div class="mh-register-field">
+                {{ form.company_email.label }}
+                {{ form.company_email(id="company_email", type="email", autocomplete="email", placeholder="name@company.com", required=True, **{'aria-describedby':'company_email_error'}) }}
+                {% for error in form.company_email.errors %}<span class="error" id="company_email_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+              <div class="mh-register-field">
+                {{ form.company_phone.label }}
+                {{ form.company_phone(id="company_phone", type="tel", autocomplete="tel", placeholder="+989123456789", required=True, **{'aria-describedby':'company_phone_error'}) }}
+                {% for error in form.company_phone.errors %}<span class="error" id="company_phone_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+              <div class="mh-register-field">
+                {{ form.country.label }}
+                {{ form.country(id="country", autocomplete="country-name", required=True, **{'aria-describedby':'country_error'}) }}
+                {% for error in form.country.errors %}<span class="error" id="country_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+              <div class="mh-register-field full">
+                {{ form.company_address.label }}
+                {{ form.company_address(id="company_address", autocomplete="street-address", rows="2", placeholder="Street, city, region...", required=True, **{'aria-describedby':'company_address_error'}) }}
+                {% for error in form.company_address.errors %}<span class="error" id="company_address_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+            </div>
+          </section>
+
+          <section class="mh-register-section" aria-labelledby="account-section-title">
+            <div class="mh-register-section-head">
+              <span class="mh-register-section-num">02</span>
+              <div><h3 id="account-section-title">Account administrator</h3><p>Who will manage this company workspace?</p></div>
+            </div>
+            <div class="mh-register-grid">
+              <div class="mh-register-field">
+                {{ form.full_name.label }}
+                {{ form.full_name(id="full_name", autocomplete="name", placeholder="Your full name", required=True, **{'aria-describedby':'full_name_error'}) }}
+                {% for error in form.full_name.errors %}<span class="error" id="full_name_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+              <div class="mh-register-field">
+                {{ form.access_level.label("Workspace role") }}
+                {{ form.access_level(id="access_level", required=True, **{'aria-describedby':'access_level_error'}) }}
+                {% for error in form.access_level.errors %}<span class="error" id="access_level_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+              <div class="mh-register-field full" id="store_name_group" {% if form.access_level.data != 'supplier' %}hidden{% endif %}>
+                {{ form.store_name.label }}
+                {{ form.store_name(id="store_name", autocomplete="organization", placeholder="Supplier or trading company name", **{'aria-describedby':'store_name_error'}) }}
+                {% for error in form.store_name.errors %}<span class="error" id="store_name_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+            </div>
+          </section>
+
+          <section class="mh-register-section" aria-labelledby="verification-section-title">
+            <div class="mh-register-section-head">
+              <span class="mh-register-section-num">03</span>
+              <div><h3 id="verification-section-title">Quick verification</h3><p>This helps protect the registration form from automated submissions.</p></div>
+            </div>
+            <div class="mh-register-captcha">
+              <div class="mh-register-captcha-question" id="captcha_question">{{ captcha_question }}</div>
+              <div class="mh-register-field">
+                {{ form.captcha_answer(id="captcha_answer", inputmode="numeric", placeholder="Your answer", required=True, **{'aria-describedby':'captcha_error'}) }}
+                {% for error in form.captcha_answer.errors %}<span class="error" id="captcha_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+            </div>
+          </section>
+
+          <label class="mh-register-terms" for="accept_terms">
+            <input type="checkbox" id="accept_terms" name="accept_terms" value="yes" required>
+            <span>I agree to the <a href="{{ url_for('auth.terms_of_service') }}" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="{{ url_for('auth.privacy_policy') }}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+          </label>
+          <button type="submit" class="mh-register-submit" id="submit-btn"><i class="fas fa-lock" aria-hidden="true"></i> Create company workspace</button>
+        </form>
+        <p class="mh-register-signin">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+      {% endif %}
+      <nav class="mh-register-links" aria-label="Legal and support links">
+        <a href="{{ url_for('auth.privacy_policy') }}">Privacy</a>
+        <a href="{{ url_for('auth.terms_of_service') }}">Terms</a>
+        <a href="{{ url_for('auth.contact_support') }}">Contact support</a>
+        <a href="{{ url_for('help.help') }}">Help center</a>
+      </nav>
+    </section>
+  </div>
+</main>
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const registerForm = document.getElementById('register-form');
-        const termsCheckbox = document.getElementById('accept_terms');
-        const submitBtn = document.getElementById('submit-btn');
-        const termsError = document.getElementById('terms-error');
-        const totpForm = document.querySelector('form[action="{{ url_for('auth.confirm_totp') }}"]');
-        const totpConfirmedCheckbox = document.getElementById('totp_confirmed');
-        const confirmTotpBtn = document.getElementById('confirm-totp-btn');
-        const totpError = document.getElementById('totp_confirmed_error');
-        const accessLevelSelect = document.getElementById('access_level');
-        const storeNameGroup = document.getElementById('store_name_group');
-
-        // Manage terms checkbox and submit button for registration form
-        if (registerForm && termsCheckbox && submitBtn && termsError) {
-            submitBtn.disabled = !termsCheckbox.checked;
-            termsCheckbox.addEventListener('change', () => {
-                submitBtn.disabled = !termsCheckbox.checked;
-                termsError.style.display = termsCheckbox.checked ? 'none' : 'block';
-            });
-
-            registerForm.addEventListener('submit', (e) => {
-                if (!termsCheckbox.checked) {
-                    e.preventDefault();
-                    termsError.style.display = 'block';
-                }
-            });
-        }
-
-        // Manage TOTP confirmation checkbox and submit button
-        if (totpForm && totpConfirmedCheckbox && confirmTotpBtn && totpError) {
-            confirmTotpBtn.disabled = !totpConfirmedCheckbox.checked;
-            totpConfirmedCheckbox.addEventListener('change', () => {
-                confirmTotpBtn.disabled = !totpConfirmedCheckbox.checked;
-                totpError.style.display = totpConfirmedCheckbox.checked ? 'none' : 'block';
-            });
-
-            totpForm.addEventListener('submit', (e) => {
-                if (!totpConfirmedCheckbox.checked) {
-                    e.preventDefault();
-                    totpError.style.display = 'block';
-                }
-            });
-        }
-
-        // Dynamically show/hide store_name based on access_level
-        if (accessLevelSelect && storeNameGroup) {
-            accessLevelSelect.addEventListener('change', () => {
-                storeNameGroup.style.display = accessLevelSelect.value === 'supplier' ? 'block' : 'none';
-            });
-        }
+document.addEventListener('DOMContentLoaded', function () {
+  const role = document.getElementById('access_level');
+  const storeGroup = document.getElementById('store_name_group');
+  const storeInput = document.getElementById('store_name');
+  function syncSupplierField() {
+    if (!role || !storeGroup) return;
+    const isSupplier = role.value === 'supplier';
+    storeGroup.hidden = !isSupplier;
+    if (storeInput) {
+      storeInput.required = isSupplier;
+      if (!isSupplier) storeInput.value = '';
+    }
+  }
+  if (role) {
+    role.addEventListener('change', syncSupplierField);
+    syncSupplierField();
+  }
+  const registerForm = document.getElementById('register-form');
+  if (registerForm) {
+    registerForm.addEventListener('submit', function (event) {
+      const terms = document.getElementById('accept_terms');
+      if (terms && !terms.checked) {
+        event.preventDefault();
+        terms.focus();
+        terms.setCustomValidity('Please accept the Terms of Service and Privacy Policy.');
+        terms.reportValidity();
+      } else if (terms) {
+        terms.setCustomValidity('');
+      }
     });
+    const terms = document.getElementById('accept_terms');
+    if (terms) terms.addEventListener('change', function () { terms.setCustomValidity(''); });
+  }
+});
 </script>
 {% endblock %}
