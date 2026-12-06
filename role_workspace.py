@@ -57,8 +57,10 @@ def _company_query(model):
         tenant_id = getattr(current_user, "company_id", None)
         if tenant_id is not None and hasattr(model, "company_id"):
             query = query.filter(model.company_id == tenant_id)
-        else:
+        elif hasattr(model, "company_name"):
             query = query.filter(model.company_name == current_user.company_name)
+        else:
+            query = query.filter(False)
     return query
 
 
