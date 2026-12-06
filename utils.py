@@ -44,7 +44,7 @@ def company_filter(query, model, *, allow_admin: bool = False):
     """Apply tenant scope to a SQLAlchemy query.
 
     By default every authenticated non-admin user only sees rows belonging
-    to their own ``company_name``.  Pass ``allow_admin=True`` when an
+    to their own immutable ``company_id`` (with a legacy-name fallback for pre-migration fixtures).  Pass ``allow_admin=True`` when an
     administrative cross-tenant view is intentionally required (and
     preferably protected by additional checks / audit logging).
 
