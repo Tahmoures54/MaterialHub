@@ -378,6 +378,27 @@
     .mh-login-security { padding: 11px; }
   }
 
+
+  /* Authentication pages are task-focused: no promotional side panel. */
+  .mh-login-page { min-height: calc(100dvh - var(--mh-topbar-h)); padding: 32px 16px; background: #f8fafc; }
+  .mh-login-layout { width: min(100%, 460px); display: block; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 10px 30px rgba(15,23,42,.06); }
+  .mh-login-aside { display: none !important; }
+  .mh-login-main { padding: clamp(24px, 5vw, 38px); }
+  .mh-login-heading { margin-bottom: 24px; }
+  .mh-login-kicker { display: none; }
+  .mh-login-heading h2 { font-size: 1.65rem; }
+  .mh-login-security { margin-top: 18px; padding: 10px 12px; background: #f8fafc; border-color: #e2e8f0; }
+  .mh-login-security-icon { display: none; }
+  .mh-login-security strong { margin: 0 0 2px; color: #475569; font-size: .76rem; }
+  .mh-login-security p { font-size: .72rem; }
+  .mh-login-trust { display: none; }
+  @media (max-width: 760px) {
+    .mh-login-page { min-height: calc(100dvh - var(--mh-topbar-h)); padding: 22px 12px; }
+    .mh-login-layout { max-width: 460px; }
+    .mh-login-main { padding: 25px 20px; }
+  }
+  [data-theme="dark"] .mh-login-page { background: #0b1220; }
+  [data-theme="dark"] .mh-login-security { background: #111c2c; border-color: #263548; }
 </style>
 
 <main class="mh-login-page">
@@ -463,11 +484,7 @@
         </form>
 
         <div class="mh-login-security">
-          <span class="mh-login-security-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i></span>
-          <div>
-            <strong>Protected with two-factor authentication</strong>
-            <p>Your authenticator code changes regularly. If a code is rejected, check your device time is set automatically and try the newest code.</p>
-          </div>
+          <div><strong>Secure sign-in</strong><p>Your account is protected with two-factor authentication.</p></div>
         </div>
 
         <nav class="mh-login-links" aria-label="Account options">
