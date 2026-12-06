@@ -391,6 +391,9 @@
           <nav class="mh-nav">
             <a href="{{ url_for('material_requisitions.material_requisitions') }}"><i class="fas fa-clipboard-list"></i> Requisitions</a>
             <a href="{{ url_for('purchase_order.purchase_order') }}"><i class="fas fa-file-invoice-dollar"></i> Purchase Orders</a>
+            {% if current_user.is_admin or current_user.access_level.value in ('purchase', 'project_manager') %}
+              <a href="{{ url_for('purchase_order.manage_tenders') }}"><i class="fas fa-clipboard-check"></i> Manage Tenders</a>
+            {% endif %}
             <a href="{{ url_for('tender') }}"><i class="fas fa-file-signature"></i> Tender Board</a>
             <a href="{{ url_for('delivery.delivery_order') }}"><i class="fas fa-truck"></i> Deliveries</a>
             <a href="{{ url_for('warehouse.warehouse_operations') }}"><i class="fas fa-warehouse"></i> Warehouse</a>
