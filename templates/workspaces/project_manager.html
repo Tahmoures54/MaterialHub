@@ -1,5 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Company Operations - MaterialHub{% endblock %}
+{% block title %}Company Operations - MaterialHub
+<script id="role-kpi-loader">
+(function(){
+  function render(kpis){
+    (kpis || []).slice(0, 4).forEach(function(kpi, index){
+      var label = document.getElementById("kpi-label-" + index);
+      var value = document.getElementById("kpi-value-" + index);
+      if (label) label.textContent = kpi.label;
+      if (value) value.textContent = kpi.value;
+    });
+  }
+  render(window.MaterialHubKPIs);
+  fetch("{{ url_for('role_workspace.api_kpis') }}", {
+    headers: {"X-Requested-With": "XMLHttpRequest"}
+  }).then(function(response){
+    return response.ok ? response.json() : null;
+  }).then(function(payload){
+    if (payload && Array.isArray(payload.kpis)) render(payload.kpis);
+  }).catch(function(){});
+})();
+</script>
+{% endblock %}
 {% block content %}
 <script>
 window.MaterialHubRole = {{ workspace_role|default("project_manager")|tojson }};
