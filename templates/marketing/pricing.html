@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Subscription Plans - MaterialHub{% endblock %}
+{% block meta_description %}Compare MaterialHub subscription plans for project material operations.{% endblock %}
+{% block content %}
+<style>
+.pricing-page { max-width:1180px; margin:0 auto; }
+.pricing-hero { padding:26px 28px; border:1px solid #dbe7eb; border-radius:18px; background:linear-gradient(135deg,#f0fdff,#fff 70%); }
+.pricing-hero h1 { margin:0 0 8px; color:#0f172a; font-size:1.8rem; }
+.pricing-hero p { margin:0; color:#64748b; line-height:1.6; }
+.current-subscription { display:flex; flex-wrap:wrap; align-items:center; gap:12px 26px; margin:18px 0 24px; padding:16px 18px; border:1px solid #dbe7eb; border-radius:14px; background:#fff; }
+.current-subscription span { color:#64748b; font-size:.8rem; }
+.current-subscription strong { display:block; margin-top:3px; color:#0f172a; font-size:.95rem; }
+.pricing-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:20px 0; }
+.plan-card { display:flex; flex-direction:column; min-width:0; padding:22px; border:1px solid #dbe7eb; border-radius:17px; background:#fff; box-shadow:0 8px 24px rgba(15,23,42,.045); }
+.plan-card.featured { border:2px solid #0891b2; box-shadow:0 12px 30px rgba(8,145,178,.1); }
+.plan-card h2 { margin:0 0 7px; color:#0f172a; font-size:1.25rem; }
+.plan-card p { min-height:46px; margin:0 0 16px; color:#64748b; font-size:.86rem; line-height:1.5; }
+.plan-price { margin:0 0 3px; color:#0f172a; font-size:2rem; font-weight:850; letter-spacing:-.04em; }
+.plan-price small { color:#64748b; font-size:.85rem; font-weight:600; letter-spacing:0; }
+.plan-annual { color:#64748b; font-size:.78rem; }
+.plan-card ul { flex:1; margin:18px 0 22px; padding-left:19px; color:#334155; font-size:.86rem; line-height:1.9; }
+.plan-action { display:inline-flex; justify-content:center; align-items:center; padding:11px 14px; border-radius:9px; background:#0e7490; color:#fff; font-weight:750; font-size:.86rem; text-decoration:none; }
+.plan-action:hover { background:#0c637a; color:#fff; }
+.plan-card:not(.featured) .plan-action { background:#f0f9ff; border:1px solid #bae6fd; color:#0e7490; }
+.plan-card:not(.featured) .plan-action:hover { background:#e0f2fe; }
+.enterprise-note { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:18px 0; padding:18px 20px; border:1px solid #dbe7eb; border-radius:14px; background:#f8fafc; }
+.enterprise-note p { margin:4px 0 0; color:#64748b; font-size:.84rem; }
+.enterprise-note a { color:#0e7490; font-weight:750; }
+.billing-disclosure { margin-top:20px; padding:14px 16px; border-left:3px solid #0891b2; background:#f0fdff; color:#475569; font-size:.82rem; line-height:1.6; }
+.pricing-back { display:inline-block; margin-top:8px; color:#0e7490; font-size:.86rem; font-weight:700; }
+@media(max-width:850px){.pricing-grid{grid-template-columns:1fr 1fr}.plan-card:last-child{grid-column:1/-1}}
+@media(max-width:600px){.pricing-grid{grid-template-columns:1fr}.plan-card:last-child{grid-column:auto}.pricing-hero{padding:21px}.plan-card{padding:19px}}
+</style>
+
+<div class="pricing-page">
+  <section class="pricing-hero">
+    <h1>Choose the right plan for your company</h1>
+    <p>Start with the 45-day free trial. Compare the available plans below and contact the MaterialHub team when you are ready to activate a paid subscription.</p>
+  </section>
+
+  <section class="current-subscription" aria-label="Current subscription">
+    <div><span>Current plan</span><strong>{{ subscription_plan_label }}</strong></div>
+    <div><span>Account status</span><strong>{{ subscription_status_label }}</strong></div>
+    {% if trial_ends_at %}
+    <div><span>Trial end date</span><strong>{{ trial_ends_at.strftime('%d %b %Y') }}</strong></div>
+    {% if trial_days_remaining is not none %}
+    <div><span>Days remaining</span><strong>{{ trial_days_remaining }}</strong></div>
+    {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="pricing-grid" aria-label="Available subscription plans">
+    <article class="plan-card">
+      <h2>Starter</h2>
+      <p>For one project getting material control in place.</p>
+      <div class="plan-price">$19 <small>/ month</small></div>
+      <div class="plan-annual">or $190 / year</div>
+      <ul>
+        <li>1 active project</li>
+        <li>Up to 3 users</li>
+        <li>MR to PO to Delivery</li>
+        <li>Basic Warehouse &amp; QC</li>
+        <li>Material traceability</li>
+      </ul>
+      <a class="plan-action" href="https://wa.me/989160684552?text={{ 'Hello MaterialHub, I want the Starter plan. Please send activation details.'|urlencode }}" target="_blank" rel="noopener noreferrer">Request Starter</a>
+    </article>
+
+    <article class="plan-card featured">
+      <h2>Professional</h2>
+      <p>For multi-role procurement and site operations.</p>
+      <div class="plan-price">$49 <small>/ month</small></div>
+      <div class="plan-annual">or $490 / year</div>
+      <ul>
+        <li>Up to 3 active projects</li>
+        <li>Up to 10 users</li>
+        <li>Full RFQ / Tender to PO workflow</li>
+        <li>Supplier, Delivery, QC &amp; Warehouse</li>
+        <li>Traceability, reports &amp; workspaces</li>
+      </ul>
+      <a class="plan-action" href="https://wa.me/989160684552?text={{ 'Hello MaterialHub, I want the Professional plan. Please send activation details.'|urlencode }}" target="_blank" rel="noopener noreferrer">Request Professional</a>
+    </article>
+
+    <article class="plan-card">
+      <h2>Business</h2>
+      <p>For organizations running several projects and teams.</p>
+      <div class="plan-price">$99 <small>/ month</small></div>
+      <div class="plan-annual">or $990 / year</div>
+      <ul>
+        <li>Up to 10 active projects</li>
+        <li>Up to 30 users</li>
+        <li>Advanced intelligence &amp; reporting</li>
+        <li>Governance &amp; permissions</li>
+        <li>Priority support</li>
+      </ul>
+      <a class="plan-action" href="https://wa.me/989160684552?text={{ 'Hello MaterialHub, I want the Business plan. Please send activation details.'|urlencode }}" target="_blank" rel="noopener noreferrer">Request Business</a>
+    </article>
+  </section>
+
+  <section class="enterprise-note">
+    <div><strong>Enterprise</strong><p>Custom projects, users, integrations and implementation support.</p></div>
+    <a href="{{ url_for('growth.contact') }}">Contact our team</a>
+  </section>
+
+  <p class="billing-disclosure">No payment is required to start the 45-day trial. Paid-plan requests are currently handled by the MaterialHub team; online checkout and automatic payment processing are not enabled. Your current access is not changed by viewing this page or requesting plan information.</p>
+  <a class="pricing-back" href="{{ url_for('control_center.dashboard') }}">← Back to Control Center</a>
+</div>
+{% endblock %}
