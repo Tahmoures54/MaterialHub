@@ -303,3 +303,18 @@ def test_legacy_demo_and_pricing_urls_redirect_to_homepage_sections(client):
     assert demo.headers["Location"].endswith("/#sample-workflow")
     assert pricing.status_code == 302
     assert pricing.headers["Location"].endswith("/#pricing")
+
+def test_supplier_marketplace_is_publicly_discoverable(client):
+    homepage = client.get("/")
+    assert homepage.status_code == 200
+    assert b'href="/material_marketplace"' in homepage.data
+    assert b"Supplier Marketplace" in homepage.data
+
+    marketplace = client.get("/material_marketplace")
+    assert marketplace.status_code == 200
+    assert b"MaterialHub Marketplace" in marketplace.data
+
+    sitemap = client.get("/sitemap.xml")
+    assert sitemap.status_code == 200
+    assert b"/material_marketplace" in sitemap.data
+
