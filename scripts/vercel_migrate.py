@@ -75,6 +75,7 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 BASELINE_REVISION = "20260901_0000"
+EXPECTED_REVISION = "20261206_0021"
 BASELINE_MIGRATION = (
     PROJECT_ROOT
     / "migrations"
@@ -196,7 +197,10 @@ def main() -> None:
         engine = current_app.extensions["sqlalchemy"].engine
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
-        required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry"}
+        required_tables = {
+            "alembic_version", "user", "account_recovery_token", "company_registry",
+            "company_admin_audit_event", "company_deletion_request",
+        }
         missing = sorted(required_tables - tables)
         if missing:
             raise RuntimeError(
@@ -226,15 +230,22 @@ def main() -> None:
                 + ", ".join(missing_company_id)
             )
 
+        user_columns = {column["name"] for column in inspector.get_columns("user")}
+        company_columns = {column["name"] for column in inspector.get_columns("company_registry")}
+        if "is_company_admin" not in user_columns or "admin_user_id" not in company_columns:
+            raise RuntimeError(
+                "Database migration verification failed; Company Admin columns are missing."
+            )
+
         with engine.connect() as conn:
             revisions = conn.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalars().all()
 
-        if revisions != ["20261206_0020"]:
+        if revisions != [EXPECTED_REVISION]:
             raise RuntimeError(
                 "Database migration verification failed; expected revision "
-                "20261206_0020, found " + repr(revisions)
+                + EXPECTED_REVISION + ", found " + repr(revisions)
             )
 
         print(
