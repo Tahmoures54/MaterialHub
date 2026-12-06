@@ -273,3 +273,29 @@ def test_sales_inquiry_inbox_is_admin_only(app, client):
 
     denied = client.get("/admin/inquiries")
     assert denied.status_code == 302
+
+
+def test_homepage_integrates_workflow_preview_and_pricing(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert 'id="sample-workflow"' in page
+    assert 'id="pricing"' in page
+    assert "Product preview" in page
+    assert "Starter" in page
+    assert "Professional" in page
+    assert "Business" in page
+    assert "Sample scenario only" in page
+    assert 'href="/demo"' not in page
+    assert 'href="/pricing"' not in page
+
+
+def test_legacy_demo_and_pricing_urls_redirect_to_homepage_sections(client):
+    demo = client.get("/demo", follow_redirects=False)
+    pricing = client.get("/pricing", follow_redirects=False)
+
+    assert demo.status_code == 302
+    assert demo.headers["Location"].endswith("/#sample-workflow")
+    assert pricing.status_code == 302
+    assert pricing.headers["Location"].endswith("/#pricing")
