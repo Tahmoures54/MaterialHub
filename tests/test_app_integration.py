@@ -10,6 +10,7 @@ from app import create_app
 from extensions import db
 from models import (
     AccessLevel,
+    CompanyRegistry,
     ApprovalStatus,
     ContactInquiry,
     Delivery,
@@ -175,7 +176,14 @@ def _authenticate_session(client, user):
 
 def _persist_user(app, email, role=AccessLevel.engineering, company="Auth EPC", admin=False):
     with app.app_context():
+        normalized_company = CompanyRegistry.normalize_name(company)
+        registry = CompanyRegistry.query.filter_by(normalized_name=normalized_company).one_or_none()
+        if registry is None:
+            registry = CompanyRegistry(company_name=company, normalized_name=normalized_company)
+            db.session.add(registry)
+            db.session.flush()
         user = User(
+            company_id=registry.id,
             company_name=company,
             company_email=email,
             company_phone="+989129999999",
