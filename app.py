@@ -388,18 +388,79 @@ def create_app(config_name=None):
     def material_marketplace():
         form = MaterialMarketplaceForm()
         query = SupplierMaterial.query
-        if form.validate_on_submit():
-            search_query = form.search.data
-            country_code = form.country.data
-            if search_query:
-                query = query.filter(SupplierMaterial.material_name.ilike(f'%{search_query}%'))
-            if country_code:
-                query = query.filter(SupplierMaterial.country_code == country_code)
-        materials = query.order_by(SupplierMaterial.updated_at.desc()).all()
+
+        # The public marketplace uses GET filters so visitors can share a
+        # filtered catalogue URL without submitting a state-changing request.
+        search_query = (request.args.get('search') or form.search.data or '').strip()
+        country_code = (request.args.get('country') or form.country.data or '').strip()
+        material_type = request.args.get('material_type', '').strip()
+        supplier = request.args.get('supplier', '').strip()
+        unit = request.args.get('unit', '').strip()
+
+        def optional_number(name, converter):
+            raw_value = request.args.get(name, '').strip()
+            if not raw_value:
+                return None
+            try:
+                value = converter(raw_value)
+            except (TypeError, ValueError):
+                return None
+            return value if value >= 0 else None
+
+        min_price = optional_number('min_price', float)
+        max_price = optional_number('max_price', float)
+        min_qty = optional_number('min_qty', float)
+        max_qty = optional_number('max_qty', float)
+        max_delivery = optional_number('max_delivery', int)
+
+        if search_query:
+            query = query.filter(SupplierMaterial.material_name.ilike(f'%{search_query}%'))
+        if country_code:
+            query = query.filter(SupplierMaterial.country_code == country_code)
+        if material_type:
+            query = query.filter(SupplierMaterial.material_type == material_type)
+        if supplier:
+            query = query.filter(SupplierMaterial.company_name.ilike(f'%{supplier}%'))
+        if unit:
+            query = query.filter(SupplierMaterial.unit == unit)
+        if min_price is not None:
+            query = query.filter(SupplierMaterial.price >= min_price)
+        if max_price is not None:
+            query = query.filter(SupplierMaterial.price <= max_price)
+        if min_qty is not None:
+            query = query.filter(SupplierMaterial.available_qty >= min_qty)
+        if max_qty is not None:
+            query = query.filter(SupplierMaterial.available_qty <= max_qty)
+        if max_delivery is not None:
+            query = query.filter(SupplierMaterial.delivery_time_days <= max_delivery)
+
+        sort_options = {
+            'price_asc': SupplierMaterial.price.asc(),
+            'price_desc': SupplierMaterial.price.desc(),
+            'qty_desc': SupplierMaterial.available_qty.desc(),
+            'delivery_asc': SupplierMaterial.delivery_time_days.asc(),
+        }
+        sort_key = request.args.get('sort', 'updated')
+        sort_order = sort_options.get(sort_key, SupplierMaterial.updated_at.desc())
+        materials = query.order_by(sort_order, SupplierMaterial.id.desc()).all()
+
+        filter_options = {
+            'types': [
+                value for (value,) in db.session.query(SupplierMaterial.material_type)
+                .filter(SupplierMaterial.material_type.isnot(None))
+                .distinct().order_by(SupplierMaterial.material_type).all()
+            ],
+            'units': [
+                value for (value,) in db.session.query(SupplierMaterial.unit)
+                .filter(SupplierMaterial.unit.isnot(None))
+                .distinct().order_by(SupplierMaterial.unit).all()
+            ],
+        }
         return render_template(
             'procurement/material_marketplace.html',
             form=form,
             materials=materials,
+            filter_options=filter_options,
             COUNTRY_NAMES_BY_CODE=COUNTRY_NAMES_BY_CODE
         )
 
