@@ -54,7 +54,7 @@ def upgrade():
     for name, columns in (
         ("ix_global_material_library_global_code", ["global_code"]),
         ("ix_global_material_library_family_code", ["family_code"]),
-        ("ix_global_material_library_material_name", ["material_name"]),
+        ("ix_global_material_library_fingerprint", ["fingerprint"]),
         ("ix_global_material_library_status", ["status"]),
     ):
         op.create_index(name, "global_material_library", columns)
