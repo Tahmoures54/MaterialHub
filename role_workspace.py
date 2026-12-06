@@ -215,8 +215,8 @@ def workspace_kpis(role):
 @login_required
 def my_workspace():
     role = user_role()
-    # Guide first-time company owners to team setup before the main workspace.
-    if role in {"project_manager", "company_admin"} and not getattr(current_user, "is_admin", False):
+    # Guide the explicitly assigned Company Admin to team setup before the main workspace.
+    if role == "company_admin" and not getattr(current_user, "is_admin", False):
         team_count = _safe_count(lambda: User.query.filter_by(
             company_name=current_user.company_name
         ).count())
@@ -233,7 +233,7 @@ def role(role):
     if requested != actual and actual != "admin":
         requested = actual
     setup = None
-    if requested in {"project_manager", "company_admin"} and not getattr(current_user, "is_admin", False):
+    if requested == "company_admin" and not getattr(current_user, "is_admin", False):
         setup = company_setup_snapshot()
     return render_template(
         WORKSPACE_TEMPLATES[requested],
