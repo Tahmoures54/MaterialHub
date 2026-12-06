@@ -41,6 +41,15 @@ TENANT_TABLES = (
     "schedule_risk",
 )
 
+CHILD_TENANT_TABLES = (
+    ("purchase_order_item", "purchase_order", "purchase_order_id"),
+    ("packing_list_line", "packing_list", "packing_list_id"),
+    ("goods_receipt_line", "goods_receipt", "goods_receipt_id"),
+    ("osd_report_line", "osd_report", "osd_report_id"),
+    ("rfq_supplier", "rfq", "rfq_id"),
+    ("three_way_match", "purchase_order", "po_id"),
+)
+
 
 def _normalized_name(column):
     return "LOWER(regexp_replace(BTRIM({}), '[[:space:]]+', ' ', 'g'))".format(column)
@@ -72,6 +81,23 @@ def upgrade():
     # Keep company_name during this compatibility release. The new immutable
     # foreign key is populated before application code begins preferring it.
     for table in TENANT_TABLES:
+        op.add_column(table, sa.Column("company_id", sa.Integer(), nullable=True))
+        op.create_foreign_key(
+            "fk_{}_company_id_company_registry".format(table),
+            table,
+            "company_registry",
+            ["company_id"],
+            ["id"],
+            ondelete="RESTRICT",
+        )
+        op.create_index(
+            "ix_{}_company_id".format(table),
+            table,
+            ["company_id"],
+            unique=False,
+        )
+
+    for table, parent_table, parent_column in CHILD_TENANT_TABLES:
         op.add_column(table, sa.Column("company_id", sa.Integer(), nullable=True))
         op.create_foreign_key(
             "fk_{}_company_id_company_registry".format(table),
@@ -120,8 +146,33 @@ def upgrade():
             )
         )
 
+    # Child rows inherit the identity from their owning document header.
+    for table, parent_table, parent_column in CHILD_TENANT_TABLES:
+        op.execute(
+            """
+            UPDATE "{table}" AS child
+            SET company_id = parent.company_id
+            FROM "{parent_table}" AS parent
+            WHERE child.company_id IS NULL
+              AND child."{parent_column}" = parent.id
+            """.format(table=table, parent_table=parent_table, parent_column=parent_column)
+        )
+
     # Fail the deployment rather than silently leave named tenant records
     # detached from the stable tenant identity.
+    for table, parent_table, parent_column in CHILD_TENANT_TABLES:
+        result = op.get_bind().execute(
+            sa.text(
+                'SELECT count(*) FROM "{table}" AS child '
+                'WHERE child."{parent_column}" IS NOT NULL AND child.company_id IS NULL'
+                .format(table=table, parent_column=parent_column)
+            )
+        ).scalar_one()
+        if result:
+            raise RuntimeError(
+                "Tenant identity backfill incomplete for child table {}: {} rows".format(table, result)
+            )
+
     for table in TENANT_TABLES:
         result = op.get_bind().execute(
             sa.text(
@@ -138,6 +189,14 @@ def upgrade():
 
 def downgrade():
     # Downgrade is schema-only and preserves all legacy company_name data.
+    for table, parent_table, parent_column in reversed(CHILD_TENANT_TABLES):
+        op.drop_index("ix_{}_company_id".format(table), table_name=table)
+        op.drop_constraint(
+            "fk_{}_company_id_company_registry".format(table),
+            table,
+            type_="foreignkey",
+        )
+        op.drop_column(table, "company_id")
     for table in reversed(TENANT_TABLES):
         op.drop_index("ix_{}_company_id".format(table), table_name=table)
         op.drop_constraint(
