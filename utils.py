@@ -43,18 +43,17 @@ def role_required(*roles):
 def company_filter(query, model, *, allow_admin: bool = False):
     """Apply tenant scope to a SQLAlchemy query.
 
-    By default every authenticated non-admin user only sees rows belonging
-    to their own ``company_name``.  Pass ``allow_admin=True`` when an
-    administrative cross-tenant view is intentionally required (and
-    preferably protected by additional checks / audit logging).
-
-    Prefer this helper over hand-written ``filter_by(company_name=...)`` so
-    that tenant scoping stays consistent and easy to audit.
+    Prefer the immutable company_id foreign key. The company_name comparison
+    remains only as a compatibility fallback for pre-migration test fixtures
+    and records that have not yet been backfilled.
     """
     if not hasattr(model, 'company_name'):
         return query
     if allow_admin and getattr(current_user, 'is_admin', False):
         return query
+    tenant_id = getattr(current_user, 'company_id', None)
+    if tenant_id is not None and hasattr(model, 'company_id'):
+        return query.filter(model.company_id == tenant_id)
     return query.filter(model.company_name == current_user.company_name)
 
 
@@ -80,7 +79,12 @@ def require_same_tenant(record, *, allow_admin: bool = False):
         return record
     if allow_admin and getattr(current_user, 'is_admin', False):
         return record
-    if record.company_name != current_user.company_name:
+    tenant_id = getattr(current_user, 'company_id', None)
+    record_tenant_id = getattr(record, 'company_id', None)
+    if tenant_id is not None and record_tenant_id is not None:
+        if record_tenant_id != tenant_id:
+            abort(404)
+    elif record.company_name != current_user.company_name:
         abort(404)
     return record
 
