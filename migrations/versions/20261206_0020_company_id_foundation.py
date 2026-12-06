@@ -39,6 +39,28 @@ def _normalized_name(column):
 
 
 def upgrade():
+    # Never collapse two historically distinct company labels into one tenant.
+    # A normalized-name collision must be resolved explicitly before rollout.
+    sources = " UNION ALL ".join(
+        'SELECT company_name FROM "{}" WHERE company_name IS NOT NULL AND BTRIM(company_name) <> \'\''
+        .format(table)
+        for table in TENANT_TABLES
+    )
+    collision = op.get_bind().execute(
+        sa.text(
+            "SELECT normalized_name FROM ("
+            "SELECT LOWER(regexp_replace(BTRIM(company_name), '[[:space:]]+', ' ', 'g')) "
+            "AS normalized_name, COUNT(DISTINCT company_name) AS label_count "
+            "FROM ({}) AS tenant_labels GROUP BY normalized_name"
+            ") AS collisions WHERE label_count > 1 LIMIT 1".format(sources)
+        )
+    ).scalar_one_or_none()
+    if collision:
+        raise RuntimeError(
+            "Ambiguous legacy company names normalize to the same identity; "
+            "resolve the company-name collision before applying company_id migration."
+        )
+
     # Keep company_name during this compatibility release. The new immutable
     # foreign key is populated before application code begins preferring it.
     for table in TENANT_TABLES:
