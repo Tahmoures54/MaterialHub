@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
-from models import db, User, AccessLevel, CompanyRegistry, CompanyDeletionRequest
+from models import db, User, AccessLevel, CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent
 from utils import tenant_query
 from forms.user_forms import AddUserForm
 import pyotp
@@ -272,9 +272,17 @@ def transfer_company_admin():
         return redirect(url_for('role_workspace.my_workspace'))
 
     try:
+        previous_admin_id = current_user.id
         current_user.is_company_admin = False
         target.is_company_admin = True
         company.admin_user_id = target.id
+        db.session.add(CompanyAdminAuditEvent(
+            company_id=company.id,
+            actor_user_id=previous_admin_id,
+            previous_admin_user_id=previous_admin_id,
+            new_admin_user_id=target.id,
+            action='company_admin_transferred',
+        ))
         db.session.commit()
         logger.warning(
             "Company Admin transferred (company_id=%s, from_user_id=%s, to_user_id=%s)",
