@@ -385,28 +385,7 @@
   </section>
 
 
-  <section class="lp-story-modal" id="materialhub-story" aria-hidden="true" aria-labelledby="lp-story-title" role="dialog" aria-modal="true">
-    <div class="lp-story-backdrop" data-story-close></div>
-    <article class="lp-story-panel" role="document">
-      <button class="lp-story-close" type="button" aria-label="Close story" data-story-close><i class="fas fa-times"></i></button>
-      <div class="lp-story-eyebrow"><i class="fas fa-book-open"></i> The story behind MaterialHub</div>
-      <h2 id="lp-story-title">Every project has a story. Too many begin with the same problem.</h2>
-      <p class="lp-story-intro">A project can have a strong engineering team, experienced buyers and capable site managers — and still lose time because people, information and materials do not move together.</p>
-      <div class="lp-story-chapter"><span class="lp-story-number">01</span><div><h3>When information is scattered, the project loses its picture.</h3><p>One department keeps an Excel file. Another has a different version. Updates sit in inboxes, chat messages and personal folders. A key team member goes on leave, and the next person cannot easily see what was requested, ordered, promised or received. Knowledge lives with individuals instead of being available to the team.</p></div></div>
-      <div class="lp-story-chapter"><span class="lp-story-number">02</span><div><h3>When ownership is unclear, teamwork becomes guesswork.</h3><p>Engineering waits for procurement. Procurement waits for technical clarification. Logistics chases dispatch details. Quality and warehouse teams may not know what is arriving or what is ready to be accepted. Everyone is busy, but no one has the same reliable view of the material's status.</p></div></div>
-      <div class="lp-story-chapter"><span class="lp-story-number">03</span><div><h3>Small uncertainties become expensive delays.</h3><p>A missing item can hold an installation sequence. A late delivery can leave crews, vehicles and equipment waiting. When milestones slip, projects may need costly extensions; people and machinery remain on standby, overheads keep growing, and a schedule planned for months can stretch far beyond its intended duration. The cost is not only the material — it is the time the whole project loses while waiting for it.</p></div></div>
-      <div class="lp-story-turn"><span>Then we asked a different question</span><h3>What if every team could see the same material story?</h3><p>Not another spreadsheet. Not another isolated dashboard. One connected workspace where every handoff is visible, responsibilities are clearer, and the next action is easier to identify.</p></div>
-      <div class="lp-story-chapter"><span class="lp-story-number lp-story-number-live"><i class="fas fa-link"></i></span><div><h3>One connected flow — from engineering need to warehouse receipt.</h3><p>MaterialHub connects requisitions, procurement, suppliers, purchase orders, delivery tracking, quality checks and warehouse transactions. Teams work from shared records, follow each material's status and keep decisions and handovers connected — even when responsibilities move from one person to another.</p></div></div>
-      <div class="lp-story-outcomes">
-        <div><i class="fas fa-file-excel"></i><strong>Less spreadsheet fragmentation</strong><span>One connected record instead of competing files.</span></div>
-        <div><i class="fas fa-users"></i><strong>Better team continuity</strong><span>Shared visibility when people or responsibilities change.</span></div>
-        <div><i class="fas fa-map-marker-alt"></i><strong>Clearer material status</strong><span>Know what is requested, ordered, in transit and received.</span></div>
-        <div><i class="fas fa-clock"></i><strong>Earlier action on delays</strong><span>Spot gaps before they become costly surprises.</span></div>
-      </div>
-      <p class="lp-story-footnote">MaterialHub cannot make every supplier deliver on time or remove every project risk. It gives your team connected information and operational visibility to identify issues earlier, coordinate better and act with greater confidence.</p>
-      <div class="lp-story-actions"><a class="btn btn-primary" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket"></i> Start Your 45-Day Free Trial</a><button class="btn btn-secondary" type="button" data-story-close>Back to the website</button></div>
-    </article>
-  </section>
+  {% include "marketing/_materialhub_story.html" %}
   <section class="lp-cta">
     <h2>Ready to bring your material workflow under control?</h2><p>Create your company workspace and start the 45-day free trial.</p>
     <a class="btn btn-primary btn-lg lp-start-cta" href="{{ url_for('auth.register') }}">Start 45-Day Free Trial</a>
