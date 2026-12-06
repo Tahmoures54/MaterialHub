@@ -102,10 +102,11 @@ def register():
         try:
             # Claim the tenant name in the same transaction as its first user.
             # The unique database constraint closes concurrent registration races.
-            db.session.add(CompanyRegistry(
+            company_registry = CompanyRegistry(
                 company_name=form.company_name.data.strip(),
                 normalized_name=normalized_company_name,
-            ))
+            )
+            db.session.add(company_registry)
             db.session.flush()
 
             # Generate TOTP secret
@@ -120,7 +121,9 @@ def register():
                 country=form.country.data,
                 access_level=AccessLevel[form.access_level.data],
                 store_name=form.store_name.data if form.access_level.data == 'supplier' else None,
-                is_admin=(form.company_email.data == os.environ.get('ADMIN_EMAIL', '')),
+                is_admin=bool(os.environ.get('ADMIN_EMAIL', '').strip()) and
+                         form.company_email.data.strip().lower() == os.environ.get('ADMIN_EMAIL', '').strip().lower(),
+                is_company_admin=True,
                 totp_secret=User.encrypt_totp_secret(totp_secret),
                 qr_code_base64=None,
                 totp_confirmed=False,
@@ -137,6 +140,10 @@ def register():
             )
             qr_code = generate_qr_code(totp_uri)
             db.session.add(user)
+            db.session.flush()
+            # The first registrant administers this tenant only. Never grant
+            # platform-wide privileges as a side effect of company registration.
+            company_registry.admin_user_id = user.id
             db.session.commit()
             session['pending_user_id'] = user.id
             logger.info("New user registered (user_id=%s)", user.id)
