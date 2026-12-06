@@ -11,4 +11,4 @@ MaterialHub distinguishes tenant-level administration from platform-wide adminis
 
 The initial registration flow creates the registry, user, and administrator pointer in one database transaction. A duplicate company-name race therefore cannot create two initial administrators.
 
-Platform administrator bootstrap remains an operational configuration responsibility: set `ADMIN_EMAIL` before registering the trusted platform account. Setting that variable later does not retroactively elevate an existing account; an audited promotion command/workflow is still required before launch.
+Platform administrator bootstrap is controlled by the deployment operator through the Vercel Production environment variable `PLATFORM_ADMIN_EMAIL` (legacy `ADMIN_EMAIL` is accepted). The matching account is promoted on its next authenticated request, including if it was registered earlier. Never expose this setting in public signup forms or client-side code.
