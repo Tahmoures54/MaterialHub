@@ -70,6 +70,18 @@
   </section>
   {% endif %}
 
+  <section class="mh-team-card" style="margin-bottom:18px;border-color:#f2c7c3">
+    <h2>Request company account deletion</h2>
+    <p class="mh-team-muted">Only the Platform Super Admin can review this request. Submitting it does not delete your company or its records.</p>
+    <form method="post" action="{{ url_for('project_dashboard.request_company_deletion') }}" onsubmit="return confirm('Send a formal company deletion request to MaterialHub support?')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mh-team-field full">
+        <label for="deletion_reason">Reason (optional)</label>
+        <textarea id="deletion_reason" name="reason" rows="3" maxlength="2000" style="width:100%;padding:10px;border:1px solid var(--mh-border);border-radius:9px;background:var(--mh-surface);color:var(--mh-text)"></textarea>
+      </div>
+      <button class="mh-team-delete" type="submit" style="margin-top:10px">Submit deletion request</button>
+    </form>
+  </section>
   <div class="mh-team-grid">
     <section class="mh-team-card">
       <h2>Add a team member</h2>
