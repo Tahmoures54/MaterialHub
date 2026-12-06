@@ -1,6 +1,4 @@
 """Regression tests for the shared global material reference library."""
-import pytest
-
 from extensions import db
 from models import AccessLevel, GlobalMaterial, MaterialMaster
 from tests.test_app_integration import _authenticate_session, _persist_user
