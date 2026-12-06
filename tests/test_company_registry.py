@@ -55,7 +55,7 @@ def test_public_registration_cannot_join_existing_company(client, app):
     })
     assert response.status_code == 200
     with app.app_context():
-        assert User.query.filter_by(company_email="intruder@example.test").count() == 0
+        assert User.query.filter_by(company_email="intruder@example.com").count() == 0
 
 
 def test_new_company_registration_claims_registry_atomically(client, app):
