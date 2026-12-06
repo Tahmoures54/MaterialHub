@@ -515,6 +515,21 @@ def test_first_company_admin_is_redirected_to_team_setup_then_workspace(client, 
     assert after_team_setup.headers["Location"].endswith("/workspace/company_admin")
 
 
+
+def test_platform_admin_email_promotes_an_existing_account(client, app, monkeypatch):
+    existing_user = _persist_user(
+        app, "platform-operator@example.com", AccessLevel.engineering, "Platform Operator EPC"
+    )
+    monkeypatch.setenv("PLATFORM_ADMIN_EMAIL", "PLATFORM-OPERATOR@example.com")
+    _authenticate_session(client, existing_user)
+
+    response = client.get("/admin", follow_redirects=False)
+    assert response.status_code == 200
+    with app.app_context():
+        persisted = db.session.get(User, existing_user.id)
+        assert persisted.is_admin is True
+
+
 def test_delivery_role_is_routed_to_logistics_workspace(client, app):
     delivery_user = _persist_user(
         app, "logistics-user@example.com", AccessLevel.delivery, "Logistics EPC"
