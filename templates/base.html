@@ -297,7 +297,7 @@
 <div class="mh-shell">
 
   <header class="mh-topbar">
-    {% if current_user.is_authenticated %}
+    {% if current_user.is_authenticated and not public_landing|default(false) %}
       <button class="mh-menu" type="button" onclick="document.body.classList.toggle('mh-sidebar-open')" aria-label="Toggle navigation">
         <i class="fas fa-bars"></i>
       </button>
@@ -311,13 +311,17 @@
       </div>
     </a>
 
-    {% if not current_user.is_authenticated %}
+    {% if not current_user.is_authenticated or public_landing|default(false) %}
       <nav class="mh-public-nav">
         <a href="{{ url_for('product_overview') }}">Product</a>
         <a href="{{ url_for('growth.demo') }}">Demo</a>
         <a href="{{ url_for('growth.pricing') }}">Pricing</a>
-        <a href="{{ url_for('auth.login') }}">Sign in</a>
-        <a class="mh-pill primary" href="{{ url_for('auth.register') }}">Get started</a>
+        {% if current_user.is_authenticated %}
+          <a class="mh-pill primary" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-layer-group"></i> My Workspace</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Sign in</a>
+          <a class="mh-pill primary" href="{{ url_for('auth.register') }}">Get started</a>
+        {% endif %}
       </nav>
     {% else %}
       <div class="mh-top-actions">
@@ -335,7 +339,7 @@
   </header>
 
   <div class="mh-body">
-    {% if current_user.is_authenticated %}
+    {% if current_user.is_authenticated and not public_landing|default(false) %}
       <div class="mh-sidebar-backdrop" onclick="document.body.classList.remove('mh-sidebar-open')"></div>
       <div class="mh-layout">
         <aside class="mh-sidebar">
@@ -406,7 +410,7 @@
 
         </div>
 
-    {% if current_user.is_authenticated %}
+    {% if current_user.is_authenticated and not public_landing|default(false) %}
       </div>
     {% endif %}
 
@@ -423,7 +427,7 @@
           </div>
         </a>
         <p>Integrated material operations for construction and EPC — procurement, delivery, warehouse, quality and intelligence in one controlled workspace.</p>
-        {% if not current_user.is_authenticated %}
+        {% if not current_user.is_authenticated or public_landing|default(false) %}
           <a class="mh-footer-cta" href="{{ url_for('auth.register') }}">
             <i class="fas fa-rocket"></i> Get started free
           </a>
@@ -455,7 +459,7 @@
         <a href="{{ url_for('privacy_policy') }}"><i class="fas fa-user-shield"></i> Privacy Policy</a>
         <a href="{{ url_for('terms_of_service') }}"><i class="fas fa-file-contract"></i> Terms of Service</a>
         <a href="{{ url_for('contact_support') }}"><i class="fas fa-headset"></i> Contact Support</a>
-        {% if not current_user.is_authenticated %}
+        {% if not current_user.is_authenticated or public_landing|default(false) %}
           <a href="{{ url_for('auth.login') }}"><i class="fas fa-sign-in-alt"></i> Sign in</a>
         {% endif %}
       </div>
