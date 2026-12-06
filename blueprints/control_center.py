@@ -14,7 +14,7 @@ control_center_bp = Blueprint('control_center', __name__)
 def _company_filter(query, model):
     if current_user.is_admin:
         return query
-    return query.filter(model.company_name == current_user.company_name)
+    if getattr(current_user, 'company_id', None) is not None:\n        return query.filter(model.company_id == current_user.company_id)\n    return query.filter(model.company_name == current_user.company_name)
 
 
 def build_overview():
