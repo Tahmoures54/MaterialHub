@@ -83,3 +83,27 @@ def test_company_filter_scopes_child_model_without_company_name(app):
             scoped = company_filter(ThreeWayMatch.query, ThreeWayMatch)
             sql = str(scoped.statement)
             assert "three_way_match.company_id" in sql
+
+
+def test_company_id_cannot_be_reassigned_after_persistence(app):
+    tenant_a = _persist_user(app, "immutable-a@example.com", company="Immutable A")
+    tenant_b = _persist_user(app, "immutable-b@example.com", company="Immutable B")
+    with app.app_context():
+        project = Project(
+            project_no="IMM-001",
+            project_name="Tenant-owned project",
+            company_name=tenant_a.company_name,
+        )
+        db.session.add(project)
+        db.session.commit()
+        project_id = project.id
+        original_company_id = project.company_id
+        assert original_company_id == tenant_a.company_id
+
+        project.company_id = tenant_b.company_id
+        with pytest.raises(ValueError, match="company_id is immutable"):
+            db.session.commit()
+        db.session.rollback()
+
+        persisted = db.session.get(Project, project_id)
+        assert persisted.company_id == original_company_id
