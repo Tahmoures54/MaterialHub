@@ -26,7 +26,7 @@ def pricing():
         or company.admin_user_id != current_user.id
     ):
         flash("Only your company administrator can view and manage subscription plans.", "warning")
-        return redirect(url_for("role_workspace.my_workspace"))
+        return redirect(url_for("growth.subscription_required"))
 
     status = (current_user.subscription_status or "trial").strip().lower()
     status_labels = {
@@ -52,6 +52,12 @@ def pricing():
         trial_days_remaining=current_user.trial_days_remaining,
         trial_ends_at=current_user.trial_ends_at,
     )
+
+@growth_bp.get("/subscription-required")
+@login_required
+def subscription_required():
+    """Explain to company members that only their administrator manages plans."""
+    return render_template("marketing/subscription_required.html")
 
 
 @growth_bp.route("/contact", methods=["GET", "POST"])
