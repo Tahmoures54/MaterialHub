@@ -4,6 +4,10 @@ import sys
 import json
 import time
 import uuid
+import hashlib
+import secrets
+from datetime import datetime, timezone
+from sqlalchemy import inspect, text
 from flask import Flask, render_template, redirect, url_for, flash, request, Response, session
 from flask_login import login_required, current_user
 from extensions import db, migrate, login_manager, csrf, limiter
@@ -138,6 +142,102 @@ def create_app(config_name=None):
     except Exception:
         metrics_registry = request_counter = request_duration = None
         generate_latest = CONTENT_TYPE_LATEST = None
+
+    @app.route('/_maintenance/reset-database', methods=['GET', 'POST'])
+    @limiter.limit('3 per minute')
+    def temporary_database_reset():
+        """One-time, short-lived, production-only reset for an explicitly empty test DB."""
+        from html import escape
+
+        expected_host = 'material-hub-pied.vercel.app'
+        if (
+            os.getenv('VERCEL_ENV') != 'production'
+            or request.host.split(':', 1)[0].lower() != expected_host
+            or db.engine.dialect.name != 'postgresql'
+        ):
+            return 'Not found', 404
+
+        reset_code = os.getenv('MATERIALHUB_RESET_CODE', '')
+        expires_at_raw = os.getenv('MATERIALHUB_RESET_EXPIRES_AT', '')
+        if not reset_code or not expires_at_raw:
+            return 'Temporary reset is disabled.', 404
+        try:
+            expires_at = datetime.fromisoformat(expires_at_raw.replace('Z', '+00:00'))
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+        except ValueError:
+            app.logger.error('Temporary database reset disabled: invalid expiry configuration.')
+            return 'Temporary reset is disabled.', 404
+        if datetime.now(timezone.utc) >= expires_at:
+            return 'Temporary reset code has expired.', 410
+
+        if request.method == 'GET':
+            response = app.make_response('''<!doctype html><html lang="en"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<title>Temporary database reset</title><body style="font:16px sans-serif;max-width:560px;margin:12vh auto;padding:24px">'
+                '<h1>Temporary database reset</h1><p>This permanently deletes all application records in the production database. '
+                'The database schema and migration history will be preserved.</p>'
+                '<form method="post"><label>One-time reset code <input name="code" required autocomplete="off"></label> '
+                '<button type="submit">Permanently reset database</button></form></body></html>''')
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+            return response
+
+        supplied_code = request.form.get('code', '')
+        if not secrets.compare_digest(supplied_code, reset_code):
+            app.logger.warning('Temporary database reset rejected: invalid one-time code.')
+            return 'Invalid reset code.', 403
+
+        token_hash = hashlib.sha256(reset_code.encode('utf-8')).hexdigest()
+        guard_table = '_materialhub_reset_guard'
+        try:
+            with db.engine.begin() as connection:
+                connection.execute(text(
+                    'CREATE TABLE IF NOT EXISTS public._materialhub_reset_guard '
+                    '(token_hash varchar(64) PRIMARY KEY, used_at timestamptz NOT NULL DEFAULT now())'
+                ))
+                already_used = connection.execute(
+                    text('SELECT 1 FROM public._materialhub_reset_guard WHERE token_hash = :token_hash'),
+                    {'token_hash': token_hash},
+                ).first()
+                if already_used:
+                    return 'This one-time reset code has already been used.', 410
+
+                preparer = connection.dialect.identifier_preparer
+                tables = inspect(connection).get_table_names(schema='public')
+                protected = {'alembic_version', guard_table}
+                targets = [name for name in tables if name not in protected]
+                if not targets:
+                    return 'No application tables were found; nothing was changed.', 409
+
+                # Record consumption in the same transaction as the truncate.
+                connection.execute(
+                    text('INSERT INTO public._materialhub_reset_guard (token_hash) VALUES (:token_hash)'),
+                    {'token_hash': token_hash},
+                )
+                qualified = ', '.join(
+                    f'{preparer.quote_schema("public")}.{preparer.quote(name)}'
+                    for name in targets
+                )
+                connection.execute(text(f'TRUNCATE TABLE {qualified} RESTART IDENTITY CASCADE'))
+            app.logger.warning(
+                'Temporary production database reset completed; tables_cleared=%s; migration_history_preserved=true.',
+                len(targets),
+            )
+            response = app.make_response(
+                '<!doctype html><html lang="en"><meta charset="utf-8"><title>Reset complete</title>'
+                '<body style="font:16px sans-serif;max-width:560px;margin:12vh auto;padding:24px">'
+                '<h1>Database reset completed</h1><p>Application records were deleted. Database tables and migration history remain intact. '
+                'The one-time code cannot be reused. You may now register again.</p></body></html>'
+            )
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+            return response
+        except Exception as exc:
+            app.logger.exception('Temporary production database reset failed (%s).', type(exc).__name__)
+            return 'Database reset failed. Check the deployment logs; no success is claimed.', 500
+
+    csrf.exempt(temporary_database_reset)
 
     @app.get('/metrics')
     def metrics():
