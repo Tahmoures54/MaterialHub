@@ -29,7 +29,7 @@
 
   <section class="mm-card">
     <div class="mm-toolbar">
-      <div class="mm-search"><i class="fas fa-search"></i><input id="materialSearch" placeholder="Search code, name, description or manufacturer part number…"></div>
+      <div class="mm-search"><i class="fas fa-search"></i><input id="materialSearch" placeholder="Search code, name, standard, grade, size or description…"></div>
       <select id="familyFilter" class="form-select"><option value="">All families</option>{% for family in family_options %}<option value="{{ family[:3].upper() }}">{{ family }}</option>{% endfor %}</select>
       <select id="statusFilter" class="form-select"><option value="">All status</option><option value="active">Active</option><option value="archived">Archived</option></select>
       <button class="btn btn-light border" id="refreshMaterials"><i class="fas fa-sync-alt"></i></button>
