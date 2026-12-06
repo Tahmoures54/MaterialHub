@@ -30,7 +30,7 @@
   <section class="mm-card">
     <div class="mm-toolbar">
       <div class="mm-search"><i class="fas fa-search"></i><input id="materialSearch" placeholder="Search code, name, standard, grade, size or description…"></div>
-      <select id="familyFilter" class="form-select"><option value="">All families</option>{% for family in family_options %}<option value="{{ family[:3].upper() }}">{{ family }}</option>{% endfor %}</select>
+      <select id="familyFilter" class="form-select"><option value="">All families</option>{% for family in family_options %}<option value="{{ family_codes[family] }}">{{ family }}</option>{% endfor %}</select>
       <select id="statusFilter" class="form-select"><option value="">All status</option><option value="active">Active</option><option value="archived">Archived</option></select>
       <button class="btn btn-light border" id="refreshMaterials"><i class="fas fa-sync-alt"></i></button>
     </div>
@@ -138,6 +138,7 @@
   const $=id=>document.getElementById(id);
   const val=id=>($(id)?.value||'').trim();
   const set=(id,v)=>{if($(id))$(id).value=v??''};
+  const familyNames={PIP:'Pipe',VAL:'Valve',FIT:'Fitting',FLG:'Flange',BLT:'Bolt',GSK:'Gasket',CAB:'Cable',INS:'Instrument',ELE:'Electrical',EQP:'Equipment',STL:'Steel',CON:'Consumable',SAF:'Safety',OTH:'Other'};
   const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
   function refreshStats(rows=materials){
     $('statTotal').textContent=rows.length;
@@ -232,7 +233,7 @@
     return {csrf_token:csrf,family:val('family'),material_name:val('materialName'),description:val('description'),unit:val('unit'),material_group:val('materialGroup'),discipline:val('discipline'),unspsc_code:val('unspsc'),eclass_code:val('eclass'),etim_class:val('etim'),standard:val('standard'),grade:val('grade'),size:val('size'),schedule:val('schedule'),manufacturer:val('manufacturer'),manufacturer_part_no:val('partNo'),supplier_material_no:val('supplierMaterialNo'),revision:val('revision'),certificate_required:$('certificateRequired').checked,inspection_required:$('inspectionRequired').checked,lot_control:$('lotControl').checked,heat_control:$('heatControl').checked,serial_control:$('serialControl').checked,quarantine_allowed:$('quarantineAllowed').checked,project_peg_required:$('projectPegRequired').checked,lifecycle_status:val('lifecycleStatus')||'active',exclude_id:editingId};
   }
   function edit(x,isGlobal=false){
-    globalMode=isGlobal;editingId=x.id;set('materialId',x.id);set('family',x.family_code);set('materialName',x.material_name);set('description',x.description);set('unit',x.unit);set('materialGroup',x.material_group);set('discipline',x.discipline);set('unspsc',x.unspsc_code);set('eclass',x.eclass_code);set('etim',x.etim_class);set('standard',x.standard);set('grade',x.grade);set('size',x.size);set('schedule',x.schedule);set('manufacturer',x.manufacturer);set('partNo',x.manufacturer_part_no);set('supplierMaterialNo',x.supplier_material_no);set('revision',x.revision);$('certificateRequired').checked=!!x.certificate_required;$('inspectionRequired').checked=!!x.inspection_required;$('lotControl').checked=!!x.lot_control;$('heatControl').checked=!!x.heat_control;$('serialControl').checked=!!x.serial_control;$('quarantineAllowed').checked=x.quarantine_allowed!==false;$('projectPegRequired').checked=!!x.project_peg_required;set('lifecycleStatus',x.lifecycle_status||'active');step=1;$('materialModalTitle').textContent=(isGlobal?'Edit global ':'Edit ')+(x.material_code||x.global_code);showStep();modal.show();
+    globalMode=isGlobal;editingId=x.id;set('materialId',x.id);set('family',familyNames[x.family_code]||'Other');set('materialName',x.material_name);set('description',x.description);set('unit',x.unit);set('materialGroup',x.material_group);set('discipline',x.discipline);set('unspsc',x.unspsc_code);set('eclass',x.eclass_code);set('etim',x.etim_class);set('standard',x.standard);set('grade',x.grade);set('size',x.size);set('schedule',x.schedule);set('manufacturer',x.manufacturer);set('partNo',x.manufacturer_part_no);set('supplierMaterialNo',x.supplier_material_no);set('revision',x.revision);$('certificateRequired').checked=!!x.certificate_required;$('inspectionRequired').checked=!!x.inspection_required;$('lotControl').checked=!!x.lot_control;$('heatControl').checked=!!x.heat_control;$('serialControl').checked=!!x.serial_control;$('quarantineAllowed').checked=x.quarantine_allowed!==false;$('projectPegRequired').checked=!!x.project_peg_required;set('lifecycleStatus',x.lifecycle_status||'active');step=1;$('materialModalTitle').textContent=(isGlobal?'Edit global ':'Edit ')+(x.material_code||x.global_code);showStep();modal.show();
   }
   $('newMaterial')?.addEventListener('click',()=>{reset();modal.show()});
   $('newGlobalMaterial')?.addEventListener('click',()=>{reset();globalMode=true;$('materialModalTitle').textContent='Publish Global Reference Material';modal.show()});
