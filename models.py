@@ -1282,9 +1282,9 @@ class User(db.Model, UserMixin):
     country = db.Column(db.String(2), nullable=False)
     access_level = db.Column(Enum(AccessLevel), nullable=False)
     store_name = db.Column(db.String(100), nullable=True)
-    is_admin = db.Column(db.Boolean, nullable=False, default=False, server_default='false')
+    is_admin = db.Column(db.Boolean, default=False)
     # Tenant-scoped administrator; deliberately separate from platform-wide is_admin.
-    is_company_admin = db.Column(db.Boolean, nullable=False, default=False, server_default='false')
+    is_company_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     password_hash = db.Column(db.String(128), nullable=True)
     totp_secret = db.Column(db.String(512), nullable=True)
     qr_code_base64 = db.Column(db.Text, nullable=True)
@@ -1535,7 +1535,7 @@ class CompanyRegistry(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(100), nullable=False)
     normalized_name = db.Column(db.String(100), nullable=False, unique=True, index=True)
-    admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True, unique=True, index=True)
+    admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True, unique=True, index=False)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
 
     @staticmethod
