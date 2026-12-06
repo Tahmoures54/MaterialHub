@@ -338,8 +338,7 @@ def create_app(config_name=None):
     @app.get('/sitemap.xml')
     def sitemap_xml():
         public_endpoints = [
-            'index', 'product_overview', 'growth.demo', 'growth.pricing',
-            'growth.contact', 'help.getting_started', 'help.user_guide', 'help.about',
+            'index', 'growth.contact', 'help.getting_started', 'help.user_guide', 'help.about',
         ]
         urls = ''.join(
             f'<url><loc>{url_for(endpoint, _external=True)}</loc></url>'
