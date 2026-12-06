@@ -14,11 +14,11 @@ def test_public_landing_and_marketing_assets_exist():
     assert (templates / "_materialhub_story.html").exists()
     assert (templates / "marketing" / "contact.html").exists()
 
-    # The public landing page now lives at templates/index.html.
-    # Demo and pricing are homepage sections, not separate templates.
+    # The public landing page lives at templates/index.html; pricing is a
+    # separate company-admin destination rather than a homepage section.
     assert not (templates / "marketing" / "landing.html").exists()
     assert not (templates / "marketing" / "demo.html").exists()
-    assert not (templates / "marketing" / "pricing.html").exists()
+    assert (templates / "marketing" / "pricing.html").exists()
 
 
 def test_health_and_wsgi_exist():
