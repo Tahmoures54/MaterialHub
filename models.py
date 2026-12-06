@@ -421,10 +421,6 @@ class MaterialRequisition(db.Model):
 class GlobalMaterial(db.Model):
     """Platform-curated reference material; never contains tenant-owned records."""
     __tablename__ = 'global_material_library'
-    __table_args__ = (
-        db.UniqueConstraint('global_code', name='uq_global_material_code'),
-        db.UniqueConstraint('fingerprint', name='uq_global_material_fingerprint'),
-    )
     id = db.Column(db.Integer, primary_key=True)
     global_code = db.Column(db.String(50), nullable=False, unique=True, index=True)
     family_code = db.Column(db.String(20), nullable=False, index=True)
@@ -453,7 +449,7 @@ class GlobalMaterial(db.Model):
     project_peg_required = db.Column(db.Boolean, nullable=False, default=False)
     lifecycle_status = db.Column(db.String(20), nullable=False, default='active')
     attributes = db.Column(db.Text, nullable=True)
-    fingerprint = db.Column(db.String(64), nullable=False, index=True)
+    fingerprint = db.Column(db.String(64), nullable=False, unique=True, index=True)
     status = db.Column(db.String(20), nullable=False, default='published', index=True)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id', ondelete='SET NULL'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
