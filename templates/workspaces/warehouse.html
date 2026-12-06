@@ -7,15 +7,15 @@ window.MaterialHubKPIs = {{ workspace_kpis|default([])|tojson }};
 <div class="mh-page">
   <section class="mh-workspace-hero">
     <h1>Warehouse Workspace</h1><p class="mh-muted">Receive, inspect, trace and issue materials with operational control.</p>
-    <div class="mh-workspace-nav"><a href="/warehouse">Receive Material</a>
-<a href="/warehouse">QR Traceability</a>
-<a href="/warehouse">Inventory</a>
-<a href="/warehouse">Offline Operations</a></div>
+    <div class="mh-workspace-nav"><a href="{{ url_for('warehouse.warehouse_operations') }}">Receive and inspect goods</a>
+<a href="{{ url_for('warehouse.warehouse_operations') }}">Inventory and locations</a>
+<a href="{{ url_for('warehouse.warehouse_operations') }}">Material issue and transfer</a>
+<a href="{{ url_for('warehouse.warehouse_reports') }}">Warehouse reports</a></div>
   </section>
   <section id="live-kpis" class="mh-grid mh-grid-4"><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-0">Loading…</div><div class="value" id="kpi-value-0">—</div><small class="mh-muted">Live database metric</small></div><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-1">Loading…</div><div class="value" id="kpi-value-1">—</div><small class="mh-muted">Live database metric</small></div><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-2">Loading…</div><div class="value" id="kpi-value-2">—</div><small class="mh-muted">Live database metric</small></div><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-3">Loading…</div><div class="value" id="kpi-value-3">—</div><small class="mh-muted">Live database metric</small></div></section>
   <section class="mh-card mh-priority" style="margin-top:1rem">
     <h3>Priority Work</h3>
-    <div class="mh-action"><span>Review items requiring attention</span><a href="/warehouse">Open workspace →</a></div>
+    <div class="mh-action"><span>Review items requiring attention</span><a href="{{ url_for('warehouse.warehouse_operations') }}">Open warehouse operations →</a></div>
     <div class="mh-action"><span>Use Material Intelligence for risk-driven decisions</span><a href="{{ url_for('intelligence.dashboard') }}">Analyze →</a></div>
     <div class="mh-action"><span>AI Copilot recommendations</span><a href="{{ url_for('intelligence.dashboard') }}">View actions →</a></div>
   </section>
