@@ -345,7 +345,7 @@
     {% if not current_user.is_authenticated or public_landing|default(false) %}
       <nav class="mh-public-nav">
         <a href="#materialhub-story" aria-haspopup="dialog" aria-controls="materialhub-story"><i class="fas fa-book-open" aria-hidden="true"></i> Story</a>
-        <a href="{{ url_for('material_marketplace') }}"><i class="fas fa-store"></i> Supplier Marketplace</a>
+        <a href="{{ url_for('material_marketplace') }}"><i class="fas fa-store"></i> Marketplace</a>
         {% if current_user.is_authenticated %}
           <a class="mh-pill primary" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-layer-group"></i> My Workspace</a>
         {% else %}
