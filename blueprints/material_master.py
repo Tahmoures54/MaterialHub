@@ -100,6 +100,7 @@ def catalog():
         company_name=current_user.company_name,
         can_write=_can_write(),
         family_options=sorted(FAMILY_PREFIXES),
+        family_codes=FAMILY_PREFIXES,
         is_platform_admin=bool(current_user.is_admin),
     )
 
