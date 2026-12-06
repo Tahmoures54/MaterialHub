@@ -196,7 +196,7 @@ def main() -> None:
         engine = current_app.extensions["sqlalchemy"].engine
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
-        required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry"}
+        required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry", "company_id"}
         missing = sorted(required_tables - tables)
         if missing:
             raise RuntimeError(
@@ -209,10 +209,10 @@ def main() -> None:
                 text("SELECT version_num FROM alembic_version")
             ).scalars().all()
 
-        if revisions != ["20261206_0019"]:
+        if revisions != ["20261206_0020"]:
             raise RuntimeError(
                 "Database migration verification failed; expected revision "
-                "20261206_0019, found " + repr(revisions)
+                "20261206_0020, found " + repr(revisions)
             )
 
         print(
