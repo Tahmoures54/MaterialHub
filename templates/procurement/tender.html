@@ -1,65 +1,86 @@
 {% extends "base.html" %}
+{% block title %} — Open Material Tenders{% endblock %}
+{% block meta_description %}Discover open material procurement tenders from construction and EPC projects. Suppliers can sign in to submit bids.{% endblock %}
+{% block head %}
+<style>
+  .tender-page{max-width:1120px;margin:0 auto}
+  .tender-hero{padding:2rem 2.2rem;border:1px solid #CFFAFE;border-radius:16px;background:linear-gradient(135deg,#F0FDFF,#fff 68%);margin-bottom:1.4rem}
+  .tender-kicker{color:#0E7490;font-size:.75rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+  .tender-hero h1{margin:.45rem 0 .6rem;color:#0F172A;font-size:clamp(1.7rem,4vw,2.4rem);font-weight:800}
+  .tender-hero p{margin:0;max-width:700px;color:#64748B;line-height:1.65}
+  .tender-intro{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin:1.2rem 0}
+  .tender-intro h2{margin:0;color:#0F172A;font-size:1.15rem}
+  .tender-count{color:#64748B;font-size:.82rem}
+  .tender-list{display:grid;gap:.85rem}
+  .tender-card{display:flex;justify-content:space-between;align-items:center;gap:1.2rem;padding:1.2rem 1.3rem;background:#fff;border:1px solid #E2E8F0;border-radius:13px;box-shadow:0 2px 8px rgba(15,23,42,.035)}
+  .tender-card h3{margin:0 0 .65rem;color:#0F172A;font-size:1rem}
+  .tender-number{display:inline-block;margin-bottom:.5rem;color:#0E7490;font-size:.72rem;font-weight:800}
+  .tender-meta{display:flex;flex-wrap:wrap;gap:.45rem 1rem;color:#64748B;font-size:.8rem}
+  .tender-meta strong{color:#334155}
+  .tender-status{display:inline-flex;align-items:center;gap:.35rem;color:#047857;font-weight:700}
+  .tender-actions{flex:0 0 auto;min-width:170px;text-align:right}
+  .tender-actions form{display:flex;gap:.45rem;align-items:center}
+  .tender-actions input{width:110px;min-width:0;padding:.58rem;border:1px solid #CBD5E1;border-radius:8px}
+  .tender-actions button,.tender-actions a{display:inline-flex;justify-content:center;align-items:center;padding:.62rem .85rem;border:0;border-radius:8px;background:#0E7490;color:#fff;font-size:.8rem;font-weight:700;cursor:pointer}
+  .tender-actions a.secondary{background:#E0F2FE;color:#0E7490}
+  .tender-note{margin-top:1rem;padding:.9rem 1rem;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0;color:#64748B;font-size:.8rem;line-height:1.55}
+  .tender-empty{padding:2rem;text-align:center;background:#fff;border:1px dashed #CBD5E1;border-radius:13px;color:#64748B}
+  .tender-empty h3{margin:0 0 .35rem;color:#334155}
+  @media(max-width:650px){.tender-hero{padding:1.4rem}.tender-card{align-items:stretch;flex-direction:column}.tender-actions{min-width:0;text-align:left}.tender-actions form{max-width:320px}.tender-actions input{flex:1}}
+</style>
+{% endblock %}
 {% block content %}
-<div class="tender-container">
-    <header class="tender-hero">
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-            <h1 class="hero-title">Tender Opportunities</h1>
-            <p class="hero-subtitle">Discover and bid on material requests from companies worldwide</p>
-        </div>
-    </header>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="notifications">
-                {% for category, message in messages %}
-                    <div class="notification notification-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            </div>
-        {% endif %}
-    {% endwith %}
+<div class="tender-page">
+  <header class="tender-hero">
+    <span class="tender-kicker">MaterialHub · Procurement Opportunities</span>
+    <h1>Open Material Tenders</h1>
+    <p>Explore material requirements published by project teams. Suppliers can review opportunities before signing in to submit a commercial offer.</p>
+  </header>
 
-    <section class="tender-section">
-        <h2 class="section-title">Explore Available Tenders</h2>
-        {% if tenders %}
-            <div class="tender-gallery">
-                {% for tender in tenders %}
-                    <article class="tender-item {% if tender.status == 'Closed' %}tender-closed{% endif %}">
-                        <div class="tender-details">
-                            <h3 class="tender-name">{{ tender.material }}</h3>
-                            <div class="tender-meta">
-                                <span class="meta-item"><strong>No:</strong> {{ tender.tender_no or tender.id }}</span>
-                                <span class="meta-item"><strong>Qty:</strong> {{ tender.quantity or '—' }}</span>
-                                <span class="meta-item"><strong>By:</strong> {{ tender.company }}</span>
-                                <span class="meta-item">
-                                    <strong>Status:</strong>
-                                    <span class="status-tag status-{{ (tender.status or 'open')|lower }}">{{ tender.status }}</span>
-                                </span>
-                            </div>
-                        </div>
-                        <div class="tender-actions">
-                            {% if tender.status == 'Open' %}
-                                <form method="POST" action="{{ url_for('supplier.supplier_dashboard') }}" class="bid-form">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <input type="hidden" name="action" value="submit_bid">
-                                    <input type="hidden" name="tender_id" value="{{ tender.id }}">
-                                    <div class="bid-inputs">
-                                        <input type="number" name="bid_amount" step="0.01" placeholder="Price ($)" min="0.01" required>
-                                    </div>
-                                    <button type="submit" class="btn bid-btn">Place Bid</button>
-                                </form>
-                            {% else %}
-                                <p class="closed-notice">Tender Closed</p>
-                            {% endif %}
-                        </div>
-                    </article>
-                {% endfor %}
+  <div class="tender-intro">
+    <h2>Available opportunities</h2>
+    <span class="tender-count">{{ tenders|length }} open tender{{ '' if tenders|length == 1 else 's' }}</span>
+  </div>
+
+  {% if tenders %}
+    <div class="tender-list">
+      {% for tender in tenders %}
+        <article class="tender-card">
+          <div>
+            <span class="tender-number">{{ tender.tender_no }}</span>
+            <h3>{{ tender.material }}</h3>
+            <div class="tender-meta">
+              <span><strong>Quantity:</strong> {{ tender.quantity|round(2) }} {{ tender.unit }}</span>
+              {% if tender.specification %}<span><strong>Specification:</strong> {{ tender.specification }}</span>{% endif %}
+              {% if tender.required_date %}<span><strong>Required by:</strong> {{ tender.required_date.strftime('%d %b %Y') }}</span>{% endif %}
+              <span class="tender-status"><i class="fas fa-circle" style="font-size:.42rem"></i> Open</span>
             </div>
-        {% else %}
-            <div class="empty-state">
-                <h3>No Tenders Yet</h3>
-                <p>Stay tuned for new opportunities!</p>
-            </div>
-        {% endif %}
-    </section>
+          </div>
+          <div class="tender-actions">
+            {% if can_bid %}
+              <form method="POST" action="{{ url_for('supplier.supplier_dashboard') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="submit_bid">
+                <input type="hidden" name="tender_id" value="{{ tender.id }}">
+                <input type="number" name="bid_amount" step="0.01" min="0.01" placeholder="Your price" aria-label="Your bid price" required>
+                <button type="submit">Submit Bid</button>
+              </form>
+            {% elif current_user.is_authenticated %}
+              <span class="tender-count">Supplier account required to bid.</span>
+            {% else %}
+              <a href="{{ url_for('auth.login', next=url_for('tender')) }}">Sign in to bid</a>
+              <a class="secondary" href="{{ url_for('auth.register') }}">Join as Supplier</a>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+    <p class="tender-note">Buyer company names and internal project references are not displayed on this public board. “Required by” is the requested material delivery date, not a bid submission deadline.</p>
+  {% else %}
+    <div class="tender-empty">
+      <h3>No open tenders at the moment</h3>
+      <p>New opportunities will appear here when project teams publish material requirements.</p>
+    </div>
+  {% endif %}
 </div>
 {% endblock %}
