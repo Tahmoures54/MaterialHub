@@ -1555,7 +1555,7 @@ def _populate_company_ids(session, flush_context, instances):
         # A tenant identity may be assigned once, but never reassigned or
         # cleared after persistence. This prevents cross-tenant record moves.
         if obj in session.dirty:
-            history = sa_inspect(obj).attrs.company_id.load_history()
+            history = sa_inspect(obj).attrs.company_id.history
             if history.has_changes() and any(value is not None for value in history.deleted):
                 raise ValueError("company_id is immutable once assigned")
 
