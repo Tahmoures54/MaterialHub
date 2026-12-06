@@ -1,10 +1,11 @@
 """Stable tenant identity regression tests."""
 import pytest
 from flask_login import login_user
+from sqlalchemy import inspect
 from werkzeug.exceptions import NotFound
 
 from extensions import db
-from models import AccessLevel, CompanyRegistry, Project, User
+from models import CompanyRegistry, Project, User
 from utils import require_same_tenant, tenant_query
 from tests.test_app_integration import _persist_user
 
@@ -57,7 +58,7 @@ def test_company_id_foreign_key_is_present_on_tenant_owned_tables(app):
         "report_share", "material_request",
     }
     with app.app_context():
-        inspector = db.inspect(db.engine)
+        inspector = inspect(db.engine)
         for table in expected:
             assert "company_id" in {column["name"] for column in inspector.get_columns(table)}
             foreign_keys = inspector.get_foreign_keys(table)
