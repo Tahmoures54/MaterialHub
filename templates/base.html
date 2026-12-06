@@ -280,6 +280,38 @@
     [data-theme="dark"] .mh-avatar { background: #164E63; color: #A5F3FC; border-color: #0E7490; }
     [data-theme="dark"] .mh-public-nav a { color: #94A3B8; }
     [data-theme="dark"] .mh-public-nav a:hover { background: #1E293B; color: #F1F5F9; }
+  
+    /* Auth and navigation consistency */
+    @media (max-width: 950px) {
+      .mh-topbar { height: auto; min-height: var(--mh-topbar-h); flex-wrap: wrap; row-gap: 4px; padding: 8px 14px; }
+      .mh-public-nav { display: flex; order: 3; width: 100%; max-width: 100%; justify-content: flex-end; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 3px; }
+      .mh-public-nav::-webkit-scrollbar { display: none; }
+      .mh-public-nav a { flex: 0 0 auto; padding: 7px 10px; font-size: .82rem; }
+      .mh-sidebar { top: var(--mh-topbar-h); height: calc(100dvh - var(--mh-topbar-h)); }
+      .mh-top-actions { gap: 6px; }
+    }
+    @media (max-width: 600px) {
+      .mh-topbar { padding: 7px 12px; }
+      .mh-brand-mark { width: 32px; height: 32px; }
+      .mh-brand strong { font-size: .98rem; }
+      .mh-public-nav { justify-content: space-between; }
+      .mh-public-nav a { padding: 7px 9px; font-size: .78rem; }
+      .mh-top-actions .mh-pill { padding: 6px 8px; font-size: .74rem; }
+      .mh-top-actions .mh-pill:nth-child(2) { display: none; }
+      .mh-sidebar { left: -290px; width: min(280px, 86vw); }
+      .mh-main { padding: 12px; }
+    }
+    body:has(.mh-login-page) .mh-footer,
+    body:has(.mh-register-page) .mh-footer { display: none; }
+    body:has(.mh-login-page) .mh-main,
+    body:has(.mh-register-page) .mh-main { max-width: none; padding: 0; }
+    body:has(.mh-login-page) .mh-flashes,
+    body:has(.mh-register-page) .mh-flashes { display: none; }
+    body:has(.mh-login-page) .mh-public-nav a:nth-child(-n+3),
+    body:has(.mh-register-page) .mh-public-nav a:nth-child(-n+3) { display: none; }
+    body:has(.mh-login-page) .mh-public-nav a:nth-child(4),
+    body:has(.mh-register-page) .mh-public-nav a:nth-child(5) { display: none; }
+
   </style>
   <!-- Vercel Web Analytics -->
   <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>

@@ -66,6 +66,34 @@
   @media(max-width:850px){.mh-register-shell{grid-template-columns:1fr}.mh-register-aside{padding:25px 28px;gap:20px}.mh-register-aside-copy{max-width:650px}.mh-register-aside h1{font-size:1.8rem;margin:12px 0 8px}.mh-register-benefits{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.mh-register-aside-foot{display:none}}
   @media(max-width:560px){.mh-register-page{padding:14px 10px 30px}.mh-register-aside{padding:22px 20px}.mh-register-benefits{grid-template-columns:1fr}.mh-register-main{padding:24px 18px}.mh-register-grid{grid-template-columns:1fr;gap:13px}.mh-register-field.full{grid-column:auto}.mh-register-captcha{align-items:stretch;flex-direction:column}.mh-register-captcha .mh-register-field{width:100%}.mh-register-heading h2{font-size:1.35rem}}
   @media(prefers-reduced-motion:reduce){.mh-register-submit{transition:none}.mh-register-shell *{scroll-behavior:auto}}
+
+  /* Compact mobile registration: remove the promotional column and prioritize fields. */
+  @media(max-width:850px) {
+    .mh-register-page { width: 100%; padding: 16px 12px 28px; }
+    .mh-register-shell { grid-template-columns: minmax(0,1fr); border-radius: 15px; }
+    .mh-register-aside { display: none; }
+    .mh-register-main { padding: 26px 24px; }
+    .mh-register-heading { margin-bottom: 18px; }
+    .mh-register-trial { margin-bottom: 18px; }
+    .mh-register-section { margin-bottom: 19px; }
+    .mh-register-section-head { margin-bottom: 12px; }
+  }
+  @media(max-width:560px) {
+    .mh-register-page { padding: 12px 8px 22px; }
+    .mh-register-shell { border-radius: 13px; }
+    .mh-register-main { padding: 22px 16px; }
+    .mh-register-heading h2 { font-size: 1.3rem; }
+    .mh-register-heading p { font-size: .84rem; }
+    .mh-register-trial { align-items: flex-start; padding: 10px 11px; font-size: .78rem; }
+    .mh-register-section-head p { font-size: .72rem; }
+    .mh-register-field input, .mh-register-field select, .mh-register-field textarea { min-height: 48px; font-size: 16px; }
+    .mh-register-field textarea { min-height: 76px; }
+    .mh-register-grid { gap: 12px; }
+    .mh-register-terms { font-size: .76rem; }
+    .mh-register-submit { min-height: 50px; }
+    .mh-register-links { gap: 10px 14px; }
+  }
+
 </style>
 {% endblock %}
 {% block content %}
