@@ -107,39 +107,65 @@
 </div>
 
 <script>
-    const marketCompare = new Map();
-    const marketCompareBar = document.getElementById('marketCompareBar');
-    const marketCompareUpdate = () => {
-      const count = marketCompare.size;
-      document.getElementById('marketCompareCount').textContent = count;
-      marketCompareBar.style.display = count ? 'flex' : 'none';
-      document.querySelectorAll('.market-compare').forEach(cb => {
-        cb.disabled = !cb.checked && count >= 3;
-      });
-    };
-    document.querySelectorAll('.market-compare').forEach(cb => cb.addEventListener('change', () => {
-      if (cb.checked && marketCompare.size >= 3) { cb.checked = false; return; }
-      if (cb.checked) marketCompare.set(cb.value, {...cb.dataset});
-      else marketCompare.delete(cb.value);
-      marketCompareUpdate();
-    }));
-    document.getElementById('marketCompareBtn').addEventListener('click', () => {
-      const items = [...marketCompare.values()];
-      if (!items.length) return;
-      const rows = [['Price','price'],['Unit','unit'],['Type','type'],['Available quantity','qty'],['Delivery days','delivery'],['Country','country']];
-      document.getElementById('marketCompare').innerHTML = '<table style="width:100%;border-collapse:collapse;min-width:600px;"><thead><tr><th style="text-align:left;padding:.65rem;">Attribute</th>' + items.map(x => '<th style="text-align:left;padding:.65rem;">' + x.name + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr><td style="font-weight:700;padding:.65rem;border-top:1px solid #e5ebf0;">' + r[0] + '</td>' + items.map(x => '<td style="padding:.65rem;border-top:1px solid #e5ebf0;">' + (r[0] === 'Price' ? '
-    // Add slide-in animation for flash messages
-    document.addEventListener('DOMContentLoaded', () => {
-        const flashMessages = document.querySelectorAll('.flash-message');
-        flashMessages.forEach((msg, index) => {
-            setTimeout(() => {
-                msg.classList.add('show');
-                setTimeout(() => {
-                    msg.classList.remove('show');
-                }, 3500 + index * 500);
-            }, index * 200);
-        });
+(() => {
+  const selected = new Map();
+  const bar = document.getElementById('marketCompareBar');
+  const panel = document.getElementById('marketCompare');
+  const count = document.getElementById('marketCompareCount');
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const update = () => {
+    count.textContent = selected.size;
+    bar.style.display = selected.size ? 'flex' : 'none';
+    document.querySelectorAll('.market-compare').forEach(input => {
+      input.disabled = !input.checked && selected.size >= 3;
     });
+  };
+  document.querySelectorAll('.market-compare').forEach(input => {
+    input.addEventListener('change', () => {
+      if (input.checked && selected.size >= 3) {
+        input.checked = false;
+        return;
+      }
+      if (input.checked) selected.set(input.value, {...input.dataset});
+      else selected.delete(input.value);
+      update();
+    });
+  });
+  document.getElementById('marketCompareBtn').addEventListener('click', () => {
+    const items = [...selected.values()];
+    if (!items.length) return;
+    const rows = [
+      ['Price', 'price'], ['Unit', 'unit'], ['Type', 'type'],
+      ['Available quantity', 'qty'], ['Delivery days', 'delivery'], ['Country', 'country']
+    ];
+    panel.innerHTML = '<table style="width:100%;border-collapse:collapse;min-width:600px;"><thead><tr><th>Attribute</th>' +
+      items.map(item => '<th>' + escapeHtml(item.name) + '</th>').join('') +
+      '</tr></thead><tbody>' + rows.map(row =>
+        '<tr><td><strong>' + row[0] + '</strong></td>' +
+        items.map(item => '<td>' + escapeHtml(row[1] === 'price' ? '$' + item.price : item[row[1]]) + '</td>').join('') +
+        '</tr>'
+      ).join('') + '</tbody></table>';
+    panel.style.display = 'block';
+    panel.scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+  document.getElementById('marketCompareClear').addEventListener('click', () => {
+    selected.clear();
+    document.querySelectorAll('.market-compare').forEach(input => input.checked = false);
+    panel.style.display = 'none';
+    update();
+  });
+  update();
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.flash-message').forEach((message, index) => {
+      setTimeout(() => {
+        message.classList.add('show');
+        setTimeout(() => message.classList.remove('show'), 3500 + index * 500);
+      }, index * 200);
+    });
+  });
+})();
 </script>
 {% endblock %} : '') + x[r[1]] + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
       document.getElementById('marketCompare').style.display = 'block';
