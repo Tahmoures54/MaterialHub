@@ -1,0 +1,68 @@
+"""Stable tenant identity regression tests."""
+import pytest
+from flask_login import login_user
+from werkzeug.exceptions import NotFound
+
+from extensions import db
+from models import AccessLevel, CompanyRegistry, Project, User
+from utils import require_same_tenant, tenant_query
+from tests.test_app_integration import _persist_user
+
+
+def test_company_id_is_populated_from_existing_registry(app):
+    user = _persist_user(app, "stable-id@example.com", company="Stable Identity EPC")
+    with app.app_context():
+        persisted = db.session.get(User, user.id)
+        registry = CompanyRegistry.query.filter_by(
+            normalized_name="stable identity epc"
+        ).one()
+        assert persisted.company_id == registry.id
+
+
+def test_tenant_helpers_authorize_by_company_id_not_display_name(app):
+    tenant_a = _persist_user(app, "identity-a@example.com", company="Identity A")
+    tenant_b = _persist_user(app, "identity-b@example.com", company="Identity B")
+
+    with app.app_context():
+        own = Project(
+            project_no="OWN-001",
+            project_name="Tenant A project",
+            company_name=tenant_a.company_name,
+        )
+        forged = Project(
+            project_no="FORGED-001",
+            project_name="Foreign identity with copied display name",
+            company_name=tenant_a.company_name,
+            company_id=tenant_b.company_id,
+        )
+        db.session.add_all([own, forged])
+        db.session.commit()
+
+        authenticated_user = db.session.get(User, tenant_a.id)
+        with app.test_request_context("/"):
+            login_user(authenticated_user)
+            visible = tenant_query(Project).all()
+            assert [row.id for row in visible] == [own.id]
+            assert visible[0].company_id == tenant_a.company_id
+            with pytest.raises(NotFound):
+                require_same_tenant(forged)
+
+
+def test_company_id_foreign_key_is_present_on_tenant_owned_tables(app):
+    expected = {
+        "project", "document_sequence", "material_requisition", "material_master",
+        "supplier_material", "purchase_order", "quality_control", "delivery",
+        "packing_list", "goods_receipt", "osd_report", "warehouse_inventory",
+        "warehouse_transaction", "approval", "tender", "bid", "user",
+        "report_share", "material_request",
+    }
+    with app.app_context():
+        inspector = db.inspect(db.engine)
+        for table in expected:
+            assert "company_id" in {column["name"] for column in inspector.get_columns(table)}
+            foreign_keys = inspector.get_foreign_keys(table)
+            assert any(
+                fk["constrained_columns"] == ["company_id"]
+                and fk["referred_table"] == "company_registry"
+                for fk in foreign_keys
+            ), table
