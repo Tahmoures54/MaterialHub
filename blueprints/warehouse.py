@@ -8,6 +8,7 @@ import hashlib
 import json
 from datetime import datetime
 from sqlalchemy.exc import IntegrityError
+from utils import tenant_query
 from models import (db, WarehouseInventory, WarehouseTransaction, Delivery, MaterialMaster,
                     WorkflowStatus, AccessLevel, ValidationError, PurchaseOrder, InspectionStatus,
                     PackingList, PackingListLine, GoodsReceipt, GoodsReceiptLine,
@@ -48,7 +49,7 @@ def _resolve_material(data):
     if not material_id:
         return None
     try:
-        return MaterialMaster.query.filter_by(
+        return tenant_query(MaterialMaster).filter_by(
             id=int(material_id),
             company_name=current_user.company_name,
             status='active'
@@ -62,7 +63,7 @@ def api_get_inventory():
     """Fetch all warehouse inventory entries for the current user's company."""
     try:
         logger.info(f"User {current_user.id} fetching inventory")
-        inventory = WarehouseInventory.query.filter_by(company_name=current_user.company_name).all()
+        inventory = tenant_query(WarehouseInventory).all()
         return jsonify([item.to_dict() for item in inventory]), 200
     except Exception as e:
         logger.error(f"Error fetching inventory for user {current_user.id}: {str(e)}")
@@ -96,7 +97,7 @@ def api_receive_inventory():
             item['item_code'] = material.material_code
             item['material_description'] = material.description
             item['unit'] = item.get('unit') or material.unit
-            inventory = WarehouseInventory.query.filter_by(
+            inventory = tenant_query(WarehouseInventory).filter_by(
                 warehouse_id=item['warehouse_id'],
                 material_id=material.id,
                 company_name=current_user.company_name
@@ -163,7 +164,7 @@ def api_update_inventory(warehouse_id):
         material = _resolve_material(data)
         if not material:
             return jsonify({'error': 'Select a valid Material Master item.'}), 400
-        inventory = WarehouseInventory.query.filter_by(warehouse_id=warehouse_id, material_id=material.id, company_name=current_user.company_name).first()
+        inventory = tenant_query(WarehouseInventory).filter_by(warehouse_id=warehouse_id, material_id=material.id).first()
         if not inventory:
             logger.warning(f"Inventory {warehouse_id} not found for user {current_user.id}")
             return jsonify({'error': 'Inventory not found'}), 404
@@ -194,7 +195,7 @@ def api_delete_inventory(warehouse_id):
         return jsonify({'error': 'Unauthorized'}), 403
     try:
         validate_csrf(request.json.get('csrf_token'))
-        inventory = WarehouseInventory.query.filter_by(warehouse_id=warehouse_id, company_name=current_user.company_name).first()
+        inventory = tenant_query(WarehouseInventory).filter_by(warehouse_id=warehouse_id).first()
         if not inventory:
             logger.warning(f"Inventory {warehouse_id} not found for user {current_user.id}")
             return jsonify({'error': 'Inventory not found'}), 404
@@ -233,7 +234,7 @@ def api_issue_inventory():
             if not material:
                 return jsonify({'error': 'Select a valid Material Master item.'}), 400
             # Lock the stock row so concurrent issues cannot overspend availability.
-            inventory = WarehouseInventory.query.filter_by(
+            inventory = tenant_query(WarehouseInventory).filter_by(
                 warehouse_id=item['warehouse_id'],
                 material_id=material.id,
                 company_name=current_user.company_name,
@@ -291,7 +292,7 @@ def api_issue_inventory():
 def api_get_transactions():
     """Return the tenant-scoped warehouse movement ledger."""
     try:
-        query = WarehouseTransaction.query.filter_by(company_name=current_user.company_name)
+        query = tenant_query(WarehouseTransaction)
         transaction_type = request.args.get('type')
         item_code = request.args.get('item_code')
         warehouse_id = request.args.get('warehouse_id')
@@ -331,8 +332,8 @@ def api_create_transaction():
         material = _resolve_material(data)
         if not material:
             return jsonify({'error': 'Select a valid Material Master item.'}), 400
-        inventory = WarehouseInventory.query.filter_by(
-            warehouse_id=warehouse_id, company_name=current_user.company_name
+        inventory = tenant_query(WarehouseInventory).filter_by(
+            warehouse_id=warehouse_id
         ).first()
         if tx_type == 'RECEIPT':
             packing_list_no = str(data.get('packing_list_no') or '').strip()
@@ -379,7 +380,7 @@ def api_create_transaction():
             destination_id = str(data.get('destination_warehouse_id') or '').strip()
             if not destination_id or destination_id == warehouse_id:
                 return jsonify({'error': 'Select a different destination stock ID for a transfer.'}), 400
-            destination = WarehouseInventory.query.filter_by(warehouse_id=destination_id, company_name=current_user.company_name).first()
+            destination = tenant_query(WarehouseInventory).filter_by(warehouse_id=destination_id).first()
             if not destination:
                 return jsonify({'error': 'Destination stock must already exist for this material.'}), 404
             if destination.material_id and destination.material_id != material.id:
@@ -451,14 +452,14 @@ def warehouse_reports():
     """Warehouse print/report center for receiving and discrepancy documents."""
     if current_user.access_level not in {AccessLevel.warehouse, AccessLevel.project_manager, AccessLevel.quality}:
         return jsonify({'error': 'Unauthorized'}), 403
-    transactions = WarehouseTransaction.query.filter_by(
+    transactions = tenant_query(WarehouseTransaction).filter_by(
         company_name=current_user.company_name
     ).order_by(WarehouseTransaction.created_at.desc()).limit(200).all()
     return render_template('warehouse/warehouse_reports.html', transactions=transactions)
 
 
 def _tenant_transaction(transaction_id):
-    return WarehouseTransaction.query.filter_by(
+    return tenant_query(WarehouseTransaction).filter_by(
         id=transaction_id, company_name=current_user.company_name
     ).first()
 
@@ -494,7 +495,7 @@ def api_approve_inventory():
         if not data or 'warehouse_id' not in data or 'approval_status' not in data:
             logger.warning(f"Missing required fields in approval request by user {current_user.id}")
             return jsonify({'error': 'Missing required fields'}), 400
-        inventory = WarehouseInventory.query.filter_by(warehouse_id=data['warehouse_id'], company_name=current_user.company_name).first()
+        inventory = tenant_query(WarehouseInventory).filter_by(warehouse_id=data['warehouse_id']).first()
         if not inventory:
             logger.warning(f"Inventory {data['warehouse_id']} not found for user {current_user.id}")
             return jsonify({'error': 'Inventory not found'}), 404
@@ -580,7 +581,7 @@ def api_export_csv():
     """Export inventory as CSV."""
     try:
         logger.info(f"User {current_user.id} exporting inventory as CSV")
-        inventory = WarehouseInventory.query.filter_by(company_name=current_user.company_name).all()
+        inventory = tenant_query(WarehouseInventory).all()
         output = StringIO()
         writer = csv.writer(output)
         writer.writerow(WarehouseInventory.csv_headers())
@@ -620,7 +621,7 @@ def api_check_stock():
             if 'warehouse_id' not in item or 'issue_quantity' not in item:
                 logger.warning(f"Missing required fields in stock check data for user {current_user.id}")
                 return jsonify({'error': 'Missing required fields'}), 400
-            inventory = WarehouseInventory.query.filter_by(warehouse_id=item['warehouse_id'], company_name=current_user.company_name).first()
+            inventory = tenant_query(WarehouseInventory).filter_by(warehouse_id=item['warehouse_id']).first()
             if not inventory:
                 logger.warning(f"Inventory {item['warehouse_id']} not found for user {current_user.id}")
                 return jsonify({'error': f'Inventory {item["warehouse_id"]} not found'}), 404
@@ -650,7 +651,7 @@ def api_get_opi():
     """Fetch Operational Performance Indicators (OPI) data."""
     try:
         logger.info(f"User {current_user.id} fetching OPI data")
-        inventory = WarehouseInventory.query.filter_by(company_name=current_user.company_name).all()
+        inventory = tenant_query(WarehouseInventory).all()
         total_items = len(inventory)
         low_stock_threshold = 10.0  # Example threshold
         low_stock_items = sum(1 for item in inventory if (item.received_qty or 0) <= low_stock_threshold)
@@ -694,14 +695,14 @@ def _purchase_user_allowed():
 @warehouse_bp.route('/api/packing-lists', methods=['GET'])
 @login_required
 def api_list_packing_lists():
-    query = PackingList.query.filter_by(company_name=current_user.company_name)
+    query = tenant_query(PackingList)
     rows = query.order_by(PackingList.created_at.desc()).limit(500).all()
     return jsonify([row.to_dict() for row in rows]), 200
 
 @warehouse_bp.route('/api/packing-lists/<int:packing_list_id>', methods=['GET'])
 @login_required
 def api_get_packing_list(packing_list_id):
-    row = PackingList.query.filter_by(
+    row = tenant_query(PackingList).filter_by(
         id=packing_list_id, company_name=current_user.company_name
     ).first()
     if not row:
@@ -720,7 +721,7 @@ def api_create_packing_list():
         if not packing_list_no:
             from utils import generate_next_packing_list_no
             packing_list_no = generate_next_packing_list_no(current_user.company_name)
-        if PackingList.query.filter_by(
+        if tenant_query(PackingList).filter_by(
             packing_list_no=packing_list_no, company_name=current_user.company_name
         ).first():
             return jsonify({'error': 'Packing List number already exists'}), 409
@@ -729,14 +730,14 @@ def api_create_packing_list():
         order = None
         delivery_pk = data.get('delivery_id')
         if delivery_pk:
-            delivery = Delivery.query.filter_by(
+            delivery = tenant_query(Delivery).filter_by(
                 id=int(delivery_pk), company_name=current_user.company_name
             ).first()
             if not delivery:
                 return jsonify({'error': 'Delivery not found for this company'}), 404
             order = delivery.order
         if data.get('order_id'):
-            order = PurchaseOrder.query.filter_by(
+            order = tenant_query(PurchaseOrder).filter_by(
                 id=int(data['order_id']), company_name=current_user.company_name
             ).first()
             if not order:
@@ -770,7 +771,7 @@ def api_create_packing_list():
         db.session.flush()
 
         for raw in lines:
-            material = MaterialMaster.query.filter_by(
+            material = tenant_query(MaterialMaster).filter_by(
                 id=int(raw.get('material_id')), company_name=current_user.company_name, status='active'
             ).first()
             if not material:
@@ -806,7 +807,7 @@ def api_create_packing_list():
 @warehouse_bp.route('/api/goods-receipts', methods=['GET'])
 @login_required
 def api_list_goods_receipts():
-    rows = GoodsReceipt.query.filter_by(
+    rows = tenant_query(GoodsReceipt).filter_by(
         company_name=current_user.company_name
     ).order_by(GoodsReceipt.created_at.desc()).limit(500).all()
     return jsonify([row.to_dict() for row in rows]), 200
@@ -814,7 +815,7 @@ def api_list_goods_receipts():
 @warehouse_bp.route('/api/goods-receipts/<int:receipt_id>', methods=['GET'])
 @login_required
 def api_get_goods_receipt(receipt_id):
-    row = GoodsReceipt.query.filter_by(
+    row = tenant_query(GoodsReceipt).filter_by(
         id=receipt_id, company_name=current_user.company_name
     ).first()
     if not row:
@@ -843,12 +844,12 @@ def api_create_goods_receipt():
             ensure_ascii=False,
             default=str,
         ).encode('utf-8')).hexdigest()
-        existing_receipt = GoodsReceipt.query.filter_by(
+        existing_receipt = tenant_query(GoodsReceipt).filter_by(
             company_name=current_user.company_name,
             request_fingerprint=request_fingerprint,
         ).first()
         if existing_receipt:
-            existing_osd = OSDReport.query.filter_by(
+            existing_osd = tenant_query(OSDReport).filter_by(
                 goods_receipt_id=existing_receipt.id,
                 company_name=current_user.company_name,
             ).first()
@@ -858,7 +859,7 @@ def api_create_goods_receipt():
                 'idempotent_replay': True,
             }), 200
 
-        pl = PackingList.query.filter_by(
+        pl = tenant_query(PackingList).filter_by(
             id=int(data.get('packing_list_id') or 0),
             company_name=current_user.company_name
         ).first()
@@ -890,7 +891,7 @@ def api_create_goods_receipt():
             company_name=current_user.company_name,
             request_fingerprint=request_fingerprint,
         )
-        if GoodsReceipt.query.filter_by(
+        if tenant_query(GoodsReceipt).filter_by(
             receipt_no=receipt.receipt_no, company_name=current_user.company_name
         ).first():
             return jsonify({'error': 'Goods Receipt number already exists'}), 409
@@ -941,7 +942,7 @@ def api_create_goods_receipt():
             created_lines.append(line)
             inspection_required = bool(pl_line.material and pl_line.material.inspection_required)
 
-            inventory = WarehouseInventory.query.filter_by(
+            inventory = tenant_query(WarehouseInventory).filter_by(
                 warehouse_id=warehouse_id,
                 material_id=pl_line.material_id,
                 company_name=current_user.company_name,
@@ -1066,12 +1067,12 @@ def api_create_goods_receipt():
     except IntegrityError:
         db.session.rollback()
         # A concurrent retry may have committed the same fingerprint first.
-        existing_receipt = GoodsReceipt.query.filter_by(
+        existing_receipt = tenant_query(GoodsReceipt).filter_by(
             company_name=current_user.company_name,
             request_fingerprint=request_fingerprint,
         ).first()
         if existing_receipt:
-            existing_osd = OSDReport.query.filter_by(
+            existing_osd = tenant_query(OSDReport).filter_by(
                 goods_receipt_id=existing_receipt.id,
                 company_name=current_user.company_name,
             ).first()
@@ -1089,7 +1090,7 @@ def api_create_goods_receipt():
 @warehouse_bp.route('/api/osd-reports', methods=['GET'])
 @login_required
 def api_list_osd_reports():
-    rows = OSDReport.query.filter_by(
+    rows = tenant_query(OSDReport).filter_by(
         company_name=current_user.company_name
     ).order_by(OSDReport.created_at.desc()).limit(500).all()
     return jsonify([row.to_dict() for row in rows]), 200
@@ -1097,7 +1098,7 @@ def api_list_osd_reports():
 @warehouse_bp.route('/api/osd-reports/<int:osd_id>', methods=['GET'])
 @login_required
 def api_get_osd_report(osd_id):
-    row = OSDReport.query.filter_by(
+    row = tenant_query(OSDReport).filter_by(
         id=osd_id, company_name=current_user.company_name
     ).first()
     if not row:
@@ -1112,7 +1113,7 @@ def api_update_osd_report(osd_id):
     try:
         data = request.get_json() or {}
         validate_csrf(data.get('csrf_token'))
-        row = OSDReport.query.filter_by(
+        row = tenant_query(OSDReport).filter_by(
             id=osd_id, company_name=current_user.company_name
         ).first()
         if not row:
@@ -1147,7 +1148,7 @@ def api_update_osd_report(osd_id):
 def warehouse_report(warehouse_id):
     """Render a detailed report for a specific warehouse entry."""
     try:
-        inventory = WarehouseInventory.query.filter_by(warehouse_id=warehouse_id, company_name=current_user.company_name).first()
+        inventory = tenant_query(WarehouseInventory).filter_by(warehouse_id=warehouse_id).first()
         if not inventory:
             logger.warning(f"Inventory {warehouse_id} not found for user {current_user.id}")
             return render_template('errors/404.html', error='Inventory not found'), 404

@@ -7,7 +7,8 @@ import hashlib
 from cryptography.fernet import Fernet, InvalidToken
 from config.config import Config
 from flask_login import UserMixin
-from sqlalchemy import Enum
+from sqlalchemy import Enum, event, inspect as sa_inspect
+from sqlalchemy.orm import Session
 from extensions import db
 
 # --- Custom Exceptions ---
@@ -149,6 +150,7 @@ class Project(db.Model):
     project_no = db.Column(db.String(50), nullable=False, index=True)
     project_name = db.Column(db.String(100), nullable=False)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
 
@@ -189,6 +191,7 @@ class DocumentSequence(db.Model):
     __tablename__ = 'document_sequence'
     key = db.Column(db.String(10), primary_key=True)
     company_name = db.Column(db.String(100), primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     last_value = db.Column(db.Integer, nullable=False, default=0)
 
     def next_value(self):
@@ -242,6 +245,7 @@ class MaterialRequisition(db.Model):
     project_no = db.Column(db.String(50), nullable=False, index=True)
     project_id = db.Column(db.Integer, db.ForeignKey('project.id'), nullable=False, index=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     status = db.Column(Enum(ApprovalStatus), nullable=False, default=ApprovalStatus.pending)
     remarks = db.Column(db.Text, nullable=True)
     documents = db.Column(db.Text, nullable=True)
@@ -453,6 +457,7 @@ class MaterialMaster(db.Model):
     fingerprint = db.Column(db.String(64), nullable=False, index=True)
     status = db.Column(db.String(20), nullable=False, default='active', index=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
@@ -488,6 +493,7 @@ class SupplierMaterial(db.Model):
     delivery_time_days = db.Column(db.Integer, nullable=True)
     country_code = db.Column(db.String(2), nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     user = db.relationship('User', backref=db.backref('materials', lazy='dynamic'))
@@ -546,6 +552,7 @@ class PurchaseOrder(db.Model):
     delivered_date = db.Column(db.Date, nullable=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     project = db.relationship('Project', backref=db.backref('purchase_orders', lazy=True))
@@ -587,6 +594,7 @@ class PurchaseOrder(db.Model):
 class PurchaseOrderItem(db.Model):
     __tablename__ = 'purchase_order_item'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_order.id'), nullable=False, index=True)
     material_requisition_id = db.Column(db.Integer, db.ForeignKey('material_requisition.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
@@ -631,6 +639,7 @@ class QualityControl(db.Model):
     inspected_date = db.Column(db.Date, nullable=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     order = db.relationship('PurchaseOrder', backref=db.backref('quality_controls', lazy=True))
@@ -674,6 +683,7 @@ class Delivery(db.Model):
     delivered_date = db.Column(db.Date, nullable=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     order = db.relationship('PurchaseOrder', backref=db.backref('deliveries', lazy=True))
@@ -728,6 +738,7 @@ class PackingList(db.Model):
     status = db.Column(db.String(20), nullable=False, default='received', index=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
@@ -756,6 +767,7 @@ class PackingList(db.Model):
 class PackingListLine(db.Model):
     __tablename__ = 'packing_list_line'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     packing_list_id = db.Column(db.Integer, db.ForeignKey('packing_list.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
     item_code = db.Column(db.String(50), nullable=False, index=True)
@@ -797,6 +809,7 @@ class GoodsReceipt(db.Model):
     status = db.Column(Enum(ReceivingStatus), nullable=False, default=ReceivingStatus.posted, index=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     request_fingerprint = db.Column(db.String(64), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
@@ -822,6 +835,7 @@ class GoodsReceipt(db.Model):
 class GoodsReceiptLine(db.Model):
     __tablename__ = 'goods_receipt_line'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     goods_receipt_id = db.Column(db.Integer, db.ForeignKey('goods_receipt.id'), nullable=False, index=True)
     packing_list_line_id = db.Column(db.Integer, db.ForeignKey('packing_list_line.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
@@ -868,6 +882,7 @@ class OSDReport(db.Model):
     supplier_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True, index=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
@@ -895,6 +910,7 @@ class OSDReport(db.Model):
 class OSDReportLine(db.Model):
     __tablename__ = 'osd_report_line'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     osd_report_id = db.Column(db.Integer, db.ForeignKey('osd_report.id'), nullable=False, index=True)
     goods_receipt_line_id = db.Column(db.Integer, db.ForeignKey('goods_receipt_line.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
@@ -943,6 +959,7 @@ class WarehouseInventory(db.Model):
     remarks = db.Column(db.Text, nullable=True)
     workflow_status = db.Column(Enum(WorkflowStatus), nullable=False, default=WorkflowStatus.warehouse)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
@@ -1095,6 +1112,7 @@ class WarehouseTransaction(db.Model):
     discrepancy_details = db.Column(db.Text, nullable=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     balance_before = db.Column(db.Float, nullable=True)
@@ -1149,6 +1167,7 @@ class Approval(db.Model):
     approved_date = db.Column(db.Date, nullable=True)
     remarks = db.Column(db.Text, nullable=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     requisition = db.relationship('MaterialRequisition', backref=db.backref('approvals', lazy=True))
@@ -1183,6 +1202,7 @@ class Tender(db.Model):
     status = db.Column(Enum(TenderStatus), nullable=False, default=TenderStatus.open)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     project = db.relationship('Project', backref=db.backref('tenders', lazy=True))
@@ -1221,6 +1241,7 @@ class Bid(db.Model):
     bid_amount = db.Column(db.Float, nullable=False)
     status = db.Column(Enum(BidStatus), nullable=False, default=BidStatus.pending)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     tender = db.relationship('Tender', backref=db.backref('bids', lazy=True))
@@ -1253,6 +1274,7 @@ class User(db.Model, UserMixin):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     company_email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     company_phone = db.Column(db.String(20), nullable=True)
     full_name = db.Column(db.String(100), nullable=False)
@@ -1462,6 +1484,7 @@ class ReportShare(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     token = db.Column(db.String(96), unique=True, nullable=False, index=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     report_type = db.Column(db.String(30), nullable=False)
     record_id = db.Column(db.Integer, nullable=False)
     created_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
@@ -1477,6 +1500,7 @@ class MaterialRequest(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     request_no = db.Column(db.String(50), nullable=False, index=True)
     company_name = db.Column(db.String(100), nullable=False, index=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     request_type = db.Column(db.String(30), nullable=False)
     record_id = db.Column(db.Integer, nullable=False)
     title = db.Column(db.String(200), nullable=False)
@@ -1514,3 +1538,52 @@ class CompanyRegistry(db.Model):
     def normalize_name(value):
         """Normalize company names consistently before uniqueness checks."""
         return " ".join(str(value or "").strip().lower().split())
+
+
+@event.listens_for(Session, "before_flush")
+def _populate_company_ids(session, flush_context, instances):
+    """Resolve tenant IDs from the canonical registry or owning document."""
+    pending = {
+        CompanyRegistry.normalize_name(row.company_name): row
+        for row in session.new
+        if isinstance(row, CompanyRegistry)
+    }
+    for obj in tuple(session.new) + tuple(session.dirty):
+        if isinstance(obj, CompanyRegistry) or not hasattr(obj, "company_id"):
+            continue
+
+        # A tenant identity may be assigned once, but never reassigned or
+        # cleared after persistence. This prevents cross-tenant record moves.
+        if obj in session.dirty:
+            history = sa_inspect(obj).attrs.company_id.history
+            if history.has_changes() and any(value is not None for value in history.deleted):
+                raise ValueError("company_id is immutable once assigned")
+
+        if getattr(obj, "company_id", None) is None and hasattr(obj, "company_name"):
+            normalized = CompanyRegistry.normalize_name(getattr(obj, "company_name", None))
+            if normalized:
+                registry = pending.get(normalized)
+                if registry is not None and registry.id is not None:
+                    obj.company_id = registry.id
+                else:
+                    with session.no_autoflush:
+                        registry = session.query(CompanyRegistry).filter_by(
+                            normalized_name=normalized
+                        ).one_or_none()
+                    if registry is not None:
+                        obj.company_id = registry.id
+
+        # Child rows without a company_name inherit from their owning document.
+        if getattr(obj, "company_id", None) is None:
+            for relation_name in (
+                "purchase_order", "packing_list", "goods_receipt",
+                "osd_report", "rfq", "po",
+            ):
+                if not hasattr(type(obj), relation_name):
+                    continue
+                with session.no_autoflush:
+                    parent = getattr(obj, relation_name, None)
+                parent_company_id = getattr(parent, "company_id", None)
+                if parent_company_id is not None:
+                    obj.company_id = parent_company_id
+                    break

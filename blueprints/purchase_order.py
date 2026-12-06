@@ -90,8 +90,7 @@ def supplier_performance():
 
     # Suppliers that have at least one PO with this company
     supplier_ids = [
-        row[0] for row in db.session.query(PurchaseOrder.supplier_id)
-        .filter_by(company_name=current_user.company_name)
+        row[0] for row in tenant_query(PurchaseOrder).with_entities(PurchaseOrder.supplier_id)
         .distinct()
         .all()
         if row[0]
@@ -101,6 +100,7 @@ def supplier_performance():
         data = compute_supplier_performance(
             sid,
             buyer_company=current_user.company_name,
+            buyer_company_id=current_user.company_id,
             persist=True,
         )
         rankings.append(data)

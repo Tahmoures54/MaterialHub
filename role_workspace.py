@@ -53,8 +53,14 @@ def user_role():
 
 def _company_query(model):
     query = model.query
-    if not getattr(current_user, "is_admin", False) and hasattr(model, "company_name"):
-        query = query.filter(model.company_name == current_user.company_name)
+    if not getattr(current_user, "is_admin", False) and (hasattr(model, "company_name") or hasattr(model, "company_id")):
+        tenant_id = getattr(current_user, "company_id", None)
+        if tenant_id is not None and hasattr(model, "company_id"):
+            query = query.filter(model.company_id == tenant_id)
+        elif hasattr(model, "company_name"):
+            query = query.filter(model.company_name == current_user.company_name)
+        else:
+            query = query.filter(False)
     return query
 
 
@@ -67,12 +73,22 @@ def _safe_count(builder):
 
 def company_setup_snapshot():
     """Return real, tenant-scoped setup progress for the company workspace."""
+    company_id = getattr(current_user, "company_id", None)
     company = current_user.company_name
-    team_size = _safe_count(lambda: User.query.filter_by(company_name=company).count())
-    projects = _safe_count(lambda: Project.query.filter_by(company_name=company).count())
-    requisitions = _safe_count(lambda: MaterialRequisition.query.filter_by(company_name=company).count())
-    purchase_orders = _safe_count(lambda: PurchaseOrder.query.filter_by(company_name=company).count())
-    warehouse_records = _safe_count(lambda: WarehouseInventory.query.filter_by(company_name=company).count())
+
+    def scoped_count(model):
+        query = model.query
+        if company_id is not None and hasattr(model, "company_id"):
+            query = query.filter(model.company_id == company_id)
+        else:
+            query = query.filter_by(company_name=company)
+        return query.count()
+
+    team_size = _safe_count(lambda: scoped_count(User))
+    projects = _safe_count(lambda: scoped_count(Project))
+    requisitions = _safe_count(lambda: scoped_count(MaterialRequisition))
+    purchase_orders = _safe_count(lambda: scoped_count(PurchaseOrder))
+    warehouse_records = _safe_count(lambda: scoped_count(WarehouseInventory))
     return {
         "team_members": max(team_size - 1, 0),
         "team_ready": team_size > 1,
@@ -109,8 +125,8 @@ def workspace_kpis(role):
     supplier_query = User.query.filter_by(access_level=AccessLevel.supplier)
     user_query = User.query
     if not getattr(current_user, "is_admin", False):
-        supplier_query = supplier_query.filter(User.company_name == current_user.company_name)
-        user_query = user_query.filter(User.company_name == current_user.company_name)
+        supplier_query = supplier_query.filter(User.company_id == current_user.company_id)
+        user_query = user_query.filter(User.company_id == current_user.company_id)
     suppliers = _safe_count(lambda: supplier_query.count())
     users = _safe_count(lambda: user_query.count())
     pending_warehouse = _safe_count(lambda: _company_query(WarehouseInventory).filter(
@@ -142,7 +158,7 @@ def workspace_kpis(role):
             ("Pending MR Reviews", pending_mrs),
             ("Overdue Need Dates", overdue_mrs),
             ("Total Material Requisitions", total_mrs),
-            ("Company Projects", _safe_count(lambda: Project.query.filter_by(company_name=current_user.company_name).count())),
+            ("Company Projects", _safe_count(lambda: _company_query(Project).count())),
         ],
         "procurement": [
             ("Pending Requisitions", pending_mrs),

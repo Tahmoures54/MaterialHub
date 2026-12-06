@@ -66,9 +66,11 @@ def test_company_manager_workspace_guides_first_run():
 def test_setup_snapshot_is_tenant_scoped():
     source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
     assert "def company_setup_snapshot()" in source
-    assert "User.query.filter_by(company_name=company)" in source
-    assert "Project.query.filter_by(company_name=company)" in source
-    assert "MaterialRequisition.query.filter_by(company_name=company)" in source
+    assert "query.filter(model.company_id == company_id)" in source
+    assert "query.filter_by(company_name=company)" in source  # legacy fixture fallback
+    assert "scoped_count(User)" in source
+    assert "scoped_count(Project)" in source
+    assert "scoped_count(MaterialRequisition)" in source
 
 
 def test_design_system_is_loaded():

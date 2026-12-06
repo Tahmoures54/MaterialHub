@@ -43,19 +43,20 @@ def role_required(*roles):
 def company_filter(query, model, *, allow_admin: bool = False):
     """Apply tenant scope to a SQLAlchemy query.
 
-    By default every authenticated non-admin user only sees rows belonging
-    to their own ``company_name``.  Pass ``allow_admin=True`` when an
-    administrative cross-tenant view is intentionally required (and
-    preferably protected by additional checks / audit logging).
-
-    Prefer this helper over hand-written ``filter_by(company_name=...)`` so
-    that tenant scoping stays consistent and easy to audit.
+    Prefer the immutable company_id foreign key. The company_name comparison
+    remains only as a compatibility fallback for pre-migration test fixtures
+    and records that have not yet been backfilled.
     """
-    if not hasattr(model, 'company_name'):
+    if not hasattr(model, 'company_name') and not hasattr(model, 'company_id'):
         return query
     if allow_admin and getattr(current_user, 'is_admin', False):
         return query
-    return query.filter(model.company_name == current_user.company_name)
+    tenant_id = getattr(current_user, 'company_id', None)
+    if tenant_id is not None and hasattr(model, 'company_id'):
+        return query.filter(model.company_id == tenant_id)
+    if hasattr(model, 'company_name'):
+        return query.filter(model.company_name == current_user.company_name)
+    return query.filter(False)
 
 
 def tenant_query(model, *, allow_admin: bool = False):
@@ -76,11 +77,19 @@ def require_same_tenant(record, *, allow_admin: bool = False):
     """
     if record is None:
         abort(404)
-    if not hasattr(record, 'company_name'):
+    if not hasattr(record, 'company_name') and not hasattr(record, 'company_id'):
         return record
     if allow_admin and getattr(current_user, 'is_admin', False):
         return record
-    if record.company_name != current_user.company_name:
+    tenant_id = getattr(current_user, 'company_id', None)
+    record_tenant_id = getattr(record, 'company_id', None)
+    if tenant_id is not None:
+        if record_tenant_id is None or record_tenant_id != tenant_id:
+            abort(404)
+    elif hasattr(record, 'company_name'):
+        if record.company_name != current_user.company_name:
+            abort(404)
+    else:
         abort(404)
     return record
 
@@ -89,7 +98,7 @@ def require_same_tenant(record, *, allow_admin: bool = False):
 # Supplier performance / OTIF
 # ---------------------------------------------------------------------------
 
-def compute_supplier_performance(supplier_id, *, buyer_company=None, sla_days=30, persist=True):
+def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_company_id=None, sla_days=30, persist=True):
     """Compute On-Time In-Full and quality metrics for a supplier.
 
     OTIF definition (practical):
@@ -126,7 +135,9 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, sla_days=30
         }
 
     order_query = PurchaseOrder.query.filter_by(supplier_id=supplier_id)
-    if buyer_company:
+    if buyer_company_id is not None:
+        order_query = order_query.filter(PurchaseOrder.company_id == buyer_company_id)
+    elif buyer_company:
         order_query = order_query.filter_by(company_name=buyer_company)
     orders = order_query.all()
 
@@ -193,7 +204,9 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, sla_days=30
     quality = 100.0
     try:
         qc_query = QualityControl.query
-        if buyer_company:
+        if buyer_company_id is not None:
+            qc_query = qc_query.filter(QualityControl.company_id == buyer_company_id)
+        elif buyer_company:
             qc_query = qc_query.filter_by(company_name=buyer_company)
         # Prefer QC rows tied to the supplier user when available
         qcs = qc_query.filter(

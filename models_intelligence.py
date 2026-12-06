@@ -38,6 +38,7 @@ class MaterialTrace(db.Model):
     project_no=db.Column(db.String(50),index=True)
     status=db.Column(db.String(30),default='active')
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     created_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),nullable=False)
     updated_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),onupdate=lambda:datetime.now(pytz.UTC),nullable=False)
 
@@ -55,6 +56,7 @@ class MaterialDocument(db.Model):
     approved=db.Column(db.Boolean,default=False)
     remarks=db.Column(db.Text)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     created_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),nullable=False)
     trace=db.relationship('MaterialTrace',backref=db.backref('documents',lazy=True))
 
@@ -71,6 +73,7 @@ class SupplierScore(db.Model):
     overall_score=db.Column(db.Float,default=0,index=True)
     orders_count=db.Column(db.Integer,default=0)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     created_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),nullable=False)
     supplier=db.relationship('User',backref=db.backref('supplier_scores',lazy=True))
 
@@ -86,6 +89,7 @@ class RFQ(db.Model):
     unit=db.Column(db.String(20))
     specification=db.Column(db.Text)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     created_by=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False)
     created_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),nullable=False)
     mr=db.relationship('MaterialRequisition',backref=db.backref('rfqs',lazy=True))
@@ -94,6 +98,7 @@ class RFQ(db.Model):
 class RFQSupplier(db.Model):
     __tablename__='rfq_supplier'
     id=db.Column(db.Integer,primary_key=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     rfq_id=db.Column(db.Integer,db.ForeignKey('rfq.id'),nullable=False,index=True)
     supplier_id=db.Column(db.Integer,db.ForeignKey('user.id'),nullable=False,index=True)
     invited_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC))
@@ -119,6 +124,7 @@ class Receipt(db.Model):
     accepted_qty=db.Column(db.Float,default=0)
     rejected_qty=db.Column(db.Float,default=0)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     po=db.relationship('PurchaseOrder',backref=db.backref('material_receipts',lazy=True))
 
 class SupplierInvoice(db.Model):
@@ -132,11 +138,13 @@ class SupplierInvoice(db.Model):
     status=db.Column(db.Enum(MatchStatus),default=MatchStatus.pending)
     variance_amount=db.Column(db.Float,default=0)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     po=db.relationship('PurchaseOrder',backref=db.backref('supplier_invoices',lazy=True))
 
 class ThreeWayMatch(db.Model):
     __tablename__='three_way_match'
     id=db.Column(db.Integer,primary_key=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     po_id=db.Column(db.Integer,db.ForeignKey('purchase_order.id'),nullable=False,index=True)
     receipt_id=db.Column(db.Integer,db.ForeignKey('material_receipt.id'))
     invoice_id=db.Column(db.Integer,db.ForeignKey('supplier_invoice.id'))
@@ -164,6 +172,7 @@ class MaterialPriceHistory(db.Model):
     source_type=db.Column(db.String(30),default='quote')
     recorded_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),nullable=False,index=True)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     supplier=db.relationship('User')
 
 class ScheduleRisk(db.Model):
@@ -182,4 +191,5 @@ class ScheduleRisk(db.Model):
     recommended_action=db.Column(db.Text)
     project_no=db.Column(db.String(50),index=True)
     company_name=db.Column(db.String(100),index=True)
+    company_id=db.Column(db.Integer,db.ForeignKey('company_registry.id',ondelete='RESTRICT'),nullable=True,index=True)
     created_at=db.Column(db.DateTime,default=lambda:datetime.now(pytz.UTC),nullable=False)

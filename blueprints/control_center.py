@@ -7,14 +7,13 @@ from models import (
     SupplierMaterial, Tender, ApprovalStatus, DeliveryStatus, PurchaseOrderStatus
 )
 from ai_analysis import predict_delivery_risk
+from utils import tenant_query
 
 control_center_bp = Blueprint('control_center', __name__)
 
 
 def _company_filter(query, model):
-    if current_user.is_admin:
-        return query
-    return query.filter(model.company_name == current_user.company_name)
+    return tenant_query(model, allow_admin=True)
 
 
 def build_overview():

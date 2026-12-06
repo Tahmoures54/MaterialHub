@@ -9,7 +9,7 @@ from flask_wtf.csrf import CSRFError, validate_csrf
 from sqlalchemy import or_
 
 from models import AccessLevel, MaterialMaster, db
-from utils import generate_next_material_code
+from utils import generate_next_material_code, tenant_query
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +105,7 @@ def catalog():
 @material_master_bp.route("/api/material-master", methods=["GET"])
 @login_required
 def api_list():
-    query = MaterialMaster.query.filter_by(company_name=current_user.company_name)
+    query = tenant_query(MaterialMaster)
     q = _clean(request.args.get("q"))
     family = _clean(request.args.get("family"))
     status = _clean(request.args.get("status"))
@@ -130,7 +130,7 @@ def api_list():
 @material_master_bp.route("/api/material-master/<int:material_id>", methods=["GET"])
 @login_required
 def api_get(material_id):
-    row = MaterialMaster.query.filter_by(id=material_id, company_name=current_user.company_name).first()
+    row = tenant_query(MaterialMaster).filter_by(id=material_id).first()
     if not row:
         return jsonify({"error": "Material not found."}), 404
     return jsonify(row.to_dict())
@@ -145,7 +145,7 @@ def api_check_duplicate():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     fp = _fingerprint(payload)
-    query = MaterialMaster.query.filter_by(company_name=current_user.company_name, fingerprint=fp)
+    query = tenant_query(MaterialMaster).filter_by(fingerprint=fp)
     exclude_id = data.get("exclude_id")
     if exclude_id:
         query = query.filter(MaterialMaster.id != int(exclude_id))
@@ -163,9 +163,7 @@ def api_create():
         validate_csrf(data.get("csrf_token"))
         payload = _payload(data)
         fp = _fingerprint(payload)
-        existing = MaterialMaster.query.filter_by(
-            company_name=current_user.company_name, fingerprint=fp
-        ).first()
+        existing = tenant_query(MaterialMaster).filter_by(fingerprint=fp).first()
         if existing:
             return jsonify({
                 "error": "A material with the same identity already exists.",
@@ -202,13 +200,12 @@ def api_update(material_id):
     try:
         data = request.get_json(silent=True) or {}
         validate_csrf(data.get("csrf_token"))
-        row = MaterialMaster.query.filter_by(id=material_id, company_name=current_user.company_name).first()
+        row = tenant_query(MaterialMaster).filter_by(id=material_id).first()
         if not row:
             return jsonify({"error": "Material not found."}), 404
         payload = _payload(data)
         fp = _fingerprint(payload)
-        duplicate = MaterialMaster.query.filter(
-            MaterialMaster.company_name == current_user.company_name,
+        duplicate = tenant_query(MaterialMaster).filter(
             MaterialMaster.fingerprint == fp,
             MaterialMaster.id != row.id,
         ).first()
@@ -239,7 +236,7 @@ def api_delete(material_id):
     try:
         data = request.get_json(silent=True) or {}
         validate_csrf(data.get("csrf_token"))
-        row = MaterialMaster.query.filter_by(id=material_id, company_name=current_user.company_name).first()
+        row = tenant_query(MaterialMaster).filter_by(id=material_id).first()
         if not row:
             return jsonify({"error": "Material not found."}), 404
         row.status = "archived"
@@ -259,7 +256,7 @@ def api_delete(material_id):
 def api_export():
     import csv
     import io
-    rows = MaterialMaster.query.filter_by(company_name=current_user.company_name).order_by(MaterialMaster.material_code).all()
+    rows = tenant_query(MaterialMaster).order_by(MaterialMaster.material_code).all()
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow([

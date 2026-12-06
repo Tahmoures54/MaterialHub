@@ -204,15 +204,37 @@ def main() -> None:
                 + ", ".join(missing)
             )
 
+        tenant_tables = (
+            "project", "document_sequence", "material_requisition", "material_master",
+            "supplier_material", "purchase_order", "quality_control", "delivery",
+            "packing_list", "goods_receipt", "osd_report", "warehouse_inventory",
+            "warehouse_transaction", "approval", "tender", "bid", "user",
+            "report_share", "material_request", "material_trace", "material_document",
+            "supplier_score", "rfq", "material_receipt", "supplier_invoice",
+            "material_price_history", "schedule_risk", "purchase_order_item",
+            "packing_list_line", "goods_receipt_line", "osd_report_line",
+            "rfq_supplier", "three_way_match",
+        )
+        missing_company_id = [
+            table for table in tenant_tables
+            if table not in tables
+            or "company_id" not in {column["name"] for column in inspector.get_columns(table)}
+        ]
+        if missing_company_id:
+            raise RuntimeError(
+                "Database migration verification failed; company_id missing from: "
+                + ", ".join(missing_company_id)
+            )
+
         with engine.connect() as conn:
             revisions = conn.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalars().all()
 
-        if revisions != ["20261206_0019"]:
+        if revisions != ["20261206_0020"]:
             raise RuntimeError(
                 "Database migration verification failed; expected revision "
-                "20261206_0019, found " + repr(revisions)
+                "20261206_0020, found " + repr(revisions)
             )
 
         print(

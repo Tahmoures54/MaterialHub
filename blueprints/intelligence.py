@@ -17,6 +17,7 @@ def score_supplier(supplier_id):
     result = compute_supplier_performance(
         supplier_id,
         buyer_company=buyer,
+        buyer_company_id=None if getattr(current_user, 'is_admin', False) else current_user.company_id,
         persist=True,
     )
     return result.get('overall_score', 0)
@@ -83,8 +84,8 @@ def auto_rfq(mr_id):
     mr=company_filter(MaterialRequisition.query,MaterialRequisition).filter_by(id=mr_id).first_or_404()
     rfq=RFQ(rfq_no='RFQ-'+date.today().strftime('%Y%m%d')+'-'+secrets.token_hex(2).upper(),mr_id=mr.id,status=RFQStatus.sent,due_date=date.today()+timedelta(days=5),target_quantity=mr.quantity,unit=mr.unit_of_measure,specification=f'{mr.material_description} | {mr.standard_specification or "Open specification"}',company_name=current_user.company_name,created_by=current_user.id)
     db.session.add(rfq); db.session.flush()
-    suppliers=User.query.filter(User.access_level==AccessLevel.supplier,User.company_name==current_user.company_name).limit(20).all()
-    for s in suppliers: db.session.add(RFQSupplier(rfq_id=rfq.id,supplier_id=s.id))
+    suppliers=User.query.filter(User.access_level==AccessLevel.supplier,User.company_id==current_user.company_id).limit(20).all()
+    for s in suppliers: db.session.add(RFQSupplier(rfq_id=rfq.id,supplier_id=s.id,company_id=current_user.company_id))
     db.session.commit(); return jsonify({'rfq_no':rfq.rfq_no,'invited_suppliers':len(suppliers),'status':rfq.status.value})
 
 @intelligence_bp.route('/rfq/compare/<int:rfq_id>')
@@ -105,7 +106,7 @@ def three_way_match(po_id):
         if not invoice.id: db.session.add(invoice); db.session.flush()
         variance=abs((po.total_price or 0)-invoice.invoice_amount)
         status=MatchStatus.matched if variance <= max(1,po.total_price*.02) and receipt.accepted_qty>=0 else MatchStatus.exception
-        m=ThreeWayMatch(po_id=po.id,receipt_id=receipt.id,invoice_id=invoice.id,po_amount=po.total_price or 0,receipt_amount=receipt.accepted_qty or 0,invoice_amount=invoice.invoice_amount,variance_amount=variance,status=status,notes='Automatic 3-way match')
+        m=ThreeWayMatch(po_id=po.id,receipt_id=receipt.id,invoice_id=invoice.id,company_id=current_user.company_id,po_amount=po.total_price or 0,receipt_amount=receipt.accepted_qty or 0,invoice_amount=invoice.invoice_amount,variance_amount=variance,status=status,notes='Automatic 3-way match')
         db.session.add(m); db.session.commit(); return jsonify({'status':status.value,'variance':variance})
     return jsonify({'po':po.order_no,'po_amount':po.total_price,'receipt':receipt.accepted_qty if receipt else None,'invoice':invoice.invoice_amount if invoice else None})
 
