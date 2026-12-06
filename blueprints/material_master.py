@@ -200,7 +200,7 @@ def api_update(material_id):
     try:
         data = request.get_json(silent=True) or {}
         validate_csrf(data.get("csrf_token"))
-        row = MaterialMaster.query.filter_by(id=material_id, company_name=current_user.company_name).first()
+        row = tenant_query(MaterialMaster).filter_by(id=material_id).first()
         if not row:
             return jsonify({"error": "Material not found."}), 404
         payload = _payload(data)
@@ -236,7 +236,7 @@ def api_delete(material_id):
     try:
         data = request.get_json(silent=True) or {}
         validate_csrf(data.get("csrf_token"))
-        row = MaterialMaster.query.filter_by(id=material_id, company_name=current_user.company_name).first()
+        row = tenant_query(MaterialMaster).filter_by(id=material_id).first()
         if not row:
             return jsonify({"error": "Material not found."}), 404
         row.status = "archived"
@@ -256,7 +256,7 @@ def api_delete(material_id):
 def api_export():
     import csv
     import io
-    rows = MaterialMaster.query.filter_by(company_name=current_user.company_name).order_by(MaterialMaster.material_code).all()
+    rows = tenant_query(MaterialMaster).order_by(MaterialMaster.material_code).all()
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow([
