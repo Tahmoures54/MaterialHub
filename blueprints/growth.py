@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from models import ContactInquiry
+from flask_login import login_required, current_user
+from models import ContactInquiry, CompanyRegistry
 from extensions import db
 from services.sales_notifications import send_sales_inquiry_notification
 
@@ -13,9 +14,44 @@ def demo():
 
 
 @growth_bp.get("/pricing")
+@login_required
 def pricing():
-    """Compatibility redirect to the pricing section on the public homepage."""
-    return redirect(url_for("index", _anchor="pricing"))
+    """Show subscription options only to the verified administrator of a company."""
+    company = None
+    if current_user.company_id:
+        company = CompanyRegistry.query.filter_by(id=current_user.company_id).first()
+    if (
+        not current_user.is_company_admin
+        or company is None
+        or company.admin_user_id != current_user.id
+    ):
+        flash("Only your company administrator can view and manage subscription plans.", "warning")
+        return redirect(url_for("role_workspace.my_workspace"))
+
+    status = (current_user.subscription_status or "trial").strip().lower()
+    status_labels = {
+        "trial": "Free trial",
+        "active": "Active subscription",
+        "past_due": "Payment pending",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+    }
+    if status == "trial" and current_user.trial_ends_at and not current_user.trial_active:
+        status_label = "Trial ended"
+    elif status == "trial" and not current_user.trial_ends_at:
+        status_label = "Trial setup pending"
+    else:
+        status_label = status_labels.get(status, status.replace("_", " ").title())
+
+    plan = (current_user.subscription_plan or "trial").strip().lower()
+    plan_label = "Free Trial" if plan == "trial" else plan.replace("_", " ").title()
+    return render_template(
+        "marketing/pricing.html",
+        subscription_status_label=status_label,
+        subscription_plan_label=plan_label,
+        trial_days_remaining=current_user.trial_days_remaining,
+        trial_ends_at=current_user.trial_ends_at,
+    )
 
 
 @growth_bp.route("/contact", methods=["GET", "POST"])
