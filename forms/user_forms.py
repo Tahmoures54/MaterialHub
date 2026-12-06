@@ -30,7 +30,7 @@ class AddUserForm(FlaskForm):
         validators=[
             Optional(),
             Regexp(
-                r"^\\+?[0-9]{9,15}$",
+                r"^\+?[0-9]{9,15}$",
                 message="Enter a valid phone number with country code.",
             ),
         ],
