@@ -3,6 +3,16 @@
 {% block content %}
 <style>
 .cc { max-width: 1400px; margin: 0 auto; }
+.subscription-card { display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(250px,1fr) auto; align-items:center; gap:22px; margin:18px 0; padding:22px 24px; background:#fff; border:1px solid #dbe7eb; border-radius:18px; box-shadow:0 8px 25px rgba(15,23,42,.045); }
+.subscription-eyebrow { color:#0e7490; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.subscription-copy h2 { margin:5px 0 6px; color:#0f172a; font-size:1.15rem; }
+.subscription-copy p { margin:0; color:#64748b; font-size:.84rem; line-height:1.5; }
+.subscription-facts { display:flex; flex-wrap:wrap; gap:18px; }
+.subscription-facts div { min-width:105px; }
+.subscription-facts span { display:block; color:#64748b; font-size:.74rem; margin-bottom:5px; }
+.subscription-facts strong { color:#0f172a; font-size:.94rem; }
+.subscription-action { display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:11px 15px; border-radius:10px; background:#0e7490; color:#fff; font-size:.84rem; font-weight:750; white-space:nowrap; }
+.subscription-action:hover { background:#0c637a; color:#fff; }
 .cc-hero { display:flex; justify-content:space-between; gap:20px; align-items:center; padding:28px; border-radius:22px; background:linear-gradient(135deg,#0f766e,#134e4a); color:#fff; box-shadow:0 16px 40px rgba(15,118,110,.18); }
 .cc-hero h1 { margin:0 0 7px; font-size:2rem; } .cc-hero p { margin:0; opacity:.84; }
 .cc-date { padding:10px 14px; background:rgba(255,255,255,.12); border-radius:12px; white-space:nowrap; }
@@ -17,7 +27,8 @@
 .risk-item { padding:13px 0; border-bottom:1px solid #eef2f4; } .risk-row { display:flex; justify-content:space-between; gap:10px; } .risk-bar { height:7px; background:#edf2f3; border-radius:10px; margin-top:8px; overflow:hidden; } .risk-bar span { display:block; height:100%; background:#ef4444; border-radius:10px; }
 .quick { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:18px; } .quick a { text-decoration:none; padding:15px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; color:#0f172a; font-weight:700; } .quick small { display:block; color:#64748b; margin-top:5px; font-weight:400; }
 @media(max-width:1050px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.cc-grid{grid-template-columns:1fr}}
-@media(max-width:650px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.cc-hero{flex-direction:column;align-items:flex-start}.quick{grid-template-columns:1fr}.kpi .value{font-size:1.4rem}}
+@media(max-width:900px){.subscription-card{grid-template-columns:1fr;align-items:start}.subscription-action{justify-self:start}}
+@media(max-width:650px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.cc-hero{flex-direction:column;align-items:flex-start}.quick{grid-template-columns:1fr}.kpi .value{font-size:1.4rem}.subscription-facts{gap:14px}}
 </style>
 <div class="cc">
   <section class="cc-hero">
@@ -32,6 +43,24 @@
     <div class="kpi"><div class="label">Low Stock Signals</div><div class="value">{{ overview.counts.low_stock }}</div><div class="hint">AI reorder candidates</div></div>
     <div class="kpi"><div class="label">Open Tenders</div><div class="value">{{ overview.counts.open_tenders }}</div><div class="hint">supplier competition</div></div>
   </section>
+
+  {% if subscription %}
+  <section class="subscription-card" aria-labelledby="subscription-heading">
+    <div class="subscription-copy">
+      <span class="subscription-eyebrow">Company account</span>
+      <h2 id="subscription-heading">Subscription &amp; Plan</h2>
+      <p>Review your company's current access and compare available plans when you are ready.</p>
+    </div>
+    <div class="subscription-facts">
+      <div><span>Current plan</span><strong>{{ "Free Trial" if subscription.subscription_plan == "trial" else subscription.subscription_plan|replace("_", " ")|title }}</strong></div>
+      <div><span>Status</span><strong>{{ subscription.subscription_status|replace("_", " ")|title }}{% if subscription.subscription_status == "trial" and subscription.trial_ends_at and not subscription.trial_active %} · Ended{% endif %}</strong></div>
+      {% if subscription.subscription_status == "trial" and subscription.trial_ends_at %}
+      <div><span>Trial remaining</span><strong>{{ subscription.trial_days_remaining }} days</strong></div>
+      {% endif %}
+    </div>
+    <a class="subscription-action" href="{{ url_for('growth.pricing') }}">View Available Plans <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+  </section>
+  {% endif %}
 
   <div class="cc-grid">
     <section class="panel">
