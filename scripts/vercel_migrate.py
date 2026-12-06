@@ -196,7 +196,7 @@ def main() -> None:
         engine = current_app.extensions["sqlalchemy"].engine
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
-        required_tables = {"alembic_version", "user", "account_recovery_token"}
+        required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry"}
         missing = sorted(required_tables - tables)
         if missing:
             raise RuntimeError(
