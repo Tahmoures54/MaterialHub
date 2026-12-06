@@ -523,8 +523,9 @@ def test_platform_admin_email_promotes_an_existing_account(client, app, monkeypa
     monkeypatch.setenv("PLATFORM_ADMIN_EMAIL", "PLATFORM-OPERATOR@example.com")
     _authenticate_session(client, existing_user)
 
-    response = client.get("/admin", follow_redirects=False)
-    assert response.status_code == 200
+    response = client.get("/workspace/", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/workspace/admin")
     with app.app_context():
         persisted = db.session.get(User, existing_user.id)
         assert persisted.is_admin is True
