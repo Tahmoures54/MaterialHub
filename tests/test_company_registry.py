@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models import CompanyRegistry, User
+from models import CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent, User
 
 
 def test_company_name_normalization_collapses_case_and_whitespace(app):
@@ -83,6 +83,24 @@ def test_new_company_registration_claims_registry_atomically(client, app):
         owner = User.query.filter_by(company_email="owner@example.com").one()
         assert owner.company_name == registry.company_name
         assert owner.company_id == registry.id
+        assert owner.is_company_admin is True
+        assert owner.is_admin is False
+        assert registry.admin_user_id == owner.id
+        initial_audit = CompanyAdminAuditEvent.query.filter_by(
+            company_id=registry.id,
+            action="initial_company_admin_assigned",
+        ).one()
+        assert initial_audit.new_admin_user_id == owner.id
+        deletion_request = CompanyDeletionRequest(
+            company_id=registry.id,
+            company_name=registry.company_name,
+            requested_by_user_id=owner.id,
+            reason="Customer requested account closure",
+        )
+        db.session.add(deletion_request)
+        db.session.commit()
+        assert deletion_request.status == "pending"
+        assert deletion_request.company_id == registry.id
 
 
 def test_temporary_database_reset_endpoint_is_removed(client):

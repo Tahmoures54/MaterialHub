@@ -275,6 +275,31 @@ def create_app(config_name=None):
             session['auth_version'] = session_version
         return user
 
+
+    @app.before_request
+    def sync_platform_admin_from_environment():
+        """Promote only the explicitly configured platform account.
+
+        This also supports an account that already exists before the production
+        environment variable is configured; ordinary registration cannot grant
+        platform-wide privileges to any other email address.
+        """
+        configured_email = (
+            os.getenv('PLATFORM_ADMIN_EMAIL') or os.getenv('ADMIN_EMAIL') or ''
+        ).strip().lower()
+        if (
+            configured_email
+            and current_user.is_authenticated
+            and not current_user.is_admin
+            and current_user.company_email.strip().lower() == configured_email
+        ):
+            current_user.is_admin = True
+            db.session.commit()
+            app.logger.warning(
+                "Platform Super Admin promoted from trusted deployment configuration (user_id=%s)",
+                current_user.id,
+            )
+
     @app.before_request
     def enforce_trial_access():
         """Keep expired trial accounts on the public pricing/activation path."""

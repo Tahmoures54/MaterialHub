@@ -1283,6 +1283,8 @@ class User(db.Model, UserMixin):
     access_level = db.Column(Enum(AccessLevel), nullable=False)
     store_name = db.Column(db.String(100), nullable=True)
     is_admin = db.Column(db.Boolean, default=False)
+    # Tenant-scoped administrator; deliberately separate from platform-wide is_admin.
+    is_company_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     password_hash = db.Column(db.String(128), nullable=True)
     totp_secret = db.Column(db.String(512), nullable=True)
     qr_code_base64 = db.Column(db.Text, nullable=True)
@@ -1403,6 +1405,7 @@ class User(db.Model, UserMixin):
             'access_level': self.access_level.value,
             'store_name': self.store_name,
             'is_admin': self.is_admin,
+            'is_company_admin': self.is_company_admin,
             'totp_confirmed': self.totp_confirmed,
             'project_id': self.project_id,
             'created_at': self.created_at.isoformat(),
@@ -1448,6 +1451,35 @@ class User(db.Model, UserMixin):
 
     def __repr__(self):
         return f"<User {self.company_email}: {self.access_level.value}>"
+
+
+
+
+class CompanyAdminAuditEvent(db.Model):
+    """Durable audit trail for tenant administrator changes."""
+    __tablename__ = "company_admin_audit_event"
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey("company_registry.id", ondelete="SET NULL"), nullable=True, index=True)
+    actor_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    previous_admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    new_admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    action = db.Column(db.String(40), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
+
+
+class CompanyDeletionRequest(db.Model):
+    """Auditable request to remove a tenant, reviewed only by Platform Super Admin."""
+    __tablename__ = "company_deletion_request"
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey("company_registry.id", ondelete="SET NULL"), nullable=True, index=True)
+    company_name = db.Column(db.String(100), nullable=False)
+    requested_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    status = db.Column(db.String(20), nullable=False, default="pending", server_default="pending", index=True)
+    reason = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
+    reviewed_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    review_note = db.Column(db.Text, nullable=True)
 
 
 class ContactInquiry(db.Model):
@@ -1529,9 +1561,11 @@ class AccountRecoveryToken(db.Model):
 class CompanyRegistry(db.Model):
     """Unique registry of tenant names; public registration cannot join an existing tenant."""
     __tablename__ = "company_registry"
+    __table_args__ = (db.Index("uq_company_registry_admin_user", "admin_user_id", unique=True),)
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(100), nullable=False)
     normalized_name = db.Column(db.String(100), nullable=False, unique=True, index=True)
+    admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
 
     @staticmethod

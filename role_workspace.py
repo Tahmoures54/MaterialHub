@@ -23,6 +23,7 @@ ROLE_ALIASES = {
 
 WORKSPACE_TEMPLATES = {
     "admin": "workspaces/admin.html",
+    "company_admin": "workspaces/project_manager.html",
     "project_manager": "workspaces/project_manager.html",
     "engineering": "workspaces/engineering.html",
     "procurement": "workspaces/procurement.html",
@@ -41,6 +42,8 @@ def normalize_role(value):
 def user_role():
     if getattr(current_user, "is_admin", False):
         return "admin"
+    if getattr(current_user, "is_company_admin", False):
+        return "company_admin"
     access = getattr(current_user, "access_level", None)
     if access is not None:
         return normalize_role(access)
@@ -148,6 +151,12 @@ def workspace_kpis(role):
     ).filter(PurchaseOrder.supplier_id == current_user.id).count())
 
     mapping = {
+        "company_admin": [
+            ("Company Users", users),
+            ("Suppliers", suppliers),
+            ("Open Purchase Orders", open_pos),
+            ("Pending Inspections", pending_qc),
+        ],
         "project_manager": [
             ("Pending Approvals", pending_mrs),
             ("Overdue Requisitions", overdue_mrs),
@@ -206,8 +215,8 @@ def workspace_kpis(role):
 @login_required
 def my_workspace():
     role = user_role()
-    # Guide first-time company owners to team setup before the main workspace.
-    if role == "project_manager" and not getattr(current_user, "is_admin", False):
+    # Guide the explicitly assigned Company Admin to team setup before the main workspace.
+    if role == "company_admin" and not getattr(current_user, "is_admin", False):
         team_count = _safe_count(lambda: User.query.filter_by(
             company_name=current_user.company_name
         ).count())
@@ -224,7 +233,7 @@ def role(role):
     if requested != actual and actual != "admin":
         requested = actual
     setup = None
-    if requested == "project_manager" and not getattr(current_user, "is_admin", False):
+    if requested == "company_admin" and not getattr(current_user, "is_admin", False):
         setup = company_setup_snapshot()
     return render_template(
         WORKSPACE_TEMPLATES[requested],

@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
-from models import db, User, AccessLevel
+from models import db, User, AccessLevel, CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent
 from utils import tenant_query
 from forms.user_forms import AddUserForm
 import pyotp
@@ -13,6 +13,11 @@ from datetime import datetime
 
 project_dashboard_bp = Blueprint('project_dashboard', __name__, template_folder='templates')
 logger = logging.getLogger(__name__)
+
+
+def _can_manage_company_team():
+    """Only the explicitly assigned tenant administrator manages its team."""
+    return bool(getattr(current_user, "is_company_admin", False))
 
 
 def _same_company(user):
@@ -38,8 +43,8 @@ def generate_qr_code(totp_uri):
 @login_required
 def dashboard():
     """Render the project dashboard and handle team management."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only project managers can access this dashboard.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('auth.home'))
 
     add_user_form = AddUserForm()
@@ -74,6 +79,7 @@ def dashboard():
                 qr_code_base64=None,
                 totp_confirmed=False,
                 is_admin=False,
+                is_company_admin=False,
                 store_name=None,
                 project_id=None
             )
@@ -125,8 +131,8 @@ def dashboard():
 @login_required
 def edit_user():
     """Handle editing a team member."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only project managers can edit team members.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     user_id = request.form.get('user_id')
@@ -134,6 +140,10 @@ def edit_user():
     
     if not _same_company(user):
         flash('You can only edit users from your company.', 'danger')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    if user.is_company_admin or user.id == current_user.id:
+        flash('Company Admin accounts cannot be edited through team-member management.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     form = AddUserForm()
@@ -175,16 +185,13 @@ def edit_user():
 @login_required
 def update_role():
     """Update an operational team member's department role within the current company."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only the company manager can change team roles.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('role_workspace.my_workspace'))
 
-    member = User.query.filter_by(
-        id=request.form.get('user_id'),
-        company_name=current_user.company_name,
-    ).first_or_404()
-    if member.id == current_user.id or member.access_level == AccessLevel.project_manager:
-        flash('The company owner role cannot be changed here.', 'danger')
+    member = tenant_query(User).filter_by(id=request.form.get('user_id')).first_or_404()
+    if member.id == current_user.id or member.is_company_admin:
+        flash('The Company Admin role cannot be changed here.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     allowed_roles = {
@@ -215,19 +222,19 @@ def update_role():
 @login_required
 def delete_user():
     """Handle deleting a team member."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only project managers can delete team members.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     user_id = request.form.get('user_id')
-    user = User.query.get_or_404(user_id)
+    user = tenant_query(User).filter_by(id=user_id).first_or_404()
     
     if not _same_company(user):
         flash('You can only delete users from your company.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
     
-    if user.access_level == AccessLevel.project_manager:
-        flash('Cannot delete a project manager.', 'danger')
+    if user.id == current_user.id or user.is_company_admin:
+        flash('A Company Admin cannot be removed through team-member deletion.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     try:
@@ -240,4 +247,93 @@ def delete_user():
         logger.error(f"Error deleting team member: {str(e)} (IP: {request.remote_addr})")
         flash('An error occurred while deleting the team member.', 'danger')
 
+    return redirect(url_for('project_dashboard.dashboard'))
+
+@project_dashboard_bp.route('/transfer_company_admin', methods=['POST'])
+@login_required
+def transfer_company_admin():
+    """Transfer tenant administration with approval from the current Company Admin."""
+    if not _can_manage_company_team():
+        flash('Only the current Company Admin can transfer administration.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    target = tenant_query(User).filter_by(
+        id=request.form.get('user_id')
+    ).first_or_404()
+    if target.id == current_user.id:
+        flash('The selected user is already the Company Admin.', 'info')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    company = CompanyRegistry.query.filter_by(
+        id=current_user.company_id
+    ).with_for_update().first()
+    if company is None or company.admin_user_id != current_user.id:
+        flash('Company administrator assignment could not be verified.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    try:
+        previous_admin_id = current_user.id
+        current_user.is_company_admin = False
+        target.is_company_admin = True
+        company.admin_user_id = target.id
+        db.session.add(CompanyAdminAuditEvent(
+            company_id=company.id,
+            actor_user_id=previous_admin_id,
+            previous_admin_user_id=previous_admin_id,
+            new_admin_user_id=target.id,
+            action='company_admin_transferred',
+        ))
+        db.session.commit()
+        logger.warning(
+            "Company Admin transferred (company_id=%s, from_user_id=%s, to_user_id=%s)",
+            company.id, current_user.id, target.id
+        )
+        flash('Company administration was transferred successfully.', 'success')
+    except Exception:
+        db.session.rollback()
+        logger.exception("Company Admin transfer failed (company_id=%s)", current_user.company_id)
+        flash('The administrator transfer could not be completed.', 'danger')
+    return redirect(url_for('role_workspace.my_workspace'))
+
+
+@project_dashboard_bp.route('/request_company_deletion', methods=['POST'])
+@login_required
+def request_company_deletion():
+    """Submit a tenant deletion request; never delete tenant data from this route."""
+    if not _can_manage_company_team():
+        flash('Only the Company Admin can request company deletion.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    if not current_user.company_id:
+        flash('The company identity could not be verified.', 'danger')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    company = CompanyRegistry.query.filter_by(
+        id=current_user.company_id
+    ).with_for_update().first()
+    if company is None or company.admin_user_id != current_user.id:
+        flash('Only the currently assigned Company Admin can submit this request.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    pending = CompanyDeletionRequest.query.filter_by(
+        company_id=current_user.company_id,
+        status='pending',
+    ).first()
+    if pending:
+        flash('A company deletion request is already awaiting Platform Super Admin review.', 'info')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    deletion_request = CompanyDeletionRequest(
+        company_id=current_user.company_id,
+        company_name=current_user.company_name,
+        requested_by_user_id=current_user.id,
+        reason=(request.form.get('reason') or '').strip()[:2000] or None,
+    )
+    db.session.add(deletion_request)
+    db.session.commit()
+    logger.warning(
+        "Company deletion requested (company_id=%s, requested_by_user_id=%s, request_id=%s)",
+        current_user.company_id, current_user.id, deletion_request.id
+    )
+    flash('Your request was sent to the Platform Super Admin. No company data has been deleted.', 'success')
     return redirect(url_for('project_dashboard.dashboard'))
