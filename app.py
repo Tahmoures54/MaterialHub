@@ -394,7 +394,7 @@ def create_app(config_name=None):
     def index():
         # The public landing page remains accessible to authenticated users.
         # Workspace access is provided through the dedicated workspace links.
-        return render_template('marketing/landing.html')
+        return render_template('marketing/landing.html', public_landing=True)
 
     @app.get('/robots.txt')
     def robots_txt():
