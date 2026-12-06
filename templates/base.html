@@ -339,6 +339,10 @@
       <div class="mh-sidebar-backdrop" onclick="document.body.classList.remove('mh-sidebar-open')"></div>
       <div class="mh-layout">
         <aside class="mh-sidebar">
+          <div class="mh-nav-label">Navigation</div>
+          <nav class="mh-nav">
+            <a href="{{ url_for('index') }}"><i class="fas fa-home"></i> Public Website</a>
+          </nav>
           <div class="mh-nav-label">Workspace</div>
           <nav class="mh-nav">
             <a href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-layer-group"></i> My Workspace</a>
