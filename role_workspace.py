@@ -4,7 +4,7 @@ from datetime import date
 
 from models import (
     MaterialRequisition, PurchaseOrder, SupplierMaterial, Delivery,
-    WarehouseInventory, QualityControl, Tender, User, AccessLevel,
+    WarehouseInventory, QualityControl, Tender, User, Project, AccessLevel,
     ApprovalStatus, PurchaseOrderStatus, DeliveryStatus, InspectionStatus,
     WorkflowStatus, Bid, TenderStatus,
 )
@@ -62,6 +62,24 @@ def _safe_count(builder):
         return int(builder() or 0)
     except Exception:
         return 0
+
+
+def company_setup_snapshot():
+    """Return real, tenant-scoped setup progress for the company workspace."""
+    company = current_user.company_name
+    team_size = _safe_count(lambda: User.query.filter_by(company_name=company).count())
+    projects = _safe_count(lambda: Project.query.filter_by(company_name=company).count())
+    requisitions = _safe_count(lambda: MaterialRequisition.query.filter_by(company_name=company).count())
+    purchase_orders = _safe_count(lambda: PurchaseOrder.query.filter_by(company_name=company).count())
+    warehouse_records = _safe_count(lambda: WarehouseInventory.query.filter_by(company_name=company).count())
+    return {
+        "team_members": max(team_size - 1, 0),
+        "team_ready": team_size > 1,
+        "projects": projects,
+        "requisitions": requisitions,
+        "purchase_orders": purchase_orders,
+        "warehouse_records": warehouse_records,
+    }
 
 
 def workspace_kpis(role):
@@ -173,10 +191,14 @@ def role(role):
     actual = user_role()
     if requested != actual and actual != "admin":
         requested = actual
+    setup = None
+    if requested == "project_manager" and not getattr(current_user, "is_admin", False):
+        setup = company_setup_snapshot()
     return render_template(
         WORKSPACE_TEMPLATES[requested],
         workspace_role=requested,
         workspace_kpis=workspace_kpis(requested),
+        company_setup=setup,
     )
 
 
