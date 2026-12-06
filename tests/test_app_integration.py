@@ -508,3 +508,63 @@ def test_delivery_role_is_routed_to_logistics_workspace(client, app):
     response = client.get("/workspace/", follow_redirects=True)
     assert response.status_code == 200
     assert b"Logistics & Delivery Workspace" in response.data
+
+
+
+def test_material_requisition_approval_is_a_one_way_controlled_transition(client, app):
+    """Only a project manager may decide a pending MR; decided MRs are immutable."""
+    engineer = _persist_user(app, "mr-lock-engineer@example.com", AccessLevel.engineering, "MR Lock EPC")
+    manager = _persist_user(app, "mr-lock-manager@example.com", AccessLevel.project_manager, "MR Lock EPC")
+    _authenticate_session(client, engineer)
+    material = _ensure_test_material(app, engineer, "MR-LOCK-PIPE", "Locked Pipe")
+    created = client.post("/material_requisitions/api/material_requisitions", json={
+        "material_id": material.id,
+        "item_code": "MR-LOCK-PIPE",
+        "material_description": "Locked Pipe",
+        "quantity": 4,
+        "project_no": "MR-LOCK-PRJ",
+        "discipline": "Piping",
+    })
+    assert created.status_code == 201, created.get_json()
+    mr_no = created.get_json()["mr_nos"][0]
+
+    # Engineering cannot bypass the approval endpoint by changing status in an edit.
+    forged = client.put(
+        f"/material_requisitions/api/material_requisitions/{mr_no}",
+        json={"status": "approved", "quantity": 99},
+    )
+    assert forged.status_code == 409
+
+    _authenticate_session(client, manager)
+    approved = client.post("/material_requisitions/api/approve", json={
+        "mr_no": mr_no,
+        "approval_status": "approved",
+        "comments": "Approved for procurement",
+    })
+    assert approved.status_code == 200, approved.get_json()
+
+    # A decision is final: no second approval/rejection and no engineering edits/deletes.
+    repeated_decision = client.post("/material_requisitions/api/approve", json={
+        "mr_no": mr_no,
+        "approval_status": "rejected",
+    })
+    assert repeated_decision.status_code == 409
+
+    _authenticate_session(client, engineer)
+    locked_edit = client.put(
+        f"/material_requisitions/api/material_requisitions/{mr_no}",
+        json={"quantity": 99},
+    )
+    assert locked_edit.status_code == 409
+    locked_delete = client.delete(
+        f"/material_requisitions/api/material_requisitions/{mr_no}"
+    )
+    assert locked_delete.status_code == 409
+
+    with app.app_context():
+        mr = MaterialRequisition.query.filter_by(
+            mr_no=mr_no, company_name="MR Lock EPC"
+        ).one()
+        assert mr.status == ApprovalStatus.approved
+        assert mr.quantity == 4
+        assert mr.remarks == "Approved for procurement"
