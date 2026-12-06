@@ -124,6 +124,12 @@ def dashboard():
         ],
         qr_code=qr_code,
         totp_secret=totp_secret,
+        administrator_label=(
+            "Supply Manager"
+            if CompanyRegistry.query.filter_by(id=current_user.company_id).first()
+            and CompanyRegistry.query.filter_by(id=current_user.company_id).first().company_type == "supplier"
+            else "Company Admin"
+        ),
         current_year=datetime.now().year
     )
 
