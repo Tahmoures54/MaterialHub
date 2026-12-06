@@ -7,7 +7,7 @@ import hashlib
 from cryptography.fernet import Fernet, InvalidToken
 from config.config import Config
 from flask_login import UserMixin
-from sqlalchemy import Enum, event
+from sqlalchemy import Enum, event, inspect as sa_inspect
 from sqlalchemy.orm import Session
 from extensions import db
 
@@ -1551,6 +1551,13 @@ def _populate_company_ids(session, flush_context, instances):
     for obj in tuple(session.new) + tuple(session.dirty):
         if isinstance(obj, CompanyRegistry) or not hasattr(obj, "company_id"):
             continue
+
+        # A tenant identity may be assigned once, but never reassigned or
+        # cleared after persistence. This prevents cross-tenant record moves.
+        if obj in session.dirty:
+            history = sa_inspect(obj).attrs.company_id.load_history()
+            if history.has_changes() and any(value is not None for value in history.deleted):
+                raise ValueError("company_id is immutable once assigned")
 
         if getattr(obj, "company_id", None) is None and hasattr(obj, "company_name"):
             normalized = CompanyRegistry.normalize_name(getattr(obj, "company_name", None))
