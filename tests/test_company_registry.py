@@ -162,3 +162,40 @@ def test_company_id_cannot_be_forged_against_company_name(app):
         with pytest.raises(ValueError, match="does not match"):
             db.session.flush()
         db.session.rollback()
+
+
+def test_authenticated_user_cannot_create_records_for_another_company(app):
+    with app.app_context():
+        north = CompanyRegistry(
+            company_name="North Star Ltd",
+            normalized_name=CompanyRegistry.normalize_name("North Star Ltd"),
+        )
+        south = CompanyRegistry(
+            company_name="South Ridge Ltd",
+            normalized_name=CompanyRegistry.normalize_name("South Ridge Ltd"),
+        )
+        db.session.add_all([north, south])
+        db.session.flush()
+        owner = User(
+            company_name=north.company_name,
+            company_email="north-writer@example.com",
+            company_phone="+491234567893",
+            full_name="North Writer",
+            company_address="North Street",
+            country="DE",
+            access_level=AccessLevel.project_manager,
+            totp_confirmed=True,
+        )
+        db.session.add(owner)
+        db.session.commit()
+
+        with app.test_request_context():
+            login_user(owner)
+            db.session.add(Project(
+                project_no="CROSS-TENANT-WRITE",
+                project_name="Unauthorized South Project",
+                company_name=south.company_name,
+            ))
+            with pytest.raises(ValueError, match="authenticated tenant"):
+                db.session.flush()
+            db.session.rollback()
