@@ -93,7 +93,7 @@ def require_same_tenant(record, *, allow_admin: bool = False):
 # Supplier performance / OTIF
 # ---------------------------------------------------------------------------
 
-def compute_supplier_performance(supplier_id, *, buyer_company=None, sla_days=30, persist=True):
+def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_company_id=None, sla_days=30, persist=True):
     """Compute On-Time In-Full and quality metrics for a supplier.
 
     OTIF definition (practical):
@@ -130,7 +130,9 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, sla_days=30
         }
 
     order_query = PurchaseOrder.query.filter_by(supplier_id=supplier_id)
-    if buyer_company:
+    if buyer_company_id is not None:
+        order_query = order_query.filter(PurchaseOrder.company_id == buyer_company_id)
+    elif buyer_company:
         order_query = order_query.filter_by(company_name=buyer_company)
     orders = order_query.all()
 
@@ -197,7 +199,9 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, sla_days=30
     quality = 100.0
     try:
         qc_query = QualityControl.query
-        if buyer_company:
+        if buyer_company_id is not None:
+            qc_query = qc_query.filter(QualityControl.company_id == buyer_company_id)
+        elif buyer_company:
             qc_query = qc_query.filter_by(company_name=buyer_company)
         # Prefer QC rows tied to the supplier user when available
         qcs = qc_query.filter(
