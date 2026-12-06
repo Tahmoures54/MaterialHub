@@ -594,6 +594,7 @@ class PurchaseOrder(db.Model):
 class PurchaseOrderItem(db.Model):
     __tablename__ = 'purchase_order_item'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     purchase_order_id = db.Column(db.Integer, db.ForeignKey('purchase_order.id'), nullable=False, index=True)
     material_requisition_id = db.Column(db.Integer, db.ForeignKey('material_requisition.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
@@ -766,6 +767,7 @@ class PackingList(db.Model):
 class PackingListLine(db.Model):
     __tablename__ = 'packing_list_line'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     packing_list_id = db.Column(db.Integer, db.ForeignKey('packing_list.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
     item_code = db.Column(db.String(50), nullable=False, index=True)
@@ -833,6 +835,7 @@ class GoodsReceipt(db.Model):
 class GoodsReceiptLine(db.Model):
     __tablename__ = 'goods_receipt_line'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     goods_receipt_id = db.Column(db.Integer, db.ForeignKey('goods_receipt.id'), nullable=False, index=True)
     packing_list_line_id = db.Column(db.Integer, db.ForeignKey('packing_list_line.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
@@ -907,6 +910,7 @@ class OSDReport(db.Model):
 class OSDReportLine(db.Model):
     __tablename__ = 'osd_report_line'
     id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey('company_registry.id', ondelete='RESTRICT'), nullable=True, index=True)
     osd_report_id = db.Column(db.Integer, db.ForeignKey('osd_report.id'), nullable=False, index=True)
     goods_receipt_line_id = db.Column(db.Integer, db.ForeignKey('goods_receipt_line.id'), nullable=False, index=True)
     material_id = db.Column(db.Integer, db.ForeignKey('material_master.id'), nullable=False, index=True)
@@ -1566,3 +1570,17 @@ def _populate_company_ids(session, flush_context, instances):
             registry = session.query(CompanyRegistry).filter_by(normalized_name=normalized).one_or_none()
         if registry is not None:
             obj.company_id = registry.id
+
+    # Child rows without a display company_name inherit the immutable tenant
+    # identity from their owning document. This covers nested line items and
+    # intelligence relations created through either ORM relationships or FK IDs.
+    if getattr(obj, "company_id", None) is None:
+        for relation_name in ("purchase_order", "packing_list", "goods_receipt", "osd_report", "rfq", "po"):
+            if not hasattr(obj, relation_name):
+                continue
+            with session.no_autoflush:
+                parent = getattr(obj, relation_name, None)
+            parent_company_id = getattr(parent, "company_id", None)
+            if parent_company_id is not None:
+                obj.company_id = parent_company_id
+                break
