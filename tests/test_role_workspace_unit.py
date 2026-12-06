@@ -13,6 +13,7 @@ EXPECTED = {
     "delivery": "delivery.html",
     "quality": "quality.html",
     "supplier": "supplier.html",
+    "supply_manager": "supplier.html",
 }
 
 
