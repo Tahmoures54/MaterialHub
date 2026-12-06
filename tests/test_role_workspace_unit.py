@@ -117,7 +117,8 @@ def test_public_signup_exposes_only_the_two_administrator_account_types():
     assert "company_type = SelectField('Account type'" in source
     assert "('company_admin', 'Company Admin — Execution Company')" in source
     assert "('supply_manager', 'Supply Manager — Supplier Company')" in source
-    assert "access_level = SelectField" not in source
+    register_form = source.split("class RegisterForm(FlaskForm):", 1)[1].split("\nclass LoginForm", 1)[0]
+    assert "access_level" not in register_form
 
 
 def test_supply_manager_uses_supplier_workspace_template():
