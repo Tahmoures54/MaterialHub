@@ -3,7 +3,7 @@ from flask import (
 )
 from flask_login import login_required, current_user
 from models import db, MaterialRequisition, MaterialMaster, ApprovalStatus
-from utils import generate_next_mr_no, parse_enum, tenant_query, company_filter
+from utils import generate_next_mr_no, tenant_query, company_filter
 import csv
 import io
 import datetime
