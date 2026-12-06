@@ -110,15 +110,15 @@
       {% for member in company_team %}
         <div class="mh-team-member">
           <div>
-            <strong>{{ member.full_name }}{% if member.id == current_user.id %} <span class="mh-team-note">(You · Company manager)</span>{% endif %}</strong>
+            <strong>{{ member.full_name }}{% if member.is_company_admin %} <span class="mh-team-note">(Company Admin{% if member.id == current_user.id %} · You{% endif %})</span>{% endif %}</strong>
             <small>{{ member.company_email }}</small>
-            {% if member.access_level.value == 'project_manager' %}
-              <span class="mh-team-note">Company manager</span>
+            {% if member.is_company_admin %}
+              <span class="mh-team-note">Company Admin</span>
             {% else %}
               <span class="mh-team-note">{{ 'Authenticator setup complete' if member.totp_confirmed else 'Waiting for first sign-in' }}</span>
             {% endif %}
           </div>
-          {% if member.id != current_user.id and member.access_level.value != 'project_manager' %}
+          {% if member.id != current_user.id and not member.is_company_admin %}
           <div>
             <form class="mh-team-role-form" method="post" action="{{ url_for('project_dashboard.update_role') }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -143,6 +143,18 @@
       {% endfor %}
       {% if company_team|length > 1 %}
         <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--mh-border-soft)">
+          <h3>Transfer Company Admin</h3>
+          <p class="mh-team-muted">Transfer company administration to another team member. This immediately removes your administrator privileges.</p>
+          <form method="post" action="{{ url_for('project_dashboard.transfer_company_admin') }}" class="mh-team-role-form" style="justify-content:flex-start;margin-bottom:16px">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="user_id" aria-label="New Company Admin" required>
+              <option value="">Select a team member</option>
+              {% for member in company_team if not member.is_company_admin %}
+                <option value="{{ member.id }}">{{ member.full_name }} — {{ member.company_email }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" onclick="return confirm('Transfer Company Admin privileges? You will lose administrator access immediately.')">Transfer administration</button>
+          </form>
           <a class="mh-team-button" href="{{ url_for('role_workspace.role', role='project_manager') }}">Continue to company dashboard →</a>
         </div>
       {% else %}
