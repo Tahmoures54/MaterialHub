@@ -225,10 +225,34 @@
     </div>
     <div class="lp-conversion-actions" aria-label="Get started with MaterialHub">
       <a class="btn btn-primary btn-lg lp-start-cta" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket"></i> Start 45-Day Free Trial</a>
-      <a class="btn btn-secondary btn-lg" href="{{ url_for('growth.demo') }}"><i class="fas fa-route"></i> Explore Sample Workflow</a>
+      <a class="btn btn-secondary btn-lg" href="#sample-workflow"><i class="fas fa-route"></i> View Sample Workflow</a>
       <p class="lp-conversion-note">Start with a free trial, or explore a clearly labelled sample project before creating your workspace.</p>
     </div>
   </section>
+
+  <section class="lp-section lp-flow" id="sample-workflow">
+    <div class="lp-section-head">
+      <span class="lp-kicker">Product preview · Sample data</span>
+      <h2>See how one material moves through the project</h2>
+      <p>This illustrative scenario connects engineering demand, procurement, delivery and warehouse receipt. All figures below are examples, not live customer records.</p>
+    </div>
+    <div class="lp-sample-summary">
+      <div><span>Example material</span><strong>12-inch CS Pipe</strong></div>
+      <div><span>Project reference</span><strong>P-104 · Sample</strong></div>
+      <div><span>Required quantity</span><strong>1,500 m</strong></div>
+      <div><span>Received in warehouse</span><strong>1,080 m</strong></div>
+      <div><span>Outstanding balance</span><strong class="lp-sample-alert">420 m</strong></div>
+    </div>
+    <div class="lp-flow-steps">
+      <div class="lp-step"><div class="lp-step-num">1</div><strong>Engineering</strong><span>Requirement recorded</span></div>
+      <div class="lp-step"><div class="lp-step-num">2</div><strong>Procurement</strong><span>Purchase orders issued</span></div>
+      <div class="lp-step"><div class="lp-step-num">3</div><strong>Delivery</strong><span>Shipments tracked against POs</span></div>
+      <div class="lp-step"><div class="lp-step-num">4</div><strong>Quality & Receipt</strong><span>1,080 m accepted and received</span></div>
+      <div class="lp-step"><div class="lp-step-num">5</div><strong>Warehouse</strong><span>420 m remains outstanding</span></div>
+    </div>
+    <p class="lp-sample-note"><i class="fas fa-info-circle"></i> Sample scenario only. Create an account to manage your own company and project data.</p>
+  </section>
+
   <section class="lp-section lp-capabilities">
     <div class="lp-section-head">
       <h2>One platform, every material handoff</h2>
@@ -316,8 +340,40 @@
       <div class="lp-role"><strong>Quality</strong><p>Inspect → document → release against the same record.</p></div>
     </div>
   </section>
+
+  <section class="lp-section lp-pricing" id="pricing">
+    <div class="lp-section-head">
+      <span class="lp-kicker">Straightforward plans</span>
+      <h2>Start with 45 days of full access</h2>
+      <p>Explore the complete workflow with your team before choosing a subscription.</p>
+    </div>
+    <div class="lp-pricing-grid">
+      <article class="lp-price-card">
+        <h3>Starter</h3><p>For one project getting material control in place.</p>
+        <div class="lp-price"><strong>$19</strong><span>/ month</span></div><small>or $190 / year</small>
+        <ul><li>1 active project</li><li>Up to 3 users</li><li>MR to PO to Delivery</li><li>Basic Warehouse & QC</li><li>Material traceability</li></ul>
+        <a class="btn btn-secondary" href="https://wa.me/989160684552?text={{ 'Hello MaterialHub, I want the Starter plan. Please send activation details.'|urlencode }}" target="_blank" rel="noopener noreferrer">Choose Starter</a>
+      </article>
+      <article class="lp-price-card lp-price-featured">
+        <span class="lp-price-badge">Recommended</span>
+        <h3>Professional</h3><p>For multi-role procurement and site operations.</p>
+        <div class="lp-price"><strong>$49</strong><span>/ month</span></div><small>or $490 / year</small>
+        <ul><li>Up to 3 active projects</li><li>Up to 10 users</li><li>Full RFQ / Tender to PO workflow</li><li>Supplier, Delivery, QC & Warehouse</li><li>Traceability, reports & workspaces</li></ul>
+        <a class="btn btn-primary" href="https://wa.me/989160684552?text={{ 'Hello MaterialHub, I want the Professional plan. Please send activation details.'|urlencode }}" target="_blank" rel="noopener noreferrer">Choose Professional</a>
+      </article>
+      <article class="lp-price-card">
+        <h3>Business</h3><p>For organizations running several projects and teams.</p>
+        <div class="lp-price"><strong>$99</strong><span>/ month</span></div><small>or $990 / year</small>
+        <ul><li>Up to 10 active projects</li><li>Up to 30 users</li><li>Advanced intelligence & reporting</li><li>Governance & permissions</li><li>Priority support</li></ul>
+        <a class="btn btn-secondary" href="https://wa.me/989160684552?text={{ 'Hello MaterialHub, I want the Business plan. Please send activation details.'|urlencode }}" target="_blank" rel="noopener noreferrer">Choose Business</a>
+      </article>
+    </div>
+    <div class="lp-enterprise-note"><strong>Enterprise</strong><span>Custom projects, users, integrations and implementation support.</span><a href="{{ url_for('growth.contact') }}">Contact our team</a></div>
+    <p class="lp-trial-note">No payment is required to start the 45-day trial. Registration creates your company workspace.</p>
+  </section>
+
   <section class="lp-cta">
-    <h2>Ready to bring your material workflow under control?</h2><p>Explore the sample workflow, then start your 45-day free trial when you are ready.</p>
+    <h2>Ready to bring your material workflow under control?</h2><p>Create your company workspace and start the 45-day free trial.</p>
     <a class="btn btn-primary btn-lg lp-start-cta" href="{{ url_for('auth.register') }}">Start 45-Day Free Trial</a>
     <a class="btn btn-lg lp-cta-secondary" href="{{ url_for('growth.contact') }}">Talk to Our Team</a>
   </section>
