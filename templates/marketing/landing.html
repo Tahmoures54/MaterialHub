@@ -240,17 +240,29 @@
       <div><span>Example material</span><strong>12-inch CS Pipe</strong></div>
       <div><span>Project reference</span><strong>P-104 · Sample</strong></div>
       <div><span>Required quantity</span><strong>1,500 m</strong></div>
-      <div><span>Received in warehouse</span><strong>1,080 m</strong></div>
-      <div><span>Outstanding balance</span><strong class="lp-sample-alert">420 m</strong></div>
+      <div><span>Ordered by procurement</span><strong>1,500 m</strong></div>
+      <div><span>Received & accepted</span><strong>1,080 m</strong></div>
+      <div><span>In transit</span><strong>200 m</strong></div>
+      <div><span>Pending dispatch</span><strong>220 m</strong></div>
+      <div><span>Outstanding to warehouse</span><strong class="lp-sample-alert">420 m</strong></div>
+    </div>
+    <div class="lp-sample-reconciliation" aria-label="Sample quantity reconciliation">
+      <div><strong>1,080 m</strong><span>Received</span></div>
+      <span class="lp-sample-operator">+</span>
+      <div><strong>200 m</strong><span>In transit</span></div>
+      <span class="lp-sample-operator">+</span>
+      <div><strong>220 m</strong><span>Pending dispatch</span></div>
+      <span class="lp-sample-operator">=</span>
+      <div class="lp-sample-total"><strong>1,500 m</strong><span>Total required / ordered</span></div>
     </div>
     <div class="lp-flow-steps">
-      <div class="lp-step"><div class="lp-step-num">1</div><strong>Engineering</strong><span>Requirement recorded</span></div>
-      <div class="lp-step"><div class="lp-step-num">2</div><strong>Procurement</strong><span>Purchase orders issued</span></div>
-      <div class="lp-step"><div class="lp-step-num">3</div><strong>Delivery</strong><span>Shipments tracked against POs</span></div>
-      <div class="lp-step"><div class="lp-step-num">4</div><strong>Quality & Receipt</strong><span>1,080 m accepted and received</span></div>
-      <div class="lp-step"><div class="lp-step-num">5</div><strong>Warehouse</strong><span>420 m remains outstanding</span></div>
+      <div class="lp-step"><div class="lp-step-num">1</div><strong>Engineering</strong><span>1,500 m requirement recorded</span></div>
+      <div class="lp-step"><div class="lp-step-num">2</div><strong>Procurement</strong><span>1,500 m covered by purchase orders</span></div>
+      <div class="lp-step"><div class="lp-step-num">3</div><strong>Delivery</strong><span>200 m in transit; 220 m awaiting dispatch</span></div>
+      <div class="lp-step"><div class="lp-step-num">4</div><strong>Quality & Receipt</strong><span>1,080 m accepted and received in warehouse</span></div>
+      <div class="lp-step"><div class="lp-step-num">5</div><strong>Warehouse</strong><span>420 m still due for warehouse receipt</span></div>
     </div>
-    <p class="lp-sample-note"><i class="fas fa-info-circle"></i> Sample scenario only. Create an account to manage your own company and project data.</p>
+    <p class="lp-sample-note"><i class="fas fa-info-circle"></i> Illustrative data only — not live customer or project records. Outstanding to warehouse means required quantity minus accepted receipts; it includes both in-transit and not-yet-dispatched material. Here: 420 m = 200 m + 220 m.</p>
   </section>
 
   <section class="lp-section lp-capabilities">
