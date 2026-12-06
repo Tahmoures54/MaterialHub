@@ -54,7 +54,11 @@ def user_role():
 def _company_query(model):
     query = model.query
     if not getattr(current_user, "is_admin", False) and hasattr(model, "company_name"):
-        query = query.filter(model.company_name == current_user.company_name)
+        tenant_id = getattr(current_user, "company_id", None)
+        if tenant_id is not None and hasattr(model, "company_id"):
+            query = query.filter(model.company_id == tenant_id)
+        else:
+            query = query.filter(model.company_name == current_user.company_name)
     return query
 
 
@@ -67,12 +71,22 @@ def _safe_count(builder):
 
 def company_setup_snapshot():
     """Return real, tenant-scoped setup progress for the company workspace."""
+    company_id = getattr(current_user, "company_id", None)
     company = current_user.company_name
-    team_size = _safe_count(lambda: User.query.filter_by(company_name=company).count())
-    projects = _safe_count(lambda: Project.query.filter_by(company_name=company).count())
-    requisitions = _safe_count(lambda: MaterialRequisition.query.filter_by(company_name=company).count())
-    purchase_orders = _safe_count(lambda: PurchaseOrder.query.filter_by(company_name=company).count())
-    warehouse_records = _safe_count(lambda: WarehouseInventory.query.filter_by(company_name=company).count())
+
+    def scoped_count(model):
+        query = model.query
+        if company_id is not None and hasattr(model, "company_id"):
+            query = query.filter(model.company_id == company_id)
+        else:
+            query = query.filter_by(company_name=company)
+        return query.count()
+
+    team_size = _safe_count(lambda: scoped_count(User))
+    projects = _safe_count(lambda: scoped_count(Project))
+    requisitions = _safe_count(lambda: scoped_count(MaterialRequisition))
+    purchase_orders = _safe_count(lambda: scoped_count(PurchaseOrder))
+    warehouse_records = _safe_count(lambda: scoped_count(WarehouseInventory))
     return {
         "team_members": max(team_size - 1, 0),
         "team_ready": team_size > 1,
