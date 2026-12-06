@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 from models import db, User, AccessLevel
+from utils import tenant_query
 from forms.user_forms import AddUserForm
 import pyotp
 import qrcode
@@ -38,7 +39,7 @@ def dashboard():
     totp_secret = None
 
     # Fetch company team
-    company_team = User.query.filter_by(company_name=current_user.company_name).order_by(User.id.asc()).all()
+    company_team = tenant_query(User).order_by(User.id.asc()).all()
     role_names = {u.access_level.value for u in company_team}
     has_project_manager = 'project_manager' in role_names
     required_roles = {'engineering', 'purchase', 'delivery', 'quality', 'warehouse'}
@@ -91,7 +92,7 @@ def dashboard():
             logger.error(f"Error adding team member: {str(e)} (IP: {request.remote_addr})")
             flash('An unexpected error occurred. Please try again.', 'danger')
 
-    company_team = User.query.filter_by(company_name=current_user.company_name).order_by(User.id.asc()).all()
+    company_team = tenant_query(User).order_by(User.id.asc()).all()
     return render_template(
         'dashboard/project_dashboard.html',
         add_user_form=add_user_form,
@@ -123,7 +124,9 @@ def edit_user():
     user_id = request.form.get('user_id')
     user = User.query.get_or_404(user_id)
     
-    if user.company_name != current_user.company_name:
+    if (getattr(user, 'company_id', None) != getattr(current_user, 'company_id', None)
+            if getattr(user, 'company_id', None) is not None and getattr(current_user, 'company_id', None) is not None
+            else user.company_name != current_user.company_name):
         flash('You can only edit users from your company.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
