@@ -279,6 +279,12 @@ def transfer_company_admin():
 
     try:
         previous_admin_id = current_user.id
+        # Subscription fields currently live on the company-admin user record.
+        # Move them with the administrator so the company retains its trial/plan state.
+        target.trial_started_at = current_user.trial_started_at
+        target.trial_ends_at = current_user.trial_ends_at
+        target.subscription_plan = current_user.subscription_plan
+        target.subscription_status = current_user.subscription_status
         current_user.is_company_admin = False
         target.is_company_admin = True
         company.admin_user_id = target.id
