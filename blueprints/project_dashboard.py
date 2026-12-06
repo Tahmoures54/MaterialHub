@@ -300,6 +300,13 @@ def request_company_deletion():
         flash('The company identity could not be verified.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
+    company = CompanyRegistry.query.filter_by(
+        id=current_user.company_id
+    ).with_for_update().first()
+    if company is None or company.admin_user_id != current_user.id:
+        flash('Only the currently assigned Company Admin can submit this request.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
     pending = CompanyDeletionRequest.query.filter_by(
         company_id=current_user.company_id,
         status='pending',
