@@ -38,14 +38,12 @@ def dashboard():
     totp_secret = None
 
     # Fetch company team
-    company_team = User.query.filter_by(company_name=current_user.company_name).all()
-    required_roles = [
-        'engineering_manager', 'purchase_manager', 'quality_manager',
-        'delivery_manager', 'warehouse_manager'
-    ]
-    role_names = [u.access_level.name for u in company_team]
+    company_team = User.query.filter_by(company_name=current_user.company_name).order_by(User.id.asc()).all()
+    role_names = {u.access_level.value for u in company_team}
     has_project_manager = 'project_manager' in role_names
-    has_all_managers = all(r in role_names for r in required_roles)
+    required_roles = {'engineering', 'purchase', 'delivery', 'quality', 'warehouse'}
+    covered_roles = required_roles.intersection(role_names)
+    team_ready = bool(covered_roles)
 
     if request.method == 'POST' and 'add_user' in request.form and add_user_form.validate_on_submit():
         try:
@@ -63,8 +61,8 @@ def dashboard():
                 company_address=current_user.company_address,
                 country=current_user.country,
                 access_level=AccessLevel[add_user_form.new_access_level.data],
-                totp_secret=totp_secret,
-                qr_code_base64=qr_code,
+                totp_secret=User.encrypt_totp_secret(totp_secret),
+                qr_code_base64=None,
                 totp_confirmed=False,
                 is_admin=False,
                 store_name=None,
@@ -72,8 +70,9 @@ def dashboard():
             )
             db.session.add(new_user)
             db.session.commit()
-            logger.info(f"New team member added: {new_user.company_email} by {current_user.company_email} (ID: {current_user.id}, IP: {request.remote_addr})")
-            flash("New team member added. Share the TOTP credentials with them.", "success")
+            logger.info("Team member created (user_id=%s, role=%s, by_user_id=%s)", new_user.id, new_user.access_level.value, current_user.id)
+            company_team.append(new_user)
+            flash("Team member added. Share the one-time authenticator QR code with them securely.", "success")
         except IntegrityError as e:
             db.session.rollback()
             logger.warning(f"Failed to add team member: {str(e)} (IP: {request.remote_addr})")
@@ -92,12 +91,15 @@ def dashboard():
             logger.error(f"Error adding team member: {str(e)} (IP: {request.remote_addr})")
             flash('An unexpected error occurred. Please try again.', 'danger')
 
+    company_team = User.query.filter_by(company_name=current_user.company_name).order_by(User.id.asc()).all()
     return render_template(
         'dashboard/project_dashboard.html',
         add_user_form=add_user_form,
         company_team=company_team,
         has_project_manager=has_project_manager,
-        has_all_managers=has_all_managers,
+        has_all_managers=team_ready,
+        covered_roles=covered_roles,
+        required_roles=required_roles,
         qr_code=qr_code,
         totp_secret=totp_secret,
         current_year=datetime.now().year
