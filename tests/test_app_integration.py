@@ -467,3 +467,44 @@ def test_contact_form_accepts_database_aligned_max_lengths(client, app):
         assert inquiry is not None
         assert len(inquiry.email) == 254
         assert len(inquiry.company) == 160
+
+
+def test_first_company_manager_is_redirected_to_team_setup_then_workspace(client, app):
+    owner = _persist_user(
+        app, "first-owner@example.com", AccessLevel.project_manager, "First Setup EPC"
+    )
+    _authenticate_session(client, owner)
+
+    first_visit = client.get("/workspace/", follow_redirects=False)
+    assert first_visit.status_code == 302
+    assert first_visit.headers["Location"].endswith("/project_dashboard/dashboard")
+
+    with app.app_context():
+        teammate = User(
+            company_name="First Setup EPC",
+            company_email="engineer-first@example.com",
+            company_phone=None,
+            full_name="First Engineer",
+            company_address="Test Address",
+            country="IR",
+            access_level=AccessLevel.engineering,
+            totp_secret=User.encrypt_totp_secret("JBSWY3DPEHPK3PXP"),
+            totp_confirmed=False,
+        )
+        db.session.add(teammate)
+        db.session.commit()
+
+    after_team_setup = client.get("/workspace/", follow_redirects=False)
+    assert after_team_setup.status_code == 302
+    assert after_team_setup.headers["Location"].endswith("/workspace/project_manager")
+
+
+def test_delivery_role_is_routed_to_logistics_workspace(client, app):
+    delivery_user = _persist_user(
+        app, "logistics-user@example.com", AccessLevel.delivery, "Logistics EPC"
+    )
+    _authenticate_session(client, delivery_user)
+
+    response = client.get("/workspace/", follow_redirects=True)
+    assert response.status_code == 200
+    assert b"Logistics &amp; Delivery Workspace" in response.data
