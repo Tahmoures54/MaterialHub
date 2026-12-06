@@ -197,6 +197,16 @@ def main() -> None:
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
         required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry"}
+        required_tenant_columns = {
+            "user", "project", "document_sequence", "material_requisition",
+            "material_master", "supplier_material", "purchase_order",
+            "quality_control", "delivery", "packing_list", "goods_receipt",
+            "osd_report", "warehouse_inventory", "warehouse_transaction",
+            "approval", "tender", "bid", "report_share", "material_request",
+            "material_trace", "material_document", "supplier_score", "rfq",
+            "material_receipt", "supplier_invoice", "material_price_history",
+            "schedule_risk",
+        }
         missing = sorted(required_tables - tables)
         if missing:
             raise RuntimeError(
@@ -209,10 +219,24 @@ def main() -> None:
                 text("SELECT version_num FROM alembic_version")
             ).scalars().all()
 
-        if revisions != ["20261206_0019"]:
+        for table_name in required_tenant_columns:
+            cursor.execute(
+                """
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = %s
+                  AND column_name = 'company_id'
+                """,
+                (table_name,),
+            )
+            if cursor.fetchone() is None:
+                raise RuntimeError(f"Required tenant key missing: {table_name}.company_id")
+
+        if revisions != ["20261207_0020"]:
             raise RuntimeError(
                 "Database migration verification failed; expected revision "
-                "20261206_0019, found " + repr(revisions)
+                "20261207_0020, found " + repr(revisions)
             )
 
         print(
