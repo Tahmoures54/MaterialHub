@@ -145,8 +145,8 @@ def _operational_payload(kind, obj):
     line = obj
     gr = line.goods_receipt
     pl = line.packing_list_line.packing_list if line.packing_list_line else None
-    inv = WarehouseInventory.query.filter_by(company_name=current_user.company_name, material_id=line.material_id, warehouse_id=gr.warehouse_id).first()
-    txs = WarehouseTransaction.query.filter_by(company_name=current_user.company_name, receipt_line_id=line.id).order_by(WarehouseTransaction.created_at.asc()).all()
+    inv = tenant_query(WarehouseInventory).filter_by(company_name=current_user.company_name, material_id=line.material_id, warehouse_id=gr.warehouse_id).first()
+    txs = tenant_query(WarehouseTransaction).filter_by(company_name=current_user.company_name, receipt_line_id=line.id).order_by(WarehouseTransaction.created_at.asc()).all()
     return {
         'number': f'TRACE-{line.id:06d}', 'subtitle': 'Material Traceability Record',
         'meta': [('Item Code', line.item_code), ('Description', line.material_description), ('Material ID', line.material_id),
@@ -159,7 +159,7 @@ def _operational_payload(kind, obj):
 
 def _reconciliation_rows():
     company = current_user.company_name
-    mrs = MaterialRequisition.query.filter_by(company_name=company).order_by(
+    mrs = tenant_query(MaterialRequisition).filter_by(company_name=company).order_by(
         MaterialRequisition.project_no.asc(), MaterialRequisition.item_code.asc(), MaterialRequisition.id.asc()
     ).all()
     rows = []
@@ -172,13 +172,13 @@ def _reconciliation_rows():
         po_ids = [x.purchase_order_id for x in po_items]
         po_qty = sum(float(x.quantity or 0) for x in po_items)
 
-        deliveries = Delivery.query.filter(
+        deliveries = tenant_query(Delivery).filter(
             Delivery.company_name == company,
             Delivery.material_id == mr.material_id,
         ).filter(Delivery.order_id.in_(po_ids) if po_ids else db.text('1=0')).all()
         delivery_qty = po_qty if deliveries else 0.0
 
-        pls = PackingList.query.filter_by(company_name=company).filter(
+        pls = tenant_query(PackingList).filter_by(company_name=company).filter(
             PackingList.order_id.in_(po_ids) if po_ids else db.text('1=0')
         ).all()
         pl_ids = [x.id for x in pls]
@@ -188,7 +188,7 @@ def _reconciliation_rows():
         ).all() if pl_ids else []
         pl_qty = sum(float(x.quantity or 0) for x in pl_lines)
 
-        grs = GoodsReceipt.query.filter_by(company_name=company, status=ReceivingStatus.posted).filter(
+        grs = tenant_query(GoodsReceipt).filter_by(company_name=company, status=ReceivingStatus.posted).filter(
             GoodsReceipt.packing_list_id.in_(pl_ids) if pl_ids else db.text('1=0')
         ).all()
         gr_ids = [x.id for x in grs]
@@ -202,7 +202,7 @@ def _reconciliation_rows():
         qc_pending_qty = sum(float(x.received_qty or 0) for x in gr_lines if str(x.inspection_status).lower() == 'pending')
         qc_failed_qty = sum(float(x.received_qty or 0) for x in gr_lines if str(x.inspection_status).lower() == 'failed')
 
-        invs = WarehouseInventory.query.filter_by(
+        invs = tenant_query(WarehouseInventory).filter_by(
             company_name=company, material_id=mr.material_id, project_no=mr.project_no
         ).all()
         wh_received = sum(float(x.received_qty or 0) for x in invs)
@@ -275,7 +275,7 @@ def operational_print_register(kind):
 @login_required
 def center():
     counts = {k: _query_model(m).count() for k, (_, m, _) in TYPES.items()}
-    requests_count = MaterialRequest.query.filter_by(company_name=current_user.company_name).count()
+    requests_count = tenant_query(MaterialRequest).filter_by(company_name=current_user.company_name).count()
     return render_template('reports/center.html', types=TYPES, counts=counts, requests_count=requests_count)
 
 
@@ -327,7 +327,7 @@ def create_share(kind, record_id):
 
 @reports_bp.get('/reports/shared/<token>')
 def shared_report(token):
-    share = ReportShare.query.filter_by(token=token).first_or_404()
+    share = tenant_query(ReportShare).filter_by(token=token).first_or_404()
     now = datetime.now(pytz.UTC)
     expiry = share.expires_at if share.expires_at.tzinfo else pytz.UTC.localize(share.expires_at)
     if share.revoked_at or expiry <= now:
@@ -335,7 +335,7 @@ def shared_report(token):
     model = TYPES.get(share.report_type, (None, None, None))[1]
     if not model:
         abort(404)
-    obj = model.query.filter_by(id=share.record_id, company_name=share.company_name).first_or_404()
+    obj = model.query.filter_by(id=share.record_id, company_id=share.company_id).first_or_404()
     target = url_for('reports.shared_report', token=token, _external=True)
     return render_template('reports/shared_document.html', kind=share.report_type, title=TYPES[share.report_type][0],
                            number=_number(share.report_type,obj), rows=_record_rows(share.report_type,obj),
@@ -345,7 +345,7 @@ def shared_report(token):
 @reports_bp.post('/reports/shared/<token>/revoke')
 @login_required
 def revoke_share(token):
-    share = ReportShare.query.filter_by(token=token, company_name=current_user.company_name).first_or_404()
+    share = tenant_query(ReportShare).filter_by(token=token, company_name=current_user.company_name).first_or_404()
     share.revoked_at = datetime.now(pytz.UTC)
     db.session.commit()
     flash('Share link revoked.', 'success')
@@ -355,7 +355,7 @@ def revoke_share(token):
 @reports_bp.get('/requests')
 @login_required
 def requests():
-    rows = MaterialRequest.query.filter_by(company_name=current_user.company_name).order_by(MaterialRequest.id.desc()).limit(200).all()
+    rows = tenant_query(MaterialRequest).filter_by(company_name=current_user.company_name).order_by(MaterialRequest.id.desc()).limit(200).all()
     return render_template('reports/requests.html', rows=rows)
 
 
@@ -379,7 +379,7 @@ def create_request():
 @reports_bp.get('/requests/<int:request_id>')
 @login_required
 def request_detail(request_id):
-    item = MaterialRequest.query.filter_by(id=request_id, company_name=current_user.company_name).first_or_404()
+    item = tenant_query(MaterialRequest).filter_by(id=request_id, company_name=current_user.company_name).first_or_404()
     obj = _record(item.request_type, item.record_id)
     return render_template('reports/request_detail.html', item=item, obj=obj,
                            document_number=_number(item.request_type,obj),
@@ -389,7 +389,7 @@ def request_detail(request_id):
 @reports_bp.post('/requests/<int:request_id>/status')
 @login_required
 def request_status(request_id):
-    item = MaterialRequest.query.filter_by(id=request_id, company_name=current_user.company_name).first_or_404()
+    item = tenant_query(MaterialRequest).filter_by(id=request_id, company_name=current_user.company_name).first_or_404()
     status = request.form.get('status')
     if status not in {'pending', 'approved', 'rejected', 'closed'}:
         abort(400)
