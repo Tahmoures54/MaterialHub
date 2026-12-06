@@ -235,3 +235,46 @@
   .lp-sample-reconciliation > div { flex:1 1 38%;min-width:0; }
   .lp-sample-reconciliation .lp-sample-operator { flex:0 0 8%;text-align:center; }
 }
+
+
+/* The MaterialHub Story — accessible, responsive editorial modal. */
+body.lp-story-open { overflow:hidden; }
+.lp-story-modal { display:none; position:fixed; inset:0; z-index:2200; padding:clamp(12px,3vw,34px); align-items:center; justify-content:center; }
+.lp-story-modal.is-open { display:flex; }
+.lp-story-backdrop { position:absolute; inset:0; background:rgba(8,25,39,.68); backdrop-filter:blur(5px); }
+.lp-story-panel { position:relative; width:min(900px,100%); max-height:min(90vh,900px); overflow-y:auto; padding:clamp(1.35rem,4vw,3rem); border:1px solid #bae6fd; border-radius:22px; background:linear-gradient(155deg,#fff 0%,#f0fdff 100%); box-shadow:0 28px 90px rgba(2,20,35,.32); color:#0f172a; }
+.lp-story-close { position:sticky; top:0; float:right; width:40px; height:40px; margin:-.5rem -.5rem 0 .75rem; border:1px solid #cbd5e1; border-radius:50%; background:#fff; color:#334155; cursor:pointer; font-size:1rem; }
+.lp-story-eyebrow { display:inline-flex; gap:.5rem; align-items:center; color:#0e7490; font-size:.75rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+.lp-story-panel > h2 { clear:both; max-width:760px; margin:.8rem 0; color:#0f172a; font-size:clamp(1.65rem,4vw,2.5rem); line-height:1.13; letter-spacing:-.035em; }
+.lp-story-intro { max-width:760px; margin:0 0 1.8rem; color:#475569; font-size:1rem; line-height:1.75; }
+.lp-story-chapter { display:grid; grid-template-columns:42px minmax(0,1fr); gap:1rem; padding:1.1rem 0; border-top:1px solid #dbeafe; }
+.lp-story-number { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:#cffafe; color:#0e7490; font-size:.85rem; font-weight:900; }
+.lp-story-number-live { background:#0e7490; color:#fff; }
+.lp-story-chapter h3 { margin:0 0 .4rem; color:#0f172a; font-size:1.04rem; line-height:1.4; }
+.lp-story-chapter p { margin:0; color:#526174; font-size:.88rem; line-height:1.75; }
+.lp-story-turn { margin:1.2rem 0; padding:1.35rem; border:1px solid #a5f3fc; border-radius:16px; background:linear-gradient(135deg,#ecfeff,#fff); }
+.lp-story-turn > span { color:#0e7490; font-size:.7rem; font-weight:900; letter-spacing:.09em; text-transform:uppercase; }
+.lp-story-turn h3 { margin:.45rem 0; color:#0c4a6e; font-size:1.35rem; }
+.lp-story-turn p { margin:0; color:#475569; font-size:.9rem; line-height:1.7; }
+.lp-story-outcomes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; margin:1rem 0; }
+.lp-story-outcomes > div { display:grid; grid-template-columns:26px minmax(0,1fr); column-gap:.6rem; padding:.9rem; border:1px solid #dbeafe; border-radius:12px; background:#fff; }
+.lp-story-outcomes i { grid-row:span 2; padding-top:.15rem; color:#0e7490; }
+.lp-story-outcomes strong { color:#0f172a; font-size:.82rem; }
+.lp-story-outcomes span { margin-top:.2rem; color:#64748b; font-size:.75rem; line-height:1.5; }
+.lp-story-footnote { margin:1.1rem 0; padding:.85rem 1rem; border-left:3px solid #0891b2; background:#f0f9ff; color:#526174; font-size:.78rem; line-height:1.65; }
+.lp-story-actions { display:flex; flex-wrap:wrap; gap:.65rem; padding-top:.4rem; }
+.lp-story-actions .btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
+.lp-story-panel :focus-visible { outline:3px solid #0891b2; outline-offset:3px; }
+@media(max-width:600px) {
+  .lp-story-modal { padding:8px; align-items:flex-end; }
+  .lp-story-panel { max-height:94vh; padding:1.15rem; border-radius:18px 18px 12px 12px; }
+  .lp-story-chapter { grid-template-columns:34px minmax(0,1fr); gap:.7rem; }
+  .lp-story-number { width:32px; height:32px; }
+  .lp-story-outcomes { grid-template-columns:1fr; }
+  .lp-story-actions { flex-direction:column; }
+  .lp-story-actions .btn { width:100%; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .lp-story-panel { animation:lp-story-enter .22s ease-out both; }
+  @keyframes lp-story-enter { from { opacity:0; transform:translateY(12px) scale(.99); } to { opacity:1; transform:none; } }
+}
