@@ -8,12 +8,14 @@ growth_bp = Blueprint("growth", __name__)
 
 @growth_bp.get("/demo")
 def demo():
-    return render_template("marketing/demo.html")
+    """Compatibility redirect to the integrated public workflow preview."""
+    return redirect(url_for("index", _anchor="sample-workflow"))
 
 
 @growth_bp.get("/pricing")
 def pricing():
-    return render_template("marketing/pricing.html")
+    """Compatibility redirect to the pricing section on the public homepage."""
+    return redirect(url_for("index", _anchor="pricing"))
 
 
 @growth_bp.route("/contact", methods=["GET", "POST"])
