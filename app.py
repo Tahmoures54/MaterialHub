@@ -155,17 +155,10 @@ def create_app(config_name=None):
         ):
             return 'Not found', 404
 
-        reset_code = os.getenv('MATERIALHUB_RESET_CODE', '')
-        expires_at_raw = os.getenv('MATERIALHUB_RESET_EXPIRES_AT', '')
-        if not reset_code or not expires_at_raw:
-            return 'Temporary reset is disabled.', 404
-        try:
-            expires_at = datetime.fromisoformat(expires_at_raw.replace('Z', '+00:00'))
-            if expires_at.tzinfo is None:
-                expires_at = expires_at.replace(tzinfo=timezone.utc)
-        except ValueError:
-            app.logger.error('Temporary database reset disabled: invalid expiry configuration.')
-            return 'Temporary reset is disabled.', 404
+        # The one-time code is never stored in source control; only its SHA-256 digest is.
+        # It expires automatically and is additionally consumed atomically in the guard table.
+        expected_code_hash = 'd859ddeca3d98157a5db711853004220c9477a75e7d8cb3aa1702e11fe73440d'
+        expires_at = datetime.fromisoformat('2026-12-06T07:00:00+00:00')
         if datetime.now(timezone.utc) >= expires_at:
             return 'Temporary reset code has expired.', 410
 
@@ -184,11 +177,12 @@ def create_app(config_name=None):
             return response
 
         supplied_code = request.form.get('code', '')
-        if not secrets.compare_digest(supplied_code, reset_code):
+        supplied_code_hash = hashlib.sha256(supplied_code.encode('utf-8')).hexdigest()
+        if not secrets.compare_digest(supplied_code_hash, expected_code_hash):
             app.logger.warning('Temporary database reset rejected: invalid one-time code.')
             return 'Invalid reset code.', 403
 
-        token_hash = hashlib.sha256(reset_code.encode('utf-8')).hexdigest()
+        token_hash = supplied_code_hash
         guard_table = '_materialhub_reset_guard'
         try:
             with db.engine.begin() as connection:
