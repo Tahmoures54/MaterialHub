@@ -1500,3 +1500,17 @@ class AccountRecoveryToken(db.Model):
     pending_totp_secret = db.Column(db.String(512), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     user = db.relationship("User", backref=db.backref("recovery_tokens", lazy=True, cascade="all, delete-orphan"))
+
+
+class CompanyRegistry(db.Model):
+    """Unique registry of tenant names; public registration cannot join an existing tenant."""
+    __tablename__ = "company_registry"
+    id = db.Column(db.Integer, primary_key=True)
+    company_name = db.Column(db.String(100), nullable=False)
+    normalized_name = db.Column(db.String(100), nullable=False, unique=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
+
+    @staticmethod
+    def normalize_name(value):
+        """Normalize company names consistently before uniqueness checks."""
+        return " ".join(str(value or "").strip().lower().split())

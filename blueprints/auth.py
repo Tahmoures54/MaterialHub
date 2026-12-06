@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session
 from flask_login import login_user, logout_user, current_user, login_required
 from sqlalchemy.exc import IntegrityError
-from models import User, AccessLevel, AccountRecoveryToken
+from models import User, AccessLevel, AccountRecoveryToken, CompanyRegistry
 from extensions import db, limiter
 from forms.auth_forms import RegisterForm, LoginForm, ResetPasswordRequestForm, ChangePasswordForm, ConfirmTOTPForm
 from data.country_codes import COUNTRY_CODES
@@ -83,12 +83,36 @@ def register():
                                  countries=sorted(COUNTRY_CODES.keys()), current_year=datetime.now().year,
                                  captcha_question=session.get('captcha_question'))
 
+        normalized_company_name = CompanyRegistry.normalize_name(form.company_name.data)
+        if not normalized_company_name:
+            flash('Please enter a valid company name.', 'danger')
+            return render_template('auth/register.html', form=form, totp_form=totp_form, qr_code=None, registered=False,
+                                 countries=sorted(COUNTRY_CODES.keys()), current_year=datetime.now().year,
+                                 captcha_question=session.get('captcha_question'))
+
+        # Public signup creates a new tenant only. Existing companies must add
+        # teammates from their authenticated workspace; a matching name is never
+        # sufficient proof of membership.
+        if CompanyRegistry.query.filter_by(normalized_name=normalized_company_name).first():
+            flash('This company is already registered. Ask your company administrator to add you to its team.', 'danger')
+            return render_template('auth/register.html', form=form, totp_form=totp_form, qr_code=None, registered=False,
+                                 countries=sorted(COUNTRY_CODES.keys()), current_year=datetime.now().year,
+                                 captcha_question=session.get('captcha_question'))
+
         try:
+            # Claim the tenant name in the same transaction as its first user.
+            # The unique database constraint closes concurrent registration races.
+            db.session.add(CompanyRegistry(
+                company_name=form.company_name.data.strip(),
+                normalized_name=normalized_company_name,
+            ))
+            db.session.flush()
+
             # Generate TOTP secret
             totp_secret = pyotp.random_base32()
             # Prepare user object
             user = User(
-                company_name=form.company_name.data,
+                company_name=form.company_name.data.strip(),
                 company_email=form.company_email.data,
                 company_phone=form.company_phone.data,
                 full_name=form.full_name.data,
@@ -134,7 +158,9 @@ def register():
         except IntegrityError as e:
             db.session.rollback()
             logger.warning("Registration attempt rejected (%s)", type(e).__name__)
-            if 'company_email' in str(e).lower():
+            if 'company_registry' in str(e).lower() or 'normalized_name' in str(e).lower():
+                flash('This company is already registered. Ask your company administrator to add you to its team.', 'danger')
+            elif 'company_email' in str(e).lower():
                 flash('This email is already registered. Please use a different email or log in.', 'danger')
             elif 'company_phone' in str(e).lower():
                 flash('This phone number is already in use. Please use a different phone number.', 'danger')

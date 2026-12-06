@@ -26,7 +26,7 @@ A successful build is not proof of full live operational acceptance. Resend send
 - Live `/health/live`, `/health/ready` and `/` smoke checks returned HTTP 200.
 - Verified Vercel production domain: `material-hub-pied.vercel.app`.
 - The latest checked 30-minute Vercel runtime-log window returned no entries. This is not evidence of a successful live HTTP transaction or observed trace.
-- Production build verified the PostgreSQL Alembic head at `20261017_0018` and 36 tables.
+- Release target: PostgreSQL Alembic head `20261206_0019`, including the normalized company registry; production rollout remains pending until this migration is deployed.
 - No production database reset was performed.
 
 ## Implemented controls
@@ -59,7 +59,7 @@ A successful build is not proof of full live operational acceptance. Resend send
 
 ## Database and backup status
 
-The production deployment verified the existing PostgreSQL database and Alembic head `20261017_0018`, with 36 tables. CI also tests migrations from an empty PostgreSQL database, forward upgrade from the prior schema revision, and backup/restore into an isolated test database.
+The previous production deployment verified Alembic head `20261017_0018` with 36 tables. This release adds `company_registry` and targets `20261206_0019`. CI verifies the new migration on an empty PostgreSQL database, forward upgrade from the prior schema revision, and backup/restore into an isolated test database. The production database must be migrated by the production deployment before the registry is considered active.
 
 **Not yet verified:** an encrypted off-host backup schedule and a restore rehearsal using an actual production backup. Do not run destructive reset scripts or modify an already-applied migration in Production.
 
