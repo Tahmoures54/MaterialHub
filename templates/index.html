@@ -58,10 +58,12 @@
   .lp-hero-visual { position:relative;min-height:420px;border-radius:16px;overflow:hidden;background:#0B1622;box-shadow:0 14px 34px rgba(15,23,42,.16);isolation:isolate; }
   .lp-hero-visual img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3; }
   .lp-hero-visual::after { content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,rgba(11,22,34,.05) 0%,rgba(11,22,34,.18) 42%,rgba(11,22,34,.68) 100%); }
-  .lp-visual-caption { position:absolute;left:1.25rem;right:1.25rem;bottom:1.15rem;color:#F8FAFC;z-index:2; }
-  .lp-visual-kicker { display:inline-block;padding:.3rem .6rem;border-radius:999px;background:rgba(8,145,178,.82);border:1px solid rgba(103,232,249,.35);font-size:.68rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin-bottom:.55rem; }
-  .lp-visual-caption h3 { margin:0 0 .3rem;font-size:1.25rem;font-weight:800; }
-  .lp-visual-caption p { margin:0;max-width:430px;color:#D6E4EC;font-size:.84rem;line-height:1.5; }
+  .lp-hero-promise { margin:.8rem 0 1rem;color:#0E7490;font-size:.9rem;font-weight:800;letter-spacing:.01em; }
+  .lp-hero-steps { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:1.15rem; }
+  .lp-hero-step { display:flex;align-items:center;gap:.55rem;min-width:0;padding:.58rem .65rem;background:rgba(255,255,255,.82);border:1px solid #DCEEF2;border-radius:10px; }
+  .lp-hero-step b { flex:0 0 25px;width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#E0F7FA;color:#0E7490;font-size:.72rem; }
+  .lp-hero-step span { color:#334155;font-size:.76rem;font-weight:700;line-height:1.25; }
+  .lp-hero-encouragement { margin:.8rem 0 0;color:#64748B;font-size:.8rem;line-height:1.5; }
   .lp-visual-cards { position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none; }
   .lp-visual-card { position:absolute;top:25%;left:50%;width:min(78%,285px);padding:.9rem 1rem;color:#F8FAFC;text-shadow:0 2px 12px rgba(0,0,0,.55);opacity:0;transform:translate(150%,-50%);transition:transform .85s cubic-bezier(.22,.61,.36,1),opacity .65s ease; }
   .lp-visual-card.active { opacity:1;transform:translate(-50%,-50%); }
@@ -168,6 +170,17 @@
         <div class="lp-hero-badge"><i class="fas fa-industry"></i> Construction & EPC</div>
         <h1>Know what you need.<br>Know <span>where it is</span>.<br>Know when it will arrive.</h1>
         <p class="lp-hero-lead">Control the complete material lifecycle in one workspace — from engineering demand and requisitions to purchasing, delivery, quality inspection, warehouse receipt and issue to site.</p>
+        <p class="lp-hero-promise">One material journey. Seven connected stages. Complete project visibility.</p>
+        <div class="lp-hero-steps" aria-label="The seven stages of the material lifecycle">
+          <div class="lp-hero-step"><b>1</b><span>Material Coding System</span></div>
+          <div class="lp-hero-step"><b>2</b><span>Engineering Demand</span></div>
+          <div class="lp-hero-step"><b>3</b><span>Requisition (MR)</span></div>
+          <div class="lp-hero-step"><b>4</b><span>Technical Review & PO</span></div>
+          <div class="lp-hero-step"><b>5</b><span>Delivery</span></div>
+          <div class="lp-hero-step"><b>6</b><span>Receiving & QC</span></div>
+          <div class="lp-hero-step"><b>7</b><span>Warehouse & Issue</span></div>
+        </div>
+        <p class="lp-hero-encouragement">Bring engineering, procurement, quality and warehouse teams together — and move every project forward with clarity and control.</p>
       </div>
       <div class="lp-hero-visual" aria-label="Global logistics and container supply chain with material control cards">
         <img src="{{ url_for('static', filename='images/pic_1.png') }}" alt="Large container ship carrying containers across the ocean">
@@ -224,11 +237,6 @@
           <button class="lp-visual-dot" type="button" aria-label="Show Reports"></button>
           <button class="lp-visual-dot" type="button" aria-label="Show Marketplace"></button>
           <button class="lp-visual-dot" type="button" aria-label="Show Roles and Control"></button>
-        </div>
-        <div class="lp-visual-caption">
-          <span class="lp-visual-kicker">Supply chain → project control</span>
-          <h3>Material moves. Your team stays in control.</h3>
-          <p>See the story at a glance — from engineering need to purchasing, delivery and warehouse receipt.</p>
         </div>
       </div>
     </div>
