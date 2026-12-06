@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from extensions import db
 from models import AccessLevel, CompanyRegistry, Project, User
 from utils import tenant_query, require_same_tenant
-from flask_login import login_user
+from flask import g
 
 
 def test_company_name_normalization_collapses_case_and_whitespace(app):
@@ -133,7 +133,7 @@ def test_tenant_helpers_scope_by_company_id_and_reject_foreign_records(app):
         assert foreign_project.company_id == south.id
 
         with app.test_request_context():
-            login_user(owner)
+            g._login_user = owner
             assert tenant_query(Project).all() == [own_project]
             with pytest.raises(Exception) as exc_info:
                 require_same_tenant(foreign_project)
