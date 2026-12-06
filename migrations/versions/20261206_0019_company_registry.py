@@ -19,7 +19,6 @@ def upgrade():
         sa.Column("company_name", sa.String(length=100), nullable=False),
         sa.Column("normalized_name", sa.String(length=100), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
-        sa.UniqueConstraint("normalized_name", name="uq_company_registry_normalized_name"),
     )
     op.create_index(
         "ix_company_registry_normalized_name",
