@@ -157,8 +157,8 @@ def create_app(config_name=None):
 
         # The one-time code is never stored in source control; only its SHA-256 digest is.
         # It expires automatically and is additionally consumed atomically in the guard table.
-        expected_code_hash = 'd859ddeca3d98157a5db711853004220c9477a75e7d8cb3aa1702e11fe73440d'
-        expires_at = datetime.fromisoformat('2026-12-06T07:00:00+00:00')
+        expected_code_hash = '9c51548086c21b31f7b008787fbc9247ece75454271fb05edac601e8f435542e'
+        expires_at = datetime.fromisoformat('2026-12-06T06:08:57+00:00')
         if datetime.now(timezone.utc) >= expires_at:
             return 'Temporary reset code has expired.', 410
 
