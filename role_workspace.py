@@ -6,7 +6,7 @@ from models import (
     MaterialRequisition, PurchaseOrder, SupplierMaterial, Delivery,
     WarehouseInventory, QualityControl, Tender, User, Project, AccessLevel,
     ApprovalStatus, PurchaseOrderStatus, DeliveryStatus, InspectionStatus,
-    WorkflowStatus, Bid, TenderStatus,
+    WorkflowStatus, Bid, TenderStatus, CompanyRegistry,
 )
 
 role_workspace_bp = Blueprint("role_workspace", __name__, url_prefix="/workspace")
@@ -18,7 +18,7 @@ ROLE_ALIASES = {
     "procurement": "procurement", "purchasing": "procurement", "buyer": "procurement", "purchase": "procurement",
     "warehouse": "warehouse", "storekeeper": "warehouse", "stores": "warehouse", "delivery": "delivery", "logistics": "delivery",
     "quality": "quality", "qc": "quality", "qa": "quality",
-    "supplier": "supplier", "vendor": "supplier",
+    "supplier": "supplier", "supply manager": "supply_manager", "supply_manager": "supply_manager", "vendor": "supplier",
 }
 
 WORKSPACE_TEMPLATES = {
@@ -31,6 +31,7 @@ WORKSPACE_TEMPLATES = {
     "delivery": "workspaces/delivery.html",
     "quality": "workspaces/quality.html",
     "supplier": "workspaces/supplier.html",
+    "supply_manager": "workspaces/supplier.html",
 }
 
 
@@ -43,6 +44,9 @@ def user_role():
     if getattr(current_user, "is_admin", False):
         return "admin"
     if getattr(current_user, "is_company_admin", False):
+        registry = CompanyRegistry.query.filter_by(id=getattr(current_user, "company_id", None)).first()
+        if registry and registry.company_type == "supplier":
+            return "supply_manager"
         return "company_admin"
     access = getattr(current_user, "access_level", None)
     if access is not None:
@@ -199,6 +203,12 @@ def workspace_kpis(role):
             ("Assigned POs", supplier_open_pos),
             ("My Bids", supplier_bids),
         ],
+        "supply_manager": [
+            ("Listed Materials", supplier_materials),
+            ("Open Tenders", supplier_open_tenders),
+            ("Assigned POs", supplier_open_pos),
+            ("My Bids", supplier_bids),
+        ],
         "admin": [
             ("Users", users),
             ("Suppliers", suppliers),
@@ -216,7 +226,7 @@ def workspace_kpis(role):
 def my_workspace():
     role = user_role()
     # Guide the explicitly assigned Company Admin to team setup before the main workspace.
-    if role == "company_admin" and not getattr(current_user, "is_admin", False):
+    if role in ("company_admin", "supply_manager") and not getattr(current_user, "is_admin", False):
         team_count = _safe_count(lambda: User.query.filter_by(
             company_name=current_user.company_name
         ).count())
@@ -233,7 +243,7 @@ def role(role):
     if requested != actual and actual != "admin":
         requested = actual
     setup = None
-    if requested == "company_admin" and not getattr(current_user, "is_admin", False):
+    if requested in ("company_admin", "supply_manager") and not getattr(current_user, "is_admin", False):
         setup = company_setup_snapshot()
     return render_template(
         WORKSPACE_TEMPLATES[requested],
