@@ -1,0 +1,140 @@
+/* MaterialHub public landing page refinements.
+   These selectors intentionally target the existing landing template (.lp-*),
+   preserving its real routes, content, visual carousel and conversion actions. */
+:root {
+  --lp-ink: #0f172a;
+  --lp-muted: #64748b;
+  --lp-border: #e2e8f0;
+  --lp-teal: #0e7490;
+  --lp-teal-bright: #0891b2;
+  --lp-radius: 18px;
+  --lp-shadow: 0 16px 42px rgba(15, 23, 42, .09);
+}
+
+.lp {
+  width: min(100%, 1420px);
+  padding-inline: clamp(0px, 1vw, 10px);
+}
+
+.lp-hero {
+  border: 1px solid rgba(103, 232, 249, .18);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 52% 70% at 8% 0%, rgba(34, 211, 238, .17), transparent 70%),
+    linear-gradient(135deg, #082f49 0%, #0b2538 48%, #0e7490 125%);
+  box-shadow: 0 22px 54px rgba(8, 47, 73, .19);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.lp-hero-badge {
+  color: #cffafe;
+  background: rgba(255, 255, 255, .09);
+  border-color: rgba(165, 243, 252, .24);
+}
+
+.lp-hero h1 { color: #f8fafc; }
+.lp-hero h1 span { color: #67e8f9; }
+.lp-hero-lead { color: #d7edf2; }
+.lp-hero-meta {
+  border-top-color: rgba(203, 213, 225, .22);
+}
+.lp-hero-meta div strong { color: #fff; }
+.lp-hero-meta div span { color: #b8d5df; }
+
+.lp-hero-visual {
+  border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .28);
+}
+
+.lp-conversion-actions {
+  border-color: #bae6fd;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .075);
+}
+
+.lp-cap, .lp-role, .lp-step, .lp-flow, .lp-value {
+  box-shadow: var(--lp-shadow);
+}
+
+.lp-cap, .lp-role, .lp-step {
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.lp-cap:focus-visible,
+.lp-code-link:focus-visible,
+.lp-visual-dot:focus-visible,
+.lp-conversion-actions .btn:focus-visible,
+.lp-cta .btn:focus-visible {
+  outline: 3px solid #0891b2;
+  outline-offset: 3px;
+}
+
+.lp-cap:hover, .lp-role:hover {
+  transform: translateY(-2px);
+}
+
+.lp-flow {
+  border-radius: var(--lp-radius);
+}
+
+.lp-step {
+  min-width: 0;
+}
+
+.lp-cta {
+  border-radius: 22px;
+  box-shadow: 0 18px 44px rgba(8, 47, 73, .16);
+}
+
+@media (max-width: 800px) {
+  .lp { padding-inline: 0; }
+  .lp-hero { border-radius: 20px; }
+}
+
+@media (max-width: 650px) {
+  .lp-hero { padding: 1.25rem; }
+  .lp-hero h1 {
+    font-size: clamp(1.8rem, 8vw, 2.45rem);
+    line-height: 1.12;
+  }
+  .lp-hero-visual { min-height: 330px; }
+  .lp-hero-meta { gap: .85rem 1rem; }
+  .lp-hero-meta div { flex: 1 1 42%; }
+  .lp-flow { padding: 1rem; }
+  .lp-flow-steps {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-top: .8rem;
+  }
+  .lp-step {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .7rem;
+    text-align: left;
+    padding: .8rem .35rem;
+    border: 0;
+    border-bottom: 1px solid var(--lp-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .lp-step:last-child { border-bottom: 0; }
+  .lp-step-num { margin: 0; }
+  .lp-step strong, .lp-step span { min-width: 0; }
+  .lp-cta { padding: 1.6rem 1.1rem; }
+  .lp-cta .btn { margin: .25rem 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-start-cta,
+  .lp-cap,
+  .lp-role,
+  .lp-visual-card {
+    animation: none !important;
+    transition: none !important;
+  }
+  .lp-start-cta:hover,
+  .lp-cap:hover,
+  .lp-role:hover {
+    transform: none !important;
+  }
+}
