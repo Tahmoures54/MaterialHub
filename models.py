@@ -1542,45 +1542,41 @@ class CompanyRegistry(db.Model):
 
 @event.listens_for(Session, "before_flush")
 def _populate_company_ids(session, flush_context, instances):
-    """Resolve legacy company-name fields to the stable tenant registry ID.
-
-    This is an additive compatibility bridge: it never creates a tenant from
-    arbitrary business-record input. A registry row must already exist.
-    """
+    """Resolve tenant IDs from the canonical registry or owning document."""
     pending = {
         CompanyRegistry.normalize_name(row.company_name): row
         for row in session.new
         if isinstance(row, CompanyRegistry)
     }
     for obj in tuple(session.new) + tuple(session.dirty):
-        if isinstance(obj, CompanyRegistry):
+        if isinstance(obj, CompanyRegistry) or not hasattr(obj, "company_id"):
             continue
-        if not hasattr(obj, "company_name") or not hasattr(obj, "company_id"):
-            continue
-        if getattr(obj, "company_id", None) is not None:
-            continue
-        normalized = CompanyRegistry.normalize_name(getattr(obj, "company_name", None))
-        if not normalized:
-            continue
-        registry = pending.get(normalized)
-        if registry is not None and registry.id is not None:
-            obj.company_id = registry.id
-            continue
-        with session.no_autoflush:
-            registry = session.query(CompanyRegistry).filter_by(normalized_name=normalized).one_or_none()
-        if registry is not None:
-            obj.company_id = registry.id
 
-    # Child rows without a display company_name inherit the immutable tenant
-    # identity from their owning document. This covers nested line items and
-    # intelligence relations created through either ORM relationships or FK IDs.
-    if getattr(obj, "company_id", None) is None:
-        for relation_name in ("purchase_order", "packing_list", "goods_receipt", "osd_report", "rfq", "po"):
-            if not hasattr(obj, relation_name):
-                continue
-            with session.no_autoflush:
-                parent = getattr(obj, relation_name, None)
-            parent_company_id = getattr(parent, "company_id", None)
-            if parent_company_id is not None:
-                obj.company_id = parent_company_id
-                break
+        if getattr(obj, "company_id", None) is None and hasattr(obj, "company_name"):
+            normalized = CompanyRegistry.normalize_name(getattr(obj, "company_name", None))
+            if normalized:
+                registry = pending.get(normalized)
+                if registry is not None and registry.id is not None:
+                    obj.company_id = registry.id
+                else:
+                    with session.no_autoflush:
+                        registry = session.query(CompanyRegistry).filter_by(
+                            normalized_name=normalized
+                        ).one_or_none()
+                    if registry is not None:
+                        obj.company_id = registry.id
+
+        # Child rows without a company_name inherit from their owning document.
+        if getattr(obj, "company_id", None) is None:
+            for relation_name in (
+                "purchase_order", "packing_list", "goods_receipt",
+                "osd_report", "rfq", "po",
+            ):
+                if not hasattr(type(obj), relation_name):
+                    continue
+                with session.no_autoflush:
+                    parent = getattr(obj, relation_name, None)
+                parent_company_id = getattr(parent, "company_id", None)
+                if parent_company_id is not None:
+                    obj.company_id = parent_company_id
+                    break
