@@ -286,7 +286,9 @@ def test_homepage_integrates_workflow_preview_and_pricing(client):
     assert "Starter" in page
     assert "Professional" in page
     assert "Business" in page
-    assert "Sample scenario only" in page
+    assert "Illustrative data only" in page
+    assert "Outstanding to warehouse means required quantity minus accepted receipts" in page
+    assert "420 m = 200 m + 220 m" in page
     assert 'href="/demo"' not in page
     assert 'href="/pricing"' not in page
 
