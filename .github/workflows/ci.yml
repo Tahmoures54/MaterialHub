@@ -99,7 +99,45 @@ jobs:
               connection.close()
           PY
           flask --app wsgi db upgrade 20260922_0015
+          python - <<'PY'
+          import os
+          import psycopg2
+          connection = psycopg2.connect(os.environ["DATABASE_URL"])
+          try:
+              with connection:
+                  with connection.cursor() as cursor:
+                      cursor.execute(
+                          """
+                          INSERT INTO project
+                              (project_no, project_name, company_name, created_at, updated_at)
+                          VALUES
+                              ('MIGRATION-TENANT-TEST', 'Legacy Orphan Project',
+                               'Orphan Legacy Ltd', NOW(), NOW())
+                          """
+                      )
+          finally:
+              connection.close()
+          PY
           flask --app wsgi db upgrade
+          python - <<'PY'
+          import os
+          import psycopg2
+          connection = psycopg2.connect(os.environ["DATABASE_URL"])
+          try:
+              with connection.cursor() as cursor:
+                  cursor.execute(
+                      """
+                      SELECT COUNT(*)
+                      FROM project AS p
+                      JOIN company_registry AS c ON c.id = p.company_id
+                      WHERE p.project_no = 'MIGRATION-TENANT-TEST'
+                        AND c.normalized_name = 'orphan legacy ltd'
+                      """
+                  )
+                  assert cursor.fetchone()[0] == 1, "Legacy project tenant ID was not backfilled"
+          finally:
+              connection.close()
+          PY
           flask --app wsgi db current
       - name: Verify PostgreSQL backup and isolated restore
         env:
