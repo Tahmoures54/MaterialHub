@@ -219,19 +219,22 @@ def main() -> None:
                 text("SELECT version_num FROM alembic_version")
             ).scalars().all()
 
-        for table_name in required_tenant_columns:
-            cursor.execute(
-                """
-                SELECT 1
-                FROM information_schema.columns
-                WHERE table_schema = current_schema()
-                  AND table_name = %s
-                  AND column_name = 'company_id'
-                """,
-                (table_name,),
-            )
-            if cursor.fetchone() is None:
-                raise RuntimeError(f"Required tenant key missing: {table_name}.company_id")
+        with engine.connect() as conn:
+            for table_name in required_tenant_columns:
+                result = conn.execute(
+                    text(
+                        """
+                        SELECT 1
+                        FROM information_schema.columns
+                        WHERE table_schema = current_schema()
+                          AND table_name = :table_name
+                          AND column_name = 'company_id'
+                        """
+                    ),
+                    {"table_name": table_name},
+                ).first()
+                if result is None:
+                    raise RuntimeError(f"Required tenant key missing: {table_name}.company_id")
 
         if revisions != ["20261207_0020"]:
             raise RuntimeError(
