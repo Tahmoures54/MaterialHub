@@ -122,13 +122,16 @@ jobs:
           assert client.get("/health/live").status_code == 200
           ready = client.get("/health/ready")
           assert ready.status_code == 200, ready.get_data(as_text=True)
-          assert client.get("/").status_code == 200
+          homepage = client.get("/")
+          assert homepage.status_code == 200
+          assert b"$19" not in homepage.data and b"$49" not in homepage.data
+          assert b"$99" not in homepage.data and b'id="pricing"' not in homepage.data
           demo = client.get("/demo", follow_redirects=False)
           pricing = client.get("/pricing", follow_redirects=False)
           assert demo.status_code == 302
           assert demo.headers["Location"].endswith("/#sample-workflow")
           assert pricing.status_code == 302
-          assert pricing.headers["Location"].endswith("/#pricing")
+          assert "/auth/login" in pricing.headers["Location"]
           assert client.get("/contact").status_code == 200
           assert client.get("/robots.txt").status_code == 200
           assert client.get("/sitemap.xml").status_code == 200
