@@ -205,7 +205,7 @@ def create_app(config_name=None):
         pass
 
     from forms.material_forms import MaterialMarketplaceForm, AddMaterialForm
-    from models import SupplierMaterial, User, AccessLevel
+    from models import SupplierMaterial, User, AccessLevel, CompanyRegistry
     import models_intelligence  # register vNext intelligence tables
 
     from blueprints.auth import auth_bp
@@ -302,15 +302,22 @@ def create_app(config_name=None):
 
     @app.before_request
     def enforce_trial_access():
-        """Keep expired trial accounts on the public pricing/activation path."""
+        """Apply the tenant administrator's subscription to every company member."""
         if app.config.get('TESTING') or not current_user.is_authenticated or current_user.is_admin:
             return None
 
-        if current_user.subscription_status == 'active' or current_user.trial_active:
+        subscription_owner = current_user
+        if current_user.company_id:
+            company = CompanyRegistry.query.filter_by(id=current_user.company_id).first()
+            if company is not None and company.admin_user_id:
+                subscription_owner = db.session.get(User, company.admin_user_id) or current_user
+
+        if subscription_owner.subscription_status == 'active' or subscription_owner.trial_active:
             return None
 
         allowed_endpoints = {
             'growth.pricing',
+            'growth.subscription_required',
             'growth.contact',
             'growth.demo',
             'auth.logout',
@@ -318,8 +325,13 @@ def create_app(config_name=None):
         if request.endpoint in allowed_endpoints:
             return None
 
-        flash('Your 45-day free trial has ended. Choose a plan to continue using MaterialHub.', 'warning')
-        return redirect(url_for('growth.pricing'))
+        flash('Your company trial has ended. Please contact your company administrator.', 'warning')
+        if (
+            current_user.is_company_admin
+            and subscription_owner.id == current_user.id
+        ):
+            return redirect(url_for('growth.pricing'))
+        return redirect(url_for('growth.subscription_required'))
 
     @app.route('/')
     def index():
