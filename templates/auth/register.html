@@ -94,30 +94,25 @@
     .mh-register-links { gap: 10px 14px; }
   }
 
+
+  /* Keep registration focused on the form, not on product promotion. */
+  .mh-register-page { width: min(100%, 760px); padding: 28px 16px 42px; }
+  .mh-register-shell { display: block; border-radius: 14px; box-shadow: 0 10px 30px rgba(15,23,42,.06); }
+  .mh-register-main { padding: clamp(22px, 4vw, 38px); }
+  .mh-register-heading { margin-bottom: 22px; }
+  .mh-register-heading h2 { font-size: 1.55rem; }
+  .mh-register-section-head p { display: none; }
+  .mh-register-section-head { margin-bottom: 13px; }
+  .mh-register-links { margin-top: 18px; padding-top: 14px; }
+  @media(max-width:560px) {
+    .mh-register-page { padding: 16px 10px 28px; }
+    .mh-register-main { padding: 22px 17px; }
+  }
 </style>
 {% endblock %}
 {% block content %}
 <main class="mh-register-page">
   <div class="mh-register-shell">
-    <aside class="mh-register-aside" aria-label="About MaterialHub">
-      <div class="mh-register-brand">
-        <div class="mh-register-brand-mark" aria-hidden="true">M</div>
-        <div><strong>MaterialHub</strong><span>Material Operations Platform</span></div>
-      </div>
-      <div class="mh-register-aside-copy">
-        <span class="mh-register-eyebrow">One connected workspace</span>
-        <h1>Bring every material operation into control.</h1>
-        <p>Connect procurement, suppliers, delivery, quality and warehouse activities in one structured workspace for your projects.</p>
-        <div class="mh-register-benefits">
-          <div class="mh-register-benefit"><i class="fas fa-project-diagram" aria-hidden="true"></i><span>Follow the material journey from requisition to receipt.</span></div>
-          <div class="mh-register-benefit"><i class="fas fa-clipboard-check" aria-hidden="true"></i><span>Keep approvals, inspections and records traceable.</span></div>
-          <div class="mh-register-benefit"><i class="fas fa-users" aria-hidden="true"></i><span>Give each team member a role-based workspace.</span></div>
-          <div class="mh-register-benefit"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>Protect sign-in with authenticator-based two-factor security.</span></div>
-        </div>
-      </div>
-      <div class="mh-register-aside-foot">Built for engineering, construction and EPC material teams.</div>
-    </aside>
-
     <section class="mh-register-main">
       {% if registered %}
         <div class="mh-register-totp">
@@ -157,11 +152,11 @@
         </div>
       {% else %}
         <div class="mh-register-heading">
-          <span class="mh-register-eyebrow">Create your workspace</span>
-          <h2>Start your 45-day free trial</h2>
-          <p>Register your company to create its secure MaterialHub workspace. It only takes a few minutes.</p>
+          
+          <h2>Create your company account</h2>
+          <p>Enter your company and administrator details to get started.</p>
         </div>
-        <div class="mh-register-trial"><i class="fas fa-calendar-check" aria-hidden="true"></i><span><strong>45 days of full access, free.</strong> Your trial begins after you complete the authenticator setup.</span></div>
+
         <div class="mh-register-flashes" role="status" aria-live="polite">
           {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}{% for category, message in messages %}
