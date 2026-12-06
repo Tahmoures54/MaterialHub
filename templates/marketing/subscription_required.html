@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Subscription Required - MaterialHub{% endblock %}
+{% block content %}
+<style>
+.subscription-notice { max-width:760px; margin:34px auto; padding:30px; border:1px solid #dbe7eb; border-radius:18px; background:#fff; box-shadow:0 10px 28px rgba(15,23,42,.05); }
+.subscription-notice .notice-icon { display:grid; place-items:center; width:48px; height:48px; margin-bottom:16px; border-radius:14px; background:#fff7ed; color:#c2410c; font-size:1.2rem; }
+.subscription-notice h1 { margin:0 0 10px; color:#0f172a; font-size:1.55rem; }
+.subscription-notice p { color:#64748b; line-height:1.7; }
+.subscription-notice a { display:inline-flex; margin-top:10px; padding:10px 15px; border-radius:9px; background:#0e7490; color:#fff; font-weight:700; }
+</style>
+<section class="subscription-notice">
+  <div class="notice-icon"><i class="fas fa-lock" aria-hidden="true"></i></div>
+  <h1>Company subscription requires attention</h1>
+  <p>Your company's trial period has ended or its subscription is not currently active. Subscription plans can only be reviewed and managed by the verified Company Admin.</p>
+  <p>Please contact your Company Admin so they can review the available plans and coordinate activation with MaterialHub.</p>
+  <a href="{{ url_for('role_workspace.my_workspace') }}">Return to My Workspace</a>
+</section>
+{% endblock %}
