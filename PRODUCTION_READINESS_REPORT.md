@@ -26,7 +26,7 @@ A successful build is not proof of full live operational acceptance. Resend send
 - Live `/health/live`, `/health/ready` and `/` smoke checks returned HTTP 200.
 - Verified Vercel production domain: `material-hub-pied.vercel.app`.
 - The latest checked 30-minute Vercel runtime-log window returned no entries. This is not evidence of a successful live HTTP transaction or observed trace.
-- Release target: PostgreSQL Alembic head `20261206_0019`, including the normalized company registry; production rollout remains pending until this migration is deployed.
+- Release target: PostgreSQL Alembic head `20261207_0020`, including the normalized company registry and stable company_id foreign keys across tenant-owned tables; production rollout remains pending until this migration is deployed.
 - No production database reset was performed.
 
 ## Implemented controls
@@ -59,7 +59,7 @@ A successful build is not proof of full live operational acceptance. Resend send
 
 ## Database and backup status
 
-The previous production deployment verified Alembic head `20261017_0018` with 36 tables. This release adds `company_registry` and targets `20261206_0019`. CI verifies the new migration on an empty PostgreSQL database, forward upgrade from the prior schema revision, and backup/restore into an isolated test database. The production database must be migrated by the production deployment before the registry is considered active.
+The previous production deployment verified Alembic head `20261017_0018` with 36 tables. This release adds `company_registry`, backfills `company_id` across tenant-owned tables, and targets `20261207_0020`. CI verifies the new migration on an empty PostgreSQL database, forward upgrade from the prior schema revision, and backup/restore into an isolated test database. The production database must be migrated by the production deployment before the registry is considered active.
 
 **Not yet verified:** an encrypted off-host backup schedule and a restore rehearsal using an actual production backup. Do not run destructive reset scripts or modify an already-applied migration in Production.
 
