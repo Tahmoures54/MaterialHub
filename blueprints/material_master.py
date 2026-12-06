@@ -2,13 +2,14 @@ import hashlib
 import json
 import logging
 import re
+import secrets
 
 from flask import Blueprint, jsonify, render_template, request
 from flask_login import current_user, login_required
 from flask_wtf.csrf import CSRFError, validate_csrf
 from sqlalchemy import or_
 
-from models import AccessLevel, MaterialMaster, db
+from models import AccessLevel, GlobalMaterial, MaterialMaster, db
 from utils import generate_next_material_code, tenant_query
 
 logger = logging.getLogger(__name__)
@@ -125,6 +126,133 @@ def api_list():
         query = query.filter_by(status=status)
     rows = query.order_by(MaterialMaster.updated_at.desc()).limit(500).all()
     return jsonify([row.to_dict() for row in rows])
+
+
+@material_master_bp.route("/api/material-library/global", methods=["GET"])
+@login_required
+def api_global_list():
+    query = GlobalMaterial.query.filter_by(status="published")
+    q = _clean(request.args.get("q"))
+    family = _clean(request.args.get("family"))
+    if q:
+        pattern = f"%{q}%"
+        query = query.filter(or_(
+            GlobalMaterial.global_code.ilike(pattern),
+            GlobalMaterial.material_name.ilike(pattern),
+            GlobalMaterial.description.ilike(pattern),
+            GlobalMaterial.manufacturer_part_no.ilike(pattern),
+        ))
+    if family:
+        query = query.filter_by(family_code=family.upper())
+    rows = query.order_by(GlobalMaterial.material_name.asc()).limit(500).all()
+    return jsonify([row.to_dict() for row in rows])
+
+
+@material_master_bp.route("/api/material-library/global", methods=["POST"])
+@login_required
+def api_global_create():
+    if not current_user.is_admin:
+        return jsonify({"error": "Only the MaterialHub platform administrator can publish global reference materials."}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        validate_csrf(data.get("csrf_token"))
+        payload = _payload(data)
+        fp = _fingerprint(payload)
+        duplicate = GlobalMaterial.query.filter_by(fingerprint=fp, status="published").first()
+        if duplicate:
+            return jsonify({"error": "A global material with the same technical identity already exists.", "duplicate": duplicate.to_dict()}), 409
+        row = GlobalMaterial(
+            global_code=f"TEMP-{secrets.token_hex(8)}",
+            fingerprint=fp,
+            created_by=current_user.id,
+            status="published",
+            **payload,
+        )
+        db.session.add(row)
+        db.session.flush()
+        row.global_code = f"MH-{row.id:06d}"
+        db.session.commit()
+        return jsonify({"message": "Global reference material published.", "material": row.to_dict()}), 201
+    except CSRFError:
+        db.session.rollback()
+        return jsonify({"error": "Invalid CSRF token."}), 403
+    except (TypeError, ValueError) as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        db.session.rollback()
+        logger.exception("Global material publication failed")
+        return jsonify({"error": "Failed to publish global material."}), 500
+
+
+@material_master_bp.route("/api/material-library/global/<int:global_id>/import", methods=["POST"])
+@login_required
+def api_global_import(global_id):
+    if not _can_write():
+        return jsonify({"error": "You do not have permission to add materials to your company library."}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        validate_csrf(data.get("csrf_token"))
+        source = GlobalMaterial.query.filter_by(id=global_id, status="published").first()
+        if source is None:
+            return jsonify({"error": "Global material not found."}), 404
+        duplicate = tenant_query(MaterialMaster).filter_by(fingerprint=source.fingerprint).first()
+        if duplicate:
+            return jsonify({
+                "error": "This material is already in your company library.",
+                "duplicate": duplicate.to_dict(),
+            }), 409
+        values = {key: getattr(source, key) for key in (
+            "family_code", "material_name", "description", "unit", "material_group",
+            "discipline", "unspsc_code", "eclass_code", "etim_class", "standard",
+            "grade", "size", "schedule", "manufacturer", "manufacturer_part_no",
+            "supplier_material_no", "revision", "certificate_required",
+            "inspection_required", "lot_control", "heat_control", "serial_control",
+            "quarantine_allowed", "project_peg_required", "lifecycle_status", "attributes",
+        )}
+        row = MaterialMaster(
+            material_code=generate_next_material_code(current_user.company_name),
+            source_global_id=source.id,
+            fingerprint=source.fingerprint,
+            company_name=current_user.company_name,
+            company_id=current_user.company_id,
+            created_by=current_user.id,
+            status="active",
+            **values,
+        )
+        db.session.add(row)
+        db.session.commit()
+        return jsonify({"message": "Material added to your company library.", "material": row.to_dict()}), 201
+    except CSRFError:
+        db.session.rollback()
+        return jsonify({"error": "Invalid CSRF token."}), 403
+    except Exception:
+        db.session.rollback()
+        logger.exception("Global material import failed")
+        return jsonify({"error": "Failed to add material to company library."}), 500
+
+
+@material_master_bp.route("/api/material-library/global/<int:global_id>", methods=["DELETE"])
+@login_required
+def api_global_archive(global_id):
+    if not current_user.is_admin:
+        return jsonify({"error": "Only the platform administrator can archive global materials."}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        validate_csrf(data.get("csrf_token"))
+        row = GlobalMaterial.query.filter_by(id=global_id).first()
+        if row is None:
+            return jsonify({"error": "Global material not found."}), 404
+        row.status = "archived"
+        db.session.commit()
+        return jsonify({"message": "Global material archived."})
+    except CSRFError:
+        db.session.rollback()
+        return jsonify({"error": "Invalid CSRF token."}), 403
+    except Exception:
+        db.session.rollback()
+        logger.exception("Global material archive failed")
+        return jsonify({"error": "Failed to archive global material."}), 500
 
 
 @material_master_bp.route("/api/material-master/<int:material_id>", methods=["GET"])
