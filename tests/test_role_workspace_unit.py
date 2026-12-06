@@ -10,6 +10,7 @@ EXPECTED = {
     "engineering": "engineering.html",
     "procurement": "procurement.html",
     "warehouse": "warehouse.html",
+    "delivery": "delivery.html",
     "quality": "quality.html",
     "supplier": "supplier.html",
 }
@@ -75,3 +76,34 @@ def test_design_system_is_loaded():
     assert css.is_file()
     base = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
     assert "design-system.css" in base
+
+
+
+def test_new_company_owner_is_guided_to_team_setup():
+    source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
+    auth = (ROOT / "blueprints" / "auth.py").read_text(encoding="utf-8")
+    team = (ROOT / "blueprints" / "project_dashboard.py").read_text(encoding="utf-8")
+    template = (ROOT / "templates" / "dashboard" / "project_dashboard.html").read_text(encoding="utf-8")
+    assert "team_count <= 1" in source
+    assert "project_dashboard.dashboard" in source
+    assert "login_user(user)" in auth
+    assert "role_workspace.my_workspace" in auth
+    assert "User.encrypt_totp_secret(totp_secret)" in team
+    assert "project_dashboard.update_role" in template
+    assert "Add a team member" in template
+
+
+def test_purchase_and_delivery_roles_have_dedicated_workspaces():
+    source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
+    assert '"purchase": "procurement"' in source
+    assert '"delivery": "delivery"' in source
+    assert '"delivery": "workspaces/delivery.html"' in source
+    assert (ROOT / "templates" / "workspaces" / "delivery.html").is_file()
+
+
+def test_team_member_form_limits_roles_to_operational_departments():
+    source = (ROOT / "forms" / "user_forms.py").read_text(encoding="utf-8")
+    for role in ["engineering", "purchase", "delivery", "quality", "warehouse"]:
+        assert f'("{role}",' in source
+    assert '("project_manager",' not in source
+    assert '("supplier",' not in source
