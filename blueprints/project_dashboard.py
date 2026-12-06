@@ -15,6 +15,11 @@ project_dashboard_bp = Blueprint('project_dashboard', __name__, template_folder=
 logger = logging.getLogger(__name__)
 
 
+def _can_manage_company_team():
+    """Only the explicitly assigned tenant administrator manages its team."""
+    return bool(getattr(current_user, "is_company_admin", False))
+
+
 def _same_company(user):
     tenant_id = getattr(current_user, "company_id", None)
     user_tenant_id = getattr(user, "company_id", None)
@@ -38,8 +43,8 @@ def generate_qr_code(totp_uri):
 @login_required
 def dashboard():
     """Render the project dashboard and handle team management."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only project managers can access this dashboard.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('auth.home'))
 
     add_user_form = AddUserForm()
@@ -125,8 +130,8 @@ def dashboard():
 @login_required
 def edit_user():
     """Handle editing a team member."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only project managers can edit team members.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     user_id = request.form.get('user_id')
@@ -175,16 +180,13 @@ def edit_user():
 @login_required
 def update_role():
     """Update an operational team member's department role within the current company."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only the company manager can change team roles.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('role_workspace.my_workspace'))
 
-    member = User.query.filter_by(
-        id=request.form.get('user_id'),
-        company_name=current_user.company_name,
-    ).first_or_404()
-    if member.id == current_user.id or member.access_level == AccessLevel.project_manager:
-        flash('The company owner role cannot be changed here.', 'danger')
+    member = tenant_query(User).filter_by(id=request.form.get('user_id')).first_or_404()
+    if member.id == current_user.id or member.is_company_admin:
+        flash('The Company Admin role cannot be changed here.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     allowed_roles = {
@@ -215,19 +217,19 @@ def update_role():
 @login_required
 def delete_user():
     """Handle deleting a team member."""
-    if current_user.access_level != AccessLevel.project_manager:
-        flash('Only project managers can delete team members.', 'danger')
+    if not _can_manage_company_team():
+        flash('Company administrator access is required.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     user_id = request.form.get('user_id')
-    user = User.query.get_or_404(user_id)
+    user = tenant_query(User).filter_by(id=user_id).first_or_404()
     
     if not _same_company(user):
         flash('You can only delete users from your company.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
     
-    if user.access_level == AccessLevel.project_manager:
-        flash('Cannot delete a project manager.', 'danger')
+    if user.id == current_user.id or user.is_company_admin:
+        flash('A Company Admin cannot be removed through team-member deletion.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     try:
