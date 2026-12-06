@@ -2,7 +2,7 @@
 
 import http.client
 
-from models import ContactInquiry
+from models import ContactInquiry, User, AccessLevel, CompanyRegistry, db
 
 
 class FakeRedis:
@@ -275,17 +275,20 @@ def test_sales_inquiry_inbox_is_admin_only(app, client):
     assert denied.status_code == 302
 
 
-def test_homepage_integrates_workflow_preview_and_pricing(client):
+def test_homepage_integrates_workflow_preview_without_showing_subscription_prices(client):
     response = client.get("/")
 
     assert response.status_code == 200
     page = response.get_data(as_text=True)
     assert 'id="sample-workflow"' in page
-    assert 'id="pricing"' in page
+    assert 'id="pricing"' not in page
     assert "Product preview" in page
-    assert "Starter" in page
-    assert "Professional" in page
-    assert "Business" in page
+    assert "Starter" not in page
+    assert "Professional" not in page
+    assert "Business" not in page
+    assert "$19" not in page
+    assert "$49" not in page
+    assert "$99" not in page
     assert "Every project has a story." in page
     assert "What if every team could see the same material story?" in page
     assert "Suppliers need to be seen." in page
@@ -295,16 +298,80 @@ def test_homepage_integrates_workflow_preview_and_pricing(client):
     assert "420 m = 200 m + 220 m" in page
     assert 'href="/demo"' not in page
     assert 'href="/pricing"' not in page
+    assert "Pricing" not in page
 
 
-def test_legacy_demo_and_pricing_urls_redirect_to_homepage_sections(client):
+def test_demo_compatibility_url_still_redirects_to_homepage_sample(client):
     demo = client.get("/demo", follow_redirects=False)
-    pricing = client.get("/pricing", follow_redirects=False)
 
     assert demo.status_code == 302
     assert demo.headers["Location"].endswith("/#sample-workflow")
-    assert pricing.status_code == 302
-    assert pricing.headers["Location"].endswith("/#pricing")
+
+
+def _create_company_user(app, client, is_company_admin):
+    with app.app_context():
+        company = CompanyRegistry(
+            company_name="Pricing Test Company",
+            normalized_name="pricing test company",
+            company_type="execution_company",
+        )
+        db.session.add(company)
+        db.session.flush()
+        user = User(
+            company_name="Pricing Test Company",
+            company_email=(
+                "admin-pricing@example.test" if is_company_admin
+                else "member-pricing@example.test"
+            ),
+            full_name="Pricing Test User",
+            company_address="Test Address",
+            country="US",
+            access_level=AccessLevel.project_manager,
+            is_company_admin=is_company_admin,
+            trial_started_at=None,
+            trial_ends_at=None,
+            subscription_plan="trial",
+            subscription_status="trial",
+        )
+        db.session.add(user)
+        db.session.flush()
+        if is_company_admin:
+            company.admin_user_id = user.id
+        db.session.commit()
+        user_id = user.id
+
+    with client.session_transaction() as session:
+        session["_user_id"] = str(user_id)
+        session["_fresh"] = True
+        session["auth_version"] = 0
+
+
+def test_pricing_page_requires_authenticated_company_administrator(client):
+    response = client.get("/pricing", follow_redirects=False)
+    assert response.status_code == 302
+    assert "/auth/login" in response.headers["Location"]
+
+
+def test_company_administrator_can_view_separate_pricing_page(app, client):
+    _create_company_user(app, client, is_company_admin=True)
+
+    response = client.get("/pricing")
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "Choose the right plan for your company" in page
+    assert "$19" in page
+    assert "$49" in page
+    assert "$99" in page
+    assert "online checkout and automatic payment processing are not enabled" in page
+    assert "Back to Control Center" in page
+
+
+def test_regular_company_member_cannot_open_pricing_page(app, client):
+    _create_company_user(app, client, is_company_admin=False)
+
+    response = client.get("/pricing", follow_redirects=False)
+    assert response.status_code == 302
+    assert "workspace" in response.headers["Location"].lower()
 
 def test_supplier_marketplace_is_publicly_discoverable(client):
     homepage = client.get("/")
