@@ -123,8 +123,8 @@ def workspace_kpis(role):
     supplier_query = User.query.filter_by(access_level=AccessLevel.supplier)
     user_query = User.query
     if not getattr(current_user, "is_admin", False):
-        supplier_query = supplier_query.filter(User.company_name == current_user.company_name)
-        user_query = user_query.filter(User.company_name == current_user.company_name)
+        supplier_query = supplier_query.filter(User.company_id == current_user.company_id)
+        user_query = user_query.filter(User.company_id == current_user.company_id)
     suppliers = _safe_count(lambda: supplier_query.count())
     users = _safe_count(lambda: user_query.count())
     pending_warehouse = _safe_count(lambda: _company_query(WarehouseInventory).filter(
@@ -156,7 +156,7 @@ def workspace_kpis(role):
             ("Pending MR Reviews", pending_mrs),
             ("Overdue Need Dates", overdue_mrs),
             ("Total Material Requisitions", total_mrs),
-            ("Company Projects", _safe_count(lambda: Project.query.filter_by(company_name=current_user.company_name).count())),
+            ("Company Projects", _safe_count(lambda: _company_query(Project).count())),
         ],
         "procurement": [
             ("Pending Requisitions", pending_mrs),
