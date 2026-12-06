@@ -34,6 +34,8 @@ window.MaterialHubKPIs = {{ workspace_kpis|default([])|tojson }};
       <a href="{{ url_for('project_dashboard.dashboard') }}">Team & Roles</a>
       <a href="{{ url_for('material_requisitions.material_requisitions') }}">Material Requisitions</a>
       <a href="{{ url_for('purchase_order.purchase_order') }}">Purchase Orders</a>
+      <a href="{{ url_for('delivery.delivery_order') }}">Logistics & Delivery</a>
+      <a href="{{ url_for('quality_control.quality_control') }}">Quality Control</a>
       <a href="{{ url_for('warehouse.warehouse_operations') }}">Warehouse</a>
       <a href="{{ url_for('control_center.dashboard') }}">Material Readiness</a>
     </div>
