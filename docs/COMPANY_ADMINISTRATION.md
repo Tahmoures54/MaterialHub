@@ -6,7 +6,8 @@ MaterialHub distinguishes tenant-level administration from platform-wide adminis
 - **Company Admin** is represented by `User.is_company_admin` and `CompanyRegistry.admin_user_id`. The first registrant of a new company receives this role for that company only.
 - Company Admin accounts remain tenant-scoped. They do not inherit platform-wide data access.
 - Existing tenants are migrated by assigning the earliest registered user (lowest user ID) as their initial Company Admin.
-- The registry pointer is unique and nullable. A deleted/deactivated administrator can be reassigned through a future audited administration workflow.
+- The registry pointer is unique and nullable. Company Admin transfer requires an action by the currently assigned administrator and is recorded in application logs.
+- Company Admins can submit a company deletion request. Platform Super Admins can approve or reject it; approval is recorded with reviewer, timestamp, and note. Approval does not erase data automatically. Actual tenant purge remains a separate, explicitly verified operation.
 
 The initial registration flow creates the registry, user, and administrator pointer in one database transaction. A duplicate company-name race therefore cannot create two initial administrators.
 
