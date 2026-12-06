@@ -43,6 +43,25 @@ def upgrade():
 
     # Preserve existing tenants: designate the earliest registered account
     # belonging to each tenant as its initial Company Admin.
+    op.create_table(
+        "company_deletion_request",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("company_id", sa.Integer(), nullable=True),
+        sa.Column("company_name", sa.String(length=100), nullable=False),
+        sa.Column("requested_by_user_id", sa.Integer(), nullable=True),
+        sa.Column("status", sa.String(length=20), nullable=False, server_default="pending"),
+        sa.Column("reason", sa.Text(), nullable=True),
+        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
+        sa.Column("reviewed_by_user_id", sa.Integer(), nullable=True),
+        sa.Column("reviewed_at", sa.DateTime(), nullable=True),
+        sa.Column("review_note", sa.Text(), nullable=True),
+        sa.ForeignKeyConstraint(["company_id"], ["company_registry.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["requested_by_user_id"], ["user.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["reviewed_by_user_id"], ["user.id"], ondelete="SET NULL"),
+    )
+    op.create_index("ix_company_deletion_request_company_id", "company_deletion_request", ["company_id"])
+    op.create_index("ix_company_deletion_request_status", "company_deletion_request", ["status"])
+
     op.execute(
         """
         UPDATE company_registry AS company
@@ -73,6 +92,9 @@ def upgrade():
 
 
 def downgrade():
+    op.drop_index("ix_company_deletion_request_status", table_name="company_deletion_request")
+    op.drop_index("ix_company_deletion_request_company_id", table_name="company_deletion_request")
+    op.drop_table("company_deletion_request")
     op.drop_index("uq_company_registry_admin_user", table_name="company_registry")
     op.drop_constraint(
         "fk_company_registry_admin_user",
