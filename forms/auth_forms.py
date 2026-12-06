@@ -24,7 +24,7 @@ def validate_company_phone(form, field):
 
 def validate_store_name(form, field):
     """Ensure store_name is provided for suppliers."""
-    if form.access_level.data == 'supplier' and not field.data:
+    if form.company_type.data == 'supply_manager' and not field.data:
         raise ValidationError('Store name is required for suppliers.')
 
 class RegisterForm(FlaskForm):
@@ -47,15 +47,13 @@ class RegisterForm(FlaskForm):
     ])
     country = SelectField('Country', choices=[('', 'Select a country')] + [(code, name) for name, code in sorted(COUNTRY_CODES.items())],
                          validators=[DataRequired(message='Please select a country.')])
-    # Public registration is for organizations only. Department roles are
-    # assigned later by the company administrator when inviting team members.
-    # project_manager remains the legacy internal access level for an
-    # execution-company owner; it is not presented as the registrant's role.
-    access_level = SelectField('Company type', choices=[
-        ('', 'Select your company type'),
-        ('project_manager', 'Execution company'),
-        ('supplier', 'Supplier')
-    ], validators=[DataRequired(message='Please select your company type.')])
+    # Public registration creates one of two administrator account types.
+    # Department access is assigned later by the tenant administrator.
+    company_type = SelectField('Account type', choices=[
+        ('', 'Select your account type'),
+        ('company_admin', 'Company Admin — Execution Company'),
+        ('supply_manager', 'Supply Manager — Supplier Company')
+    ], validators=[DataRequired(message='Please select your account type.')])
     store_name = StringField('Store Name', validators=[
         Optional(), validate_store_name, Length(max=100)
     ])
