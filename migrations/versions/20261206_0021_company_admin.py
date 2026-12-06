@@ -44,6 +44,22 @@ def upgrade():
     # Preserve existing tenants: designate the earliest registered account
     # belonging to each tenant as its initial Company Admin.
     op.create_table(
+        "company_admin_audit_event",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("company_id", sa.Integer(), nullable=True),
+        sa.Column("actor_user_id", sa.Integer(), nullable=True),
+        sa.Column("previous_admin_user_id", sa.Integer(), nullable=True),
+        sa.Column("new_admin_user_id", sa.Integer(), nullable=True),
+        sa.Column("action", sa.String(length=40), nullable=False),
+        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
+        sa.ForeignKeyConstraint(["company_id"], ["company_registry.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["actor_user_id"], ["user.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["previous_admin_user_id"], ["user.id"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(["new_admin_user_id"], ["user.id"], ondelete="SET NULL"),
+    )
+    op.create_index("ix_company_admin_audit_event_company_id", "company_admin_audit_event", ["company_id"])
+
+    op.create_table(
         "company_deletion_request",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("company_id", sa.Integer(), nullable=True),
@@ -92,6 +108,8 @@ def upgrade():
 
 
 def downgrade():
+    op.drop_index("ix_company_admin_audit_event_company_id", table_name="company_admin_audit_event")
+    op.drop_table("company_admin_audit_event")
     op.drop_index("ix_company_deletion_request_status", table_name="company_deletion_request")
     op.drop_index("ix_company_deletion_request_company_id", table_name="company_deletion_request")
     op.drop_table("company_deletion_request")
