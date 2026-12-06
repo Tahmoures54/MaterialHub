@@ -167,29 +167,4 @@
   });
 })();
 </script>
-{% endblock %} : '') + x[r[1]] + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
-      document.getElementById('marketCompare').style.display = 'block';
-      document.getElementById('marketCompare').scrollIntoView({behavior:'smooth',block:'start'});
-    });
-    document.getElementById('marketCompareClear').addEventListener('click', () => {
-      marketCompare.clear();
-      document.querySelectorAll('.market-compare').forEach(cb => cb.checked = false);
-      document.getElementById('marketCompare').style.display = 'none';
-      marketCompareUpdate();
-    });
-    marketCompareUpdate();
-
-    // Add slide-in animation for flash messages
-    document.addEventListener('DOMContentLoaded', () => {
-        const flashMessages = document.querySelectorAll('.flash-message');
-        flashMessages.forEach((msg, index) => {
-            setTimeout(() => {
-                msg.classList.add('show');
-                setTimeout(() => {
-                    msg.classList.remove('show');
-                }, 3500 + index * 500);
-            }, index * 200);
-        });
-    });
-</script>
 {% endblock %}
