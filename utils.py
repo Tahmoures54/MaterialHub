@@ -56,7 +56,7 @@ def company_filter(query, model, *, allow_admin: bool = False):
         return query.filter(model.company_id == tenant_id)
     if hasattr(model, 'company_name'):
         return query.filter(model.company_name == current_user.company_name)
-    return query.filter(db.false())
+    return query.filter(False)
 
 
 def tenant_query(model, *, allow_admin: bool = False):
@@ -83,12 +83,13 @@ def require_same_tenant(record, *, allow_admin: bool = False):
         return record
     tenant_id = getattr(current_user, 'company_id', None)
     record_tenant_id = getattr(record, 'company_id', None)
-    if tenant_id is not None and record_tenant_id is not None:
-        if record_tenant_id != tenant_id:
+    if tenant_id is not None:
+        if record_tenant_id is None or record_tenant_id != tenant_id:
             abort(404)
-    elif hasattr(record, 'company_name') and record.company_name != current_user.company_name:
-        abort(404)
-    elif tenant_id is None and not hasattr(record, 'company_name'):
+    elif hasattr(record, 'company_name'):
+        if record.company_name != current_user.company_name:
+            abort(404)
+    else:
         abort(404)
     return record
 
