@@ -123,8 +123,12 @@ jobs:
           ready = client.get("/health/ready")
           assert ready.status_code == 200, ready.get_data(as_text=True)
           assert client.get("/").status_code == 200
-          assert client.get("/demo").status_code == 200
-          assert client.get("/pricing").status_code == 200
+          demo = client.get("/demo", follow_redirects=False)
+          pricing = client.get("/pricing", follow_redirects=False)
+          assert demo.status_code == 302
+          assert demo.headers["Location"].endswith("/#sample-workflow")
+          assert pricing.status_code == 302
+          assert pricing.headers["Location"].endswith("/#pricing")
           assert client.get("/contact").status_code == 200
           assert client.get("/robots.txt").status_code == 200
           assert client.get("/sitemap.xml").status_code == 200
