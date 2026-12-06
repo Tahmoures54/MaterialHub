@@ -28,8 +28,13 @@ window.MaterialHubKPIs = {{ workspace_kpis|default([])|tojson }};
 </script>
 <div class="mh-page">
   <section class="mh-workspace-hero">
+    {% if workspace_role == 'company_admin' %}
+    <h1>Company Admin Workspace</h1>
+    <p class="mh-muted">Manage your company team and oversee its material workflow, from engineering requests through purchasing, receipt and warehouse issue.</p>
+    {% else %}
     <h1>Company Operations</h1>
-    <p class="mh-muted">Set up your team, then follow every material from engineering request through purchasing, receipt and warehouse issue.</p>
+    <p class="mh-muted">Follow every material from engineering request through purchasing, receipt and warehouse issue.</p>
+    {% endif %}
     <div class="mh-workspace-nav">
       <a href="{{ url_for('project_dashboard.dashboard') }}">Team & Roles</a>
       <a href="{{ url_for('material_requisitions.material_requisitions') }}">Material Requisitions</a>
