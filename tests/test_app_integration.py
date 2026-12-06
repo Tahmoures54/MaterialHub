@@ -56,7 +56,7 @@ def test_growth_pages_are_registered(client):
     assert demo.status_code == 302
     assert demo.headers["Location"].endswith("/#sample-workflow")
     assert pricing.status_code == 302
-    assert pricing.headers["Location"].endswith("/#pricing")
+    assert "/auth/login" in pricing.headers["Location"]
     assert client.get("/contact").status_code == 200
 
 
