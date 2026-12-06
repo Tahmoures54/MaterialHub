@@ -31,10 +31,10 @@ def upgrade():
     op.execute(
         """
         INSERT INTO company_registry (company_name, normalized_name)
-        SELECT MIN(company_name), LOWER(TRIM(company_name))
+        SELECT MIN(company_name), LOWER(regexp_replace(BTRIM(company_name), '[[:space:]]+', ' ', 'g'))
         FROM "user"
-        WHERE company_name IS NOT NULL AND TRIM(company_name) <> ''
-        GROUP BY LOWER(TRIM(company_name))
+        WHERE company_name IS NOT NULL AND BTRIM(company_name) <> ''
+        GROUP BY LOWER(regexp_replace(BTRIM(company_name), '[[:space:]]+', ' ', 'g'))
         ON CONFLICT (normalized_name) DO NOTHING
         """
     )
