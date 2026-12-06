@@ -209,10 +209,10 @@ def main() -> None:
                 text("SELECT version_num FROM alembic_version")
             ).scalars().all()
 
-        if revisions != ["20261017_0018"]:
+        if revisions != ["20261206_0019"]:
             raise RuntimeError(
                 "Database migration verification failed; expected revision "
-                "20261017_0018, found " + repr(revisions)
+                "20261206_0019, found " + repr(revisions)
             )
 
         print(
