@@ -81,7 +81,11 @@ def dashboard():
                 is_admin=False,
                 is_company_admin=False,
                 store_name=None,
-                project_id=None
+                project_id=None,
+                trial_started_at=current_user.trial_started_at,
+                trial_ends_at=current_user.trial_ends_at,
+                subscription_plan=current_user.subscription_plan,
+                subscription_status=current_user.subscription_status,
             )
             db.session.add(new_user)
             db.session.commit()
