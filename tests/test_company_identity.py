@@ -6,7 +6,8 @@ from werkzeug.exceptions import NotFound
 
 from extensions import db
 from models import CompanyRegistry, Project, User
-from utils import require_same_tenant, tenant_query
+from models_intelligence import ThreeWayMatch
+from utils import company_filter, require_same_tenant, tenant_query
 from tests.test_app_integration import _persist_user
 
 
@@ -71,3 +72,14 @@ def test_company_id_foreign_key_is_present_on_tenant_owned_tables(app):
                 and fk["referred_table"] == "company_registry"
                 for fk in foreign_keys
             ), table
+
+
+def test_company_filter_scopes_child_model_without_company_name(app):
+    tenant = _persist_user(app, "child-scope@example.com", company="Child Scope EPC")
+    with app.app_context():
+        authenticated_user = db.session.get(User, tenant.id)
+        with app.test_request_context("/"):
+            login_user(authenticated_user)
+            scoped = company_filter(ThreeWayMatch.query, ThreeWayMatch)
+            sql = str(scoped.statement)
+            assert "three_way_match.company_id" in sql
