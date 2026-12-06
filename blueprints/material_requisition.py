@@ -80,6 +80,8 @@ def api_create_material_requisitions():
             if not material:
                 return jsonify({'error': 'Each MR line must select a valid Material Master item.'}), 400
             row = dict(row)
+            # Engineering may submit a request, never pre-approve it via the payload.
+            row['status'] = ApprovalStatus.pending.value
             row['material_id'] = material.id
             row['item_code'] = material.material_code
             row['material_description'] = material.description
@@ -198,6 +200,8 @@ def api_upload_csv():
             if not material:
                 raise ValueError('Each CSV row must contain a valid Material Master ID or Material Code.')
             row = dict(row)
+            # CSV imports follow the same approval gate as manually submitted MRs.
+            row['status'] = ApprovalStatus.pending.value
             row['material_id'] = material.id
             row['item_code'] = material.material_code
             row['material_description'] = material.description
