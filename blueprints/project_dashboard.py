@@ -79,6 +79,7 @@ def dashboard():
                 qr_code_base64=None,
                 totp_confirmed=False,
                 is_admin=False,
+                is_company_admin=False,
                 store_name=None,
                 project_id=None
             )
@@ -139,6 +140,10 @@ def edit_user():
     
     if not _same_company(user):
         flash('You can only edit users from your company.', 'danger')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    if user.is_company_admin or user.id == current_user.id:
+        flash('Company Admin accounts cannot be edited through team-member management.', 'danger')
         return redirect(url_for('project_dashboard.dashboard'))
 
     form = AddUserForm()
