@@ -285,7 +285,7 @@ def test_homepage_integrates_workflow_preview_without_showing_subscription_price
     assert "Product preview" in page
     assert "Starter" not in page
     assert "Professional" not in page
-    assert "Business" not in page
+    assert 'class="lp-price-card"' not in page
     assert "$19" not in page
     assert "$49" not in page
     assert "$99" not in page
