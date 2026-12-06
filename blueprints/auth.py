@@ -105,6 +105,7 @@ def register():
             company_registry = CompanyRegistry(
                 company_name=form.company_name.data.strip(),
                 normalized_name=normalized_company_name,
+                company_type=('supplier' if form.company_type.data == 'supply_manager' else 'execution_company'),
             )
             db.session.add(company_registry)
             db.session.flush()
@@ -119,8 +120,10 @@ def register():
                 full_name=form.full_name.data,
                 company_address=form.company_address.data,
                 country=form.country.data,
-                access_level=AccessLevel[form.access_level.data],
-                store_name=form.store_name.data if form.access_level.data == 'supplier' else None,
+                # Preserve the operational permission model while storing the
+                # administrator account type independently on the tenant.
+                access_level=(AccessLevel.supplier if form.company_type.data == 'supply_manager' else AccessLevel.project_manager),
+                store_name=form.store_name.data if form.company_type.data == 'supply_manager' else None,
                 is_admin=bool(os.environ.get('ADMIN_EMAIL', '').strip()) and
                          form.company_email.data.strip().lower() == os.environ.get('ADMIN_EMAIL', '').strip().lower(),
                 is_company_admin=True,
