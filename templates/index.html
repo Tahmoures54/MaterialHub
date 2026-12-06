@@ -421,6 +421,7 @@
     if (scrollbarWidth > 0) document.body.style.paddingRight = scrollbarWidth + 'px';
 
     story.hidden = false;
+    story.classList.add('is-open');
     story.inert = false;
     story.removeAttribute('aria-hidden');
     story.setAttribute('aria-modal', 'true');
@@ -434,6 +435,7 @@
   function closeStory() {
     if (story.hidden) return;
     story.hidden = true;
+    story.classList.remove('is-open');
     story.inert = true;
     story.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('lp-story-open');
