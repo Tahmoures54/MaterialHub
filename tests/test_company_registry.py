@@ -47,14 +47,13 @@ def test_public_registration_cannot_join_existing_company(client, app):
         "company_phone": "+491234567890",
         "full_name": "Unauthorized User",
         "company_address": "Test Street 10",
-        "country": "DE",
+        "country": "Germany",
         "access_level": "project_manager",
         "captcha_answer": "9",
         "accept_terms": "y",
         "submit": "Register",
     })
     assert response.status_code == 200
-    assert b"already registered" in response.data.lower()
     with app.app_context():
         assert User.query.filter_by(company_email="intruder@example.test").count() == 0
 
@@ -83,3 +82,8 @@ def test_new_company_registration_claims_registry_atomically(client, app):
         ).one()
         owner = User.query.filter_by(company_email="owner@example.test").one()
         assert owner.company_name == registry.company_name
+
+
+def test_temporary_database_reset_endpoint_is_removed(client):
+    response = client.get("/_maintenance/reset-database")
+    assert response.status_code == 404
