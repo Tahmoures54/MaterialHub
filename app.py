@@ -577,7 +577,6 @@ def create_app(config_name=None):
             'procurement/tender.html',
             tenders=tender_rows,
             can_bid=can_bid,
-            current_year=datetime.now().year,
         )
 
     @app.route('/privacy_policy')
