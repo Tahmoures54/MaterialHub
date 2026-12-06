@@ -22,7 +22,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 - Main CI run #487 passed Quality, PostgreSQL Integration and Docker/Trivy for commit `97fae401`.
 - PR #10 added optional sales inquiry notifications; its SMTP transport was replaced by a low-volume Resend API integration in the current pending change.
 - Vercel deployment `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm` was reported READY for commit `97fae401`; live health and readiness endpoints returned HTTP 200.
-- Release migration target: `20261206_0019`; verify `company_registry` exists after deployment.
+- Release migration target: `20261206_0020`; verify `company_registry` and company_id columns on all tenant and child tables after deployment.
 - The verified production hostname is `https://material-hub-pied.vercel.app`.
 - No destructive database reset was performed.
 - A READY deployment and green CI do not replace the live acceptance tests below.
@@ -39,7 +39,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 ## 4. Database and backups
 
-- Confirm the single Alembic head is `20261206_0019` and `company_registry` exists.
+- Confirm the single Alembic head is `20261206_0020`, `company_registry` exists, and all 33 tenant-owned tables have company_id.
 - Apply migrations through the controlled deployment process; never edit an already-applied migration.
 - Do not run database reset or demo-seed commands against Production.
 - CI validates migrations and backup/restore against isolated PostgreSQL test databases.
