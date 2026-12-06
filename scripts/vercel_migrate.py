@@ -196,12 +196,30 @@ def main() -> None:
         engine = current_app.extensions["sqlalchemy"].engine
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
-        required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry", "company_id"}
+        required_tables = {"alembic_version", "user", "account_recovery_token", "company_registry"}
         missing = sorted(required_tables - tables)
         if missing:
             raise RuntimeError(
                 "Database migration verification failed; missing tables: "
                 + ", ".join(missing)
+            )
+
+        tenant_tables = (
+            "project", "document_sequence", "material_requisition", "material_master",
+            "supplier_material", "purchase_order", "quality_control", "delivery",
+            "packing_list", "goods_receipt", "osd_report", "warehouse_inventory",
+            "warehouse_transaction", "approval", "tender", "bid", "user",
+            "report_share", "material_request",
+        )
+        missing_company_id = [
+            table for table in tenant_tables
+            if table not in tables
+            or "company_id" not in {column["name"] for column in inspector.get_columns(table)}
+        ]
+        if missing_company_id:
+            raise RuntimeError(
+                "Database migration verification failed; company_id missing from: "
+                + ", ".join(missing_company_id)
             )
 
         with engine.connect() as conn:
