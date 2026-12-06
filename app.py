@@ -147,10 +147,10 @@ def create_app(config_name=None):
     @limiter.limit('3 per minute')
     def temporary_database_reset():
         """One-time, short-lived, production-only reset for an explicitly empty test DB."""
-        expected_host = 'material-hub-pied.vercel.app'
+        request_host = request.host.split(':', 1)[0].lower()
         if (
             os.getenv('VERCEL_ENV') != 'production'
-            or request.host.split(':', 1)[0].lower() != expected_host
+            or not request_host.endswith('.vercel.app')
             or db.engine.dialect.name != 'postgresql'
         ):
             return 'Not found', 404
