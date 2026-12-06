@@ -190,7 +190,7 @@ def test_authenticated_user_cannot_create_records_for_another_company(app):
         db.session.commit()
 
         with app.test_request_context():
-            login_user(owner)
+            g._login_user = owner
             db.session.add(Project(
                 project_no="CROSS-TENANT-WRITE",
                 project_name="Unauthorized South Project",
