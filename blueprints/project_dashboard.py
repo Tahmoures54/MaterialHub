@@ -100,6 +100,13 @@ def dashboard():
         has_all_managers=team_ready,
         covered_roles=covered_roles,
         required_roles=required_roles,
+        team_role_choices=[
+            (AccessLevel.engineering.value, 'Engineering'),
+            (AccessLevel.purchase.value, 'Procurement & Purchasing'),
+            (AccessLevel.delivery.value, 'Logistics & Delivery'),
+            (AccessLevel.quality.value, 'Quality Control'),
+            (AccessLevel.warehouse.value, 'Warehouse & Inventory'),
+        ],
         qr_code=qr_code,
         totp_secret=totp_secret,
         current_year=datetime.now().year
@@ -153,6 +160,47 @@ def edit_user():
                 flash(f"Error in {field}: {error}", 'danger')
 
     return redirect(url_for('project_dashboard.dashboard'))
+
+
+@project_dashboard_bp.route('/update_role', methods=['POST'])
+@login_required
+def update_role():
+    """Update an operational team member's department role within the current company."""
+    if current_user.access_level != AccessLevel.project_manager:
+        flash('Only the company manager can change team roles.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    member = User.query.filter_by(
+        id=request.form.get('user_id'),
+        company_name=current_user.company_name,
+    ).first_or_404()
+    if member.id == current_user.id or member.access_level == AccessLevel.project_manager:
+        flash('The company owner role cannot be changed here.', 'danger')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    allowed_roles = {
+        AccessLevel.engineering,
+        AccessLevel.purchase,
+        AccessLevel.delivery,
+        AccessLevel.quality,
+        AccessLevel.warehouse,
+    }
+    try:
+        selected_role = AccessLevel(request.form.get('role', ''))
+        if selected_role not in allowed_roles:
+            raise ValueError('Unsupported department role')
+        member.access_level = selected_role
+        db.session.commit()
+        logger.info(
+            "Team role changed (member_id=%s, role=%s, by_user_id=%s)",
+            member.id, selected_role.value, current_user.id
+        )
+        flash('Team member role updated.', 'success')
+    except ValueError:
+        db.session.rollback()
+        flash('Choose a valid department role.', 'danger')
+    return redirect(url_for('project_dashboard.dashboard'))
+
 
 @project_dashboard_bp.route('/delete_user', methods=['POST'])
 @login_required
