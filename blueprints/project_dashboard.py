@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
-from models import db, User, AccessLevel, CompanyRegistry
+from models import db, User, AccessLevel, CompanyRegistry, CompanyDeletionRequest
 from utils import tenant_query
 from forms.user_forms import AddUserForm
 import pyotp
@@ -286,3 +286,39 @@ def transfer_company_admin():
         logger.exception("Company Admin transfer failed (company_id=%s)", current_user.company_id)
         flash('The administrator transfer could not be completed.', 'danger')
     return redirect(url_for('role_workspace.my_workspace'))
+
+
+@project_dashboard_bp.route('/request_company_deletion', methods=['POST'])
+@login_required
+def request_company_deletion():
+    """Submit a tenant deletion request; never delete tenant data from this route."""
+    if not _can_manage_company_team():
+        flash('Only the Company Admin can request company deletion.', 'danger')
+        return redirect(url_for('role_workspace.my_workspace'))
+
+    if not current_user.company_id:
+        flash('The company identity could not be verified.', 'danger')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    pending = CompanyDeletionRequest.query.filter_by(
+        company_id=current_user.company_id,
+        status='pending',
+    ).first()
+    if pending:
+        flash('A company deletion request is already awaiting Platform Super Admin review.', 'info')
+        return redirect(url_for('project_dashboard.dashboard'))
+
+    deletion_request = CompanyDeletionRequest(
+        company_id=current_user.company_id,
+        company_name=current_user.company_name,
+        requested_by_user_id=current_user.id,
+        reason=(request.form.get('reason') or '').strip()[:2000] or None,
+    )
+    db.session.add(deletion_request)
+    db.session.commit()
+    logger.warning(
+        "Company deletion requested (company_id=%s, requested_by_user_id=%s, request_id=%s)",
+        current_user.company_id, current_user.id, deletion_request.id
+    )
+    flash('Your request was sent to the Platform Super Admin. No company data has been deleted.', 'success')
+    return redirect(url_for('project_dashboard.dashboard'))
