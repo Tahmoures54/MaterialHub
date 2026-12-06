@@ -524,9 +524,15 @@ def test_material_requisition_approval_is_a_one_way_controlled_transition(client
         "quantity": 4,
         "project_no": "MR-LOCK-PRJ",
         "discipline": "Piping",
+        "status": "approved",  # must be ignored on both JSON and CSV submission paths
     })
     assert created.status_code == 201, created.get_json()
     mr_no = created.get_json()["mr_nos"][0]
+    with app.app_context():
+        submitted_mr = MaterialRequisition.query.filter_by(
+            mr_no=mr_no, company_name="MR Lock EPC"
+        ).one()
+        assert submitted_mr.status == ApprovalStatus.pending
 
     # Engineering cannot bypass the approval endpoint by changing status in an edit.
     forged = client.put(
