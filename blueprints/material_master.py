@@ -186,6 +186,44 @@ def api_global_create():
         return jsonify({"error": "Failed to publish global material."}), 500
 
 
+@material_master_bp.route("/api/material-library/global/<int:global_id>", methods=["PUT"])
+@login_required
+def api_global_update(global_id):
+    if not current_user.is_admin:
+        return jsonify({"error": "Only the platform administrator can update global reference materials."}), 403
+    try:
+        data = request.get_json(silent=True) or {}
+        validate_csrf(data.get("csrf_token"))
+        row = GlobalMaterial.query.filter_by(id=global_id, status="published").first()
+        if row is None:
+            return jsonify({"error": "Published global material not found."}), 404
+        payload = _payload(data)
+        fp = _fingerprint(payload)
+        duplicate = GlobalMaterial.query.filter(
+            GlobalMaterial.fingerprint == fp,
+            GlobalMaterial.id != row.id,
+            GlobalMaterial.status == "published",
+        ).first()
+        if duplicate:
+            return jsonify({"error": "Another published global material has the same technical identity.", "duplicate": duplicate.to_dict()}), 409
+        payload["status"] = "published"
+        for key, value in payload.items():
+            setattr(row, key, value)
+        row.fingerprint = fp
+        db.session.commit()
+        return jsonify({"message": "Global reference material updated.", "material": row.to_dict()})
+    except CSRFError:
+        db.session.rollback()
+        return jsonify({"error": "Invalid CSRF token."}), 403
+    except (TypeError, ValueError) as exc:
+        db.session.rollback()
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        db.session.rollback()
+        logger.exception("Global material update failed")
+        return jsonify({"error": "Failed to update global material."}), 500
+
+
 @material_master_bp.route("/api/material-library/global/<int:global_id>/import", methods=["POST"])
 @login_required
 def api_global_import(global_id):
