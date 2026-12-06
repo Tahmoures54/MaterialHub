@@ -10,7 +10,8 @@
     </div>
     <div class="mm-actions">
       <button class="btn btn-light border" id="exportMaterials"><i class="fas fa-file-csv me-2"></i>Export</button>
-      {% if can_write %}<button class="btn btn-primary" id="newMaterial"><i class="fas fa-plus me-2"></i>New Material</button>{% endif %}
+      {% if can_write %}<button class="btn btn-primary" id="newMaterial"><i class="fas fa-plus me-2"></i>New Company Material</button>{% endif %}
+      {% if is_platform_admin %}<button class="btn btn-outline-primary" id="newGlobalMaterial"><i class="fas fa-globe me-2"></i>Publish Global Material</button>{% endif %}
     </div>
   </header>
 
@@ -21,6 +22,11 @@
     <div><small>Families</small><strong id="statFamilies">0</strong></div>
   </section>
 
+  <div class="mm-library-switch" role="group" aria-label="Material library">
+    <button class="active" id="companyLibraryTab" type="button"><i class="fas fa-building me-2"></i>Company Library</button>
+    <button id="globalLibraryTab" type="button"><i class="fas fa-globe me-2"></i>Global Library</button>
+  </div>
+
   <section class="mm-card">
     <div class="mm-toolbar">
       <div class="mm-search"><i class="fas fa-search"></i><input id="materialSearch" placeholder="Search code, name, description or manufacturer part number…"></div>
@@ -28,11 +34,18 @@
       <select id="statusFilter" class="form-select"><option value="">All status</option><option value="active">Active</option><option value="archived">Archived</option></select>
       <button class="btn btn-light border" id="refreshMaterials"><i class="fas fa-sync-alt"></i></button>
     </div>
-    <div class="mm-note"><i class="fas fa-shield-alt"></i><span><strong>How coding works:</strong> MaterialHub assigns a permanent <strong>MAT-######</strong> code. Project, vendor and warehouse are never embedded in the material code. UNSPSC, eCl@ss and ETIM are stored as optional industry mappings.</span></div>
-    <div class="table-responsive">
+    <div class="mm-note" id="companyLibraryNote"><i class="fas fa-shield-alt"></i><span><strong>Company library:</strong> Your organization owns these records and internal MAT codes. Materials imported from the public library receive a separate company code; edits here never change the public reference.</span></div>
+    <div class="table-responsive" id="companyMaterialsView">
       <table class="table mm-table align-middle">
         <thead><tr><th>Material Code</th><th>Material</th><th>Family</th><th>Technical Identity</th><th>Classification</th><th>Status</th><th></th></tr></thead>
         <tbody id="materialsBody"><tr><td colspan="7" class="text-center text-muted py-5">Loading material master…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="mm-note d-none" id="globalLibraryNote"><i class="fas fa-globe"></i><span><strong>Global reference library:</strong> Browse published reference materials and add them directly to your company library. No MaterialHub approval is needed for importing. Your company code and local edits remain independent.</span></div>
+    <div class="table-responsive d-none" id="globalMaterialsView">
+      <table class="table mm-table align-middle">
+        <thead><tr><th>Global Code</th><th>Material</th><th>Family</th><th>Technical Identity</th><th>Classification</th><th>Status</th><th></th></tr></thead>
+        <tbody id="globalMaterialsBody"><tr><td colspan="7" class="text-center text-muted py-5">Loading global library…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -109,7 +122,7 @@
 {% endif %}
 
 <style>
-.mm-page{max-width:1500px;margin:0 auto}.mm-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:8px 0 22px}.mm-eyebrow{display:block;color:#0e7490;font-size:.7rem;font-weight:800;letter-spacing:.13em;margin-bottom:5px}.mm-hero h1{margin:0;font-size:1.85rem;font-weight:800;letter-spacing:-.03em}.mm-hero p{margin:7px 0 0;color:#64748b}.mm-actions{display:flex;gap:8px}.mm-actions .btn-primary{background:#0e7490;border-color:#0e7490}.mm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.mm-stats>div{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:16px 18px}.mm-stats small{display:block;color:#64748b;font-size:.75rem;font-weight:700}.mm-stats strong{font-size:1.55rem}.mm-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 8px 30px rgba(15,23,42,.045);overflow:hidden}.mm-toolbar{display:grid;grid-template-columns:minmax(240px,1fr) 180px 160px 42px;gap:9px;padding:16px;border-bottom:1px solid #e2e8f0}.mm-search{position:relative}.mm-search i{position:absolute;left:13px;top:12px;color:#94a3b8}.mm-search input{padding-left:38px}.mm-note{margin:14px 16px;padding:11px 13px;border-radius:11px;background:#f0fdfa;color:#115e59;font-size:.82rem;display:flex;gap:9px;align-items:flex-start}.mm-table{margin:0}.mm-table th{background:#f8fafc;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-size:.7rem;white-space:nowrap}.mm-table td{padding:13px 12px;border-color:#eef2f7}.mm-code{font-weight:800;color:#0e7490}.mm-main-name{font-weight:700}.mm-desc{font-size:.78rem;color:#64748b;max-width:360px}.mm-badge{display:inline-flex;padding:4px 8px;border-radius:999px;background:#ecfeff;color:#0e7490;font-size:.68rem;font-weight:800}.mm-modal{border:0;border-radius:18px;overflow:hidden}.mm-steps{display:flex;gap:8px;margin-bottom:20px}.mm-steps span{padding:8px 12px;background:#f1f5f9;color:#64748b;border-radius:999px;font-size:.76rem;font-weight:800}.mm-steps span.active{background:#dff7f2;color:#0f766e}.mm-section-title{font-weight:800;color:#0f172a;margin-bottom:12px}.mm-section-title span{font-size:.75rem;color:#94a3b8;font-weight:500;margin-left:8px}.mm-review{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mm-review div{padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px}.mm-review small{display:block;color:#64748b;font-size:.7rem}.mm-review strong{display:block;margin-top:2px}.mm-code-preview{margin-top:14px;text-align:center;padding:16px;border-radius:13px;background:#f8fafc}.mm-code-preview span,.mm-code-preview small{display:block;color:#64748b;font-size:.75rem}.mm-code-preview strong{display:block;font-size:1.45rem;color:#0e7490;margin:3px 0}.mm-duplicate{padding:13px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;margin-bottom:12px}.mm-duplicate a{font-weight:800;color:#0e7490}.mm-archive{color:#b45309}.mm-check{display:flex;align-items:center;gap:8px;min-height:38px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:.78rem;font-weight:700;color:#334155;cursor:pointer}.mm-check input{width:16px;height:16px;accent-color:#0e7490}.mm-empty{padding:40px;text-align:center;color:#64748b}
+.mm-page{max-width:1500px;margin:0 auto}.mm-library-switch{display:flex;gap:8px;margin:0 0 12px}.mm-library-switch button{border:1px solid #dbe3ec;background:#fff;color:#475569;border-radius:10px;padding:9px 14px;font-weight:700}.mm-library-switch button.active{background:#e6f7f5;border-color:#99d9d0;color:#0f766e}.mm-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:8px 0 22px}.mm-eyebrow{display:block;color:#0e7490;font-size:.7rem;font-weight:800;letter-spacing:.13em;margin-bottom:5px}.mm-hero h1{margin:0;font-size:1.85rem;font-weight:800;letter-spacing:-.03em}.mm-hero p{margin:7px 0 0;color:#64748b}.mm-actions{display:flex;gap:8px}.mm-actions .btn-primary{background:#0e7490;border-color:#0e7490}.mm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.mm-stats>div{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:16px 18px}.mm-stats small{display:block;color:#64748b;font-size:.75rem;font-weight:700}.mm-stats strong{font-size:1.55rem}.mm-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 8px 30px rgba(15,23,42,.045);overflow:hidden}.mm-toolbar{display:grid;grid-template-columns:minmax(240px,1fr) 180px 160px 42px;gap:9px;padding:16px;border-bottom:1px solid #e2e8f0}.mm-search{position:relative}.mm-search i{position:absolute;left:13px;top:12px;color:#94a3b8}.mm-search input{padding-left:38px}.mm-note{margin:14px 16px;padding:11px 13px;border-radius:11px;background:#f0fdfa;color:#115e59;font-size:.82rem;display:flex;gap:9px;align-items:flex-start}.mm-table{margin:0}.mm-table th{background:#f8fafc;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-size:.7rem;white-space:nowrap}.mm-table td{padding:13px 12px;border-color:#eef2f7}.mm-code{font-weight:800;color:#0e7490}.mm-main-name{font-weight:700}.mm-desc{font-size:.78rem;color:#64748b;max-width:360px}.mm-badge{display:inline-flex;padding:4px 8px;border-radius:999px;background:#ecfeff;color:#0e7490;font-size:.68rem;font-weight:800}.mm-modal{border:0;border-radius:18px;overflow:hidden}.mm-steps{display:flex;gap:8px;margin-bottom:20px}.mm-steps span{padding:8px 12px;background:#f1f5f9;color:#64748b;border-radius:999px;font-size:.76rem;font-weight:800}.mm-steps span.active{background:#dff7f2;color:#0f766e}.mm-section-title{font-weight:800;color:#0f172a;margin-bottom:12px}.mm-section-title span{font-size:.75rem;color:#94a3b8;font-weight:500;margin-left:8px}.mm-review{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mm-review div{padding:11px 12px;border:1px solid #e2e8f0;border-radius:10px}.mm-review small{display:block;color:#64748b;font-size:.7rem}.mm-review strong{display:block;margin-top:2px}.mm-code-preview{margin-top:14px;text-align:center;padding:16px;border-radius:13px;background:#f8fafc}.mm-code-preview span,.mm-code-preview small{display:block;color:#64748b;font-size:.75rem}.mm-code-preview strong{display:block;font-size:1.45rem;color:#0e7490;margin:3px 0}.mm-duplicate{padding:13px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;margin-bottom:12px}.mm-duplicate a{font-weight:800;color:#0e7490}.mm-archive{color:#b45309}.mm-check{display:flex;align-items:center;gap:8px;min-height:38px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:.78rem;font-weight:700;color:#334155;cursor:pointer}.mm-check input{width:16px;height:16px;accent-color:#0e7490}.mm-empty{padding:40px;text-align:center;color:#64748b}
 @media(max-width:900px){.mm-hero{align-items:flex-start;flex-direction:column}.mm-stats{grid-template-columns:repeat(2,1fr)}.mm-toolbar{grid-template-columns:1fr 1fr}.mm-search{grid-column:1/-1}.mm-review{grid-template-columns:1fr}}
 @media(max-width:560px){.mm-page{padding:0 2px}.mm-stats{gap:9px}.mm-stats>div{padding:13px}.mm-toolbar{grid-template-columns:1fr}.mm-actions{width:100%}.mm-actions .btn{flex:1}.mm-hero h1{font-size:1.5rem}}
 </style>
@@ -117,27 +130,26 @@
 <script>
 (function(){
   const canWrite={{ can_write|tojson }};
+  const isPlatformAdmin={{ is_platform_admin|tojson }};
   const csrf={{ csrf_token()|tojson }};
   const modalEl=document.getElementById('materialModal');
   const modal=modalEl?bootstrap.Modal.getOrCreateInstance(modalEl):null;
-  let materials=[], step=1, editingId=null;
-
+  let materials=[],globalMaterials=[],step=1,editingId=null,globalMode=false,viewMode='company';
   const $=id=>document.getElementById(id);
   const val=id=>($(id)?.value||'').trim();
   const set=(id,v)=>{if($(id))$(id).value=v??''};
   const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
-
-  function refreshStats(){
-    $('statTotal').textContent=materials.length;
-    $('statActive').textContent=materials.filter(x=>x.status==='active').length;
-    $('statClassified').textContent=materials.filter(x=>x.unspsc_code||x.eclass_code||x.etim_class).length;
-    $('statFamilies').textContent=new Set(materials.map(x=>x.family_code)).size;
+  function refreshStats(rows=materials){
+    $('statTotal').textContent=rows.length;
+    $('statActive').textContent=rows.filter(x=>x.status==='active'||x.status==='published').length;
+    $('statClassified').textContent=rows.filter(x=>x.unspsc_code||x.eclass_code||x.etim_class).length;
+    $('statFamilies').textContent=new Set(rows.map(x=>x.family_code)).size;
   }
   function render(){
-    const q=val('materialSearch').toLowerCase(), fam=val('familyFilter'), status=val('statusFilter');
+    const q=val('materialSearch').toLowerCase(),fam=val('familyFilter'),status=val('statusFilter');
     const rows=materials.filter(x=>(!q||[x.material_code,x.material_name,x.description,x.manufacturer_part_no].some(v=>String(v||'').toLowerCase().includes(q)))&&(!fam||x.family_code===fam)&&(!status||x.status===status));
     $('materialsBody').innerHTML=rows.length?rows.map(x=>`<tr>
-      <td><span class="mm-code">${esc(x.material_code)}</span></td>
+      <td><span class="mm-code">${esc(x.material_code)}</span>${x.source_global_id?'<div class="small text-muted">From global library</div>':''}</td>
       <td><div class="mm-main-name">${esc(x.material_name)}</div><div class="mm-desc">${esc(x.description)}</div></td>
       <td><span class="mm-badge">${esc(x.family_code)}</span></td>
       <td><div>${esc([x.standard,x.grade].filter(Boolean).join(' · '))}</div><div class="small text-muted">${esc([x.size,x.schedule].filter(Boolean).join(' · '))}</div></td>
@@ -145,29 +157,62 @@
       <td><span class="badge ${x.status==='active'?'bg-success':'bg-secondary'}">${esc(x.status)}</span></td>
       <td class="text-end">{% if can_write %}<button class="btn btn-sm btn-light border me-1" data-edit="${x.id}"><i class="fas fa-pen"></i></button>${x.status==='active'?'<button class="btn btn-sm btn-light border mm-archive" data-archive="'+x.id+'"><i class="fas fa-box-archive"></i></button>':''}{% endif %}</td>
     </tr>`).join(''):'<tr><td colspan="7"><div class="mm-empty">No materials match your search.</div></td></tr>';
-    refreshStats();
+    refreshStats(materials);
   }
-  async function load(){
+  function renderGlobal(){
+    const q=val('materialSearch').toLowerCase(),fam=val('familyFilter');
+    const rows=globalMaterials.filter(x=>(!q||[x.global_code,x.material_name,x.description,x.manufacturer_part_no].some(v=>String(v||'').toLowerCase().includes(q)))&&(!fam||x.family_code===fam));
+    $('globalMaterialsBody').innerHTML=rows.length?rows.map(x=>`<tr>
+      <td><span class="mm-code">${esc(x.global_code)}</span></td>
+      <td><div class="mm-main-name">${esc(x.material_name)}</div><div class="mm-desc">${esc(x.description)}</div></td>
+      <td><span class="mm-badge">${esc(x.family_code)}</span></td>
+      <td><div>${esc([x.standard,x.grade].filter(Boolean).join(' · '))}</div><div class="small text-muted">${esc([x.size,x.schedule].filter(Boolean).join(' · '))}</div></td>
+      <td><div class="small">UNSPSC: ${esc(x.unspsc_code||'—')}</div><div class="small">eCl@ss: ${esc(x.eclass_code||'—')}</div><div class="small">ETIM: ${esc(x.etim_class||'—')}</div></td>
+      <td><span class="badge bg-success">Published</span></td>
+      <td class="text-end">{% if can_write %}<button class="btn btn-sm btn-primary" data-import-global="${x.id}"><i class="fas fa-plus me-1"></i>Add to company</button>{% endif %}{% if is_platform_admin %}<button class="btn btn-sm btn-light border ms-1" data-archive-global="${x.id}" title="Archive global reference"><i class="fas fa-box-archive"></i></button>{% endif %}</td>
+    </tr>`).join(''):'<tr><td colspan="7"><div class="mm-empty">No published global materials match your search yet.</div></td></tr>';
+    refreshStats(globalMaterials);
+  }
+  async function loadCompany(){
     const p=new URLSearchParams({q:val('materialSearch'),family:val('familyFilter'),status:val('statusFilter')});
     try{const r=await fetch('/api/material-master?'+p);materials=await r.json();if(!r.ok)throw new Error(materials.error||'Failed');render();}
-    catch(e){$('materialsBody').innerHTML='<tr><td colspan="7" class="text-danger text-center py-5">Could not load Material Master.</td></tr>';}
+    catch(e){$('materialsBody').innerHTML='<tr><td colspan="7" class="text-danger text-center py-5">Could not load company library.</td></tr>';}
+  }
+  async function loadGlobal(){
+    const p=new URLSearchParams({q:val('materialSearch'),family:val('familyFilter')});
+    try{const r=await fetch('/api/material-library/global?'+p);globalMaterials=await r.json();if(!r.ok)throw new Error(globalMaterials.error||'Failed');renderGlobal();}
+    catch(e){$('globalMaterialsBody').innerHTML='<tr><td colspan="7" class="text-danger text-center py-5">Could not load global library.</td></tr>';}
+  }
+  function load(){return viewMode==='global'?loadGlobal():loadCompany();}
+  function switchLibrary(mode){
+    viewMode=mode;
+    $('companyLibraryTab').classList.toggle('active',mode==='company');
+    $('globalLibraryTab').classList.toggle('active',mode==='global');
+    $('companyMaterialsView').classList.toggle('d-none',mode!=='company');
+    $('companyLibraryNote').classList.toggle('d-none',mode!=='company');
+    $('globalMaterialsView').classList.toggle('d-none',mode!=='global');
+    $('globalLibraryNote').classList.toggle('d-none',mode!=='global');
+    $('statusFilter').classList.toggle('d-none',mode==='global');
+    load();
   }
   function reset(){
-    $('materialForm').reset();set('materialId','');editingId=null;step=1;
-    $('materialModalTitle').textContent='Create Material';showStep();
+    $('materialForm').reset();set('materialId','');editingId=null;step=1;globalMode=false;
+    $('materialModalTitle').textContent='Create Company Material';showStep();
     $('duplicateBox').classList.add('d-none');$('duplicateBox').innerHTML='';
   }
   function showStep(){
     document.querySelectorAll('.mm-step').forEach(x=>x.classList.toggle('d-none',Number(x.dataset.step)!==step));
     document.querySelectorAll('.mm-steps span').forEach((x,i)=>x.classList.toggle('active',i===step-1));
-    $('prevStep').classList.toggle('d-none',step===1);$('nextStep').textContent=step===3?(editingId?'Save Changes':'Create Material'):'Continue';
+    $('prevStep').classList.toggle('d-none',step===1);
+    $('nextStep').textContent=step===3?(editingId?'Save Changes':(globalMode?'Publish Global Material':'Create Material')):'Continue';
     if(step===3)buildReview();
   }
   function buildReview(){
     const controls=[
-      val('certificateRequired')?'Certificate':'',val('inspectionRequired')?'Inspection':'',
-      val('lotControl')?'Lot':'',val('heatControl')?'Heat':'',val('serialControl')?'Serial':'',
-      val('quarantineAllowed')?'Quarantine':'',val('projectPegRequired')?'Project Peg':''
+      $('certificateRequired').checked?'Certificate':'',$('inspectionRequired').checked?'Inspection':'',
+      $('lotControl').checked?'Lot':'',$('heatControl').checked?'Heat':'',
+      $('serialControl').checked?'Serial':'',$('quarantineAllowed').checked?'Quarantine':'',
+      $('projectPegRequired').checked?'Project Peg':''
     ].filter(Boolean).join(' · ')||'Standard control';
     const pairs=[['Family',val('family')],['Material',val('materialName')],['Description',val('description')],['Unit',val('unit')],['Discipline',val('discipline')||'General'],['Standard',val('standard')||'—'],['Grade',val('grade')||'—'],['Size',val('size')||'—'],['Schedule / Rating',val('schedule')||'—'],['UNSPSC',val('unspsc')||'—'],['eCl@ss',val('eclass')||'—'],['ETIM',val('etim')||'—'],['Supplier Material No.',val('supplierMaterialNo')||'—'],['Revision',val('revision')||'—'],['Controls',controls],['Lifecycle',val('lifecycleStatus')||'active']];
     $('review').innerHTML=pairs.map(p=>'<div><small>'+esc(p[0])+'</small><strong>'+esc(p[1])+'</strong></div>').join('');
@@ -175,39 +220,64 @@
   }
   async function checkDuplicate(){
     const box=$('duplicateBox');
-    if(!val('materialName')||!val('family'))return;
+    if(globalMode||!val('materialName')||!val('family')){box.classList.add('d-none');return}
     try{
       const r=await fetch('/api/material-master/check-duplicate',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(formData())});
       const d=await r.json();
-      if(d.duplicate){box.classList.remove('d-none');box.innerHTML='<strong><i class="fas fa-triangle-exclamation me-1"></i>Possible duplicate</strong><div class="mt-1">A material with the same technical identity already exists: '+d.matches.map(x=>'<a href="#" data-use="'+x.material_code+'">'+esc(x.material_code)+'</a> — '+esc(x.description)).join('<br>')+'</div>';}
+      if(d.duplicate){box.classList.remove('d-none');box.innerHTML='<strong><i class="fas fa-triangle-exclamation me-1"></i>Possible duplicate</strong><div class="mt-1">A material with the same identity already exists: '+d.matches.map(x=>'<a href="#">'+esc(x.material_code)+'</a> — '+esc(x.description)).join('<br>')+'</div>';}
       else{box.classList.add('d-none');box.innerHTML='';}
     }catch(e){}
   }
   function formData(){
-    return {csrf_token:csrf,family:val('family'),material_name:val('materialName'),description:val('description'),unit:val('unit'),material_group:val('materialGroup'),discipline:val('discipline'),unspsc_code:val('unspsc'),eclass_code:val('eclass'),etim_class:val('etim'),standard:val('standard'),grade:val('grade'),size:val('size'),schedule:val('schedule'),manufacturer:val('manufacturer'),manufacturer_part_no:val('partNo'),supplier_material_no:val('supplierMaterialNo'),revision:val('revision'),certificate_required:$('certificateRequired')?.checked||false,inspection_required:$('inspectionRequired')?.checked||false,lot_control:$('lotControl')?.checked||false,heat_control:$('heatControl')?.checked||false,serial_control:$('serialControl')?.checked||false,quarantine_allowed:$('quarantineAllowed')?.checked!==false,project_peg_required:$('projectPegRequired')?.checked||false,lifecycle_status:val('lifecycleStatus')||'active',exclude_id:editingId};
+    return {csrf_token:csrf,family:val('family'),material_name:val('materialName'),description:val('description'),unit:val('unit'),material_group:val('materialGroup'),discipline:val('discipline'),unspsc_code:val('unspsc'),eclass_code:val('eclass'),etim_class:val('etim'),standard:val('standard'),grade:val('grade'),size:val('size'),schedule:val('schedule'),manufacturer:val('manufacturer'),manufacturer_part_no:val('partNo'),supplier_material_no:val('supplierMaterialNo'),revision:val('revision'),certificate_required:$('certificateRequired').checked,inspection_required:$('inspectionRequired').checked,lot_control:$('lotControl').checked,heat_control:$('heatControl').checked,serial_control:$('serialControl').checked,quarantine_allowed:$('quarantineAllowed').checked,project_peg_required:$('projectPegRequired').checked,lifecycle_status:val('lifecycleStatus')||'active',exclude_id:editingId};
   }
   function edit(x){
-    editingId=x.id;set('materialId',x.id);set('family',x.family_code);set('materialName',x.material_name);set('description',x.description);set('unit',x.unit);set('materialGroup',x.material_group);set('discipline',x.discipline);set('unspsc',x.unspsc_code);set('eclass',x.eclass_code);set('etim',x.etim_class);set('standard',x.standard);set('grade',x.grade);set('size',x.size);set('schedule',x.schedule);set('manufacturer',x.manufacturer);set('partNo',x.manufacturer_part_no);set('supplierMaterialNo',x.supplier_material_no);set('revision',x.revision);$('certificateRequired').checked=!!x.certificate_required;$('inspectionRequired').checked=!!x.inspection_required;$('lotControl').checked=!!x.lot_control;$('heatControl').checked=!!x.heat_control;$('serialControl').checked=!!x.serial_control;$('quarantineAllowed').checked=x.quarantine_allowed!==false;$('projectPegRequired').checked=!!x.project_peg_required;set('lifecycleStatus',x.lifecycle_status||'active');step=1;$('materialModalTitle').textContent='Edit '+x.material_code;showStep();modal.show();
+    globalMode=false;editingId=x.id;set('materialId',x.id);set('family',x.family_code);set('materialName',x.material_name);set('description',x.description);set('unit',x.unit);set('materialGroup',x.material_group);set('discipline',x.discipline);set('unspsc',x.unspsc_code);set('eclass',x.eclass_code);set('etim',x.etim_class);set('standard',x.standard);set('grade',x.grade);set('size',x.size);set('schedule',x.schedule);set('manufacturer',x.manufacturer);set('partNo',x.manufacturer_part_no);set('supplierMaterialNo',x.supplier_material_no);set('revision',x.revision);$('certificateRequired').checked=!!x.certificate_required;$('inspectionRequired').checked=!!x.inspection_required;$('lotControl').checked=!!x.lot_control;$('heatControl').checked=!!x.heat_control;$('serialControl').checked=!!x.serial_control;$('quarantineAllowed').checked=x.quarantine_allowed!==false;$('projectPegRequired').checked=!!x.project_peg_required;set('lifecycleStatus',x.lifecycle_status||'active');step=1;$('materialModalTitle').textContent='Edit '+x.material_code;showStep();modal.show();
   }
   $('newMaterial')?.addEventListener('click',()=>{reset();modal.show()});
+  $('newGlobalMaterial')?.addEventListener('click',()=>{reset();globalMode=true;$('materialModalTitle').textContent='Publish Global Reference Material';modal.show()});
+  $('companyLibraryTab').addEventListener('click',()=>switchLibrary('company'));
+  $('globalLibraryTab').addEventListener('click',()=>switchLibrary('global'));
   $('prevStep')?.addEventListener('click',()=>{if(step>1){step--;showStep()}});
   $('nextStep')?.addEventListener('click',async()=>{
     if(step===1&&!val('family')){alert('Select a material family.');return}
     if(step===1&&!val('materialName')){alert('Enter the material name.');return}
     if(step===1&&!val('description')){alert('Enter the standard description.');return}
     if(step<3){step++;showStep();return}
-    const payload=formData(), url=editingId?'/api/material-master/'+editingId:'/api/material-master', method=editingId?'PUT':'POST';
-    const btn=$('nextStep');btn.disabled=true;
-    try{const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){if(d.duplicate)alert('This material already exists as '+d.duplicate.material_code+'.');else throw new Error(d.error||'Failed');return}modal.hide();load();alert(editingId?'Material updated.':'Material created: '+d.material.material_code);}
-    catch(e){alert(e.message)}finally{btn.disabled=false}
+    const payload=formData();
+    const url=editingId?'/api/material-master/'+editingId:(globalMode?'/api/material-library/global':'/api/material-master');
+    const method=editingId?'PUT':'POST',btn=$('nextStep');btn.disabled=true;
+    try{
+      const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(payload)});
+      const d=await r.json();
+      if(!r.ok){if(d.duplicate)alert('A matching material already exists: '+(d.duplicate.material_code||d.duplicate.global_code));else throw new Error(d.error||'Failed');return}
+      modal.hide();alert(globalMode?'Global reference published: '+d.material.global_code:(editingId?'Material updated.':'Material created: '+d.material.material_code));
+      reset();load();
+    }catch(e){alert(e.message)}finally{btn.disabled=false}
   });
   $('materialsBody').addEventListener('click',async e=>{
     const editId=e.target.closest('[data-edit]')?.dataset.edit;if(editId){const x=materials.find(m=>m.id===Number(editId));if(x)edit(x);return}
-    const archiveId=e.target.closest('[data-archive]')?.dataset.archive;if(archiveId&&confirm('Archive this material? It will remain in history but will no longer be active.')){const r=await fetch('/api/material-master/'+archiveId,{method:'DELETE',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({csrf_token:csrf})});if(r.ok)load();else alert('Could not archive material.')}
+    const archiveId=e.target.closest('[data-archive]')?.dataset.archive;
+    if(archiveId&&confirm('Archive this material? It will remain in history but will no longer be active.')){
+      const r=await fetch('/api/material-master/'+archiveId,{method:'DELETE',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({csrf_token:csrf})});if(r.ok)load();else alert('Could not archive material.');
+    }
+  });
+  $('globalMaterialsBody').addEventListener('click',async e=>{
+    const importId=e.target.closest('[data-import-global]')?.dataset.importGlobal;
+    if(importId){
+      const r=await fetch('/api/material-library/global/'+importId+'/import',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({csrf_token:csrf})});
+      const d=await r.json();if(r.ok){alert('Added to your company library as '+d.material.material_code+'.');switchLibrary('company');}else if(d.duplicate){alert('Already in your company library as '+d.duplicate.material_code+'.');}else alert(d.error||'Could not import material.');
+      return;
+    }
+    const archiveId=e.target.closest('[data-archive-global]')?.dataset.archiveGlobal;
+    if(archiveId&&confirm('Archive this public reference? It will no longer appear in the global library.')){
+      const r=await fetch('/api/material-library/global/'+archiveId,{method:'DELETE',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({csrf_token:csrf})});
+      if(r.ok)loadGlobal();else alert('Could not archive global material.');
+    }
   });
   $('exportMaterials').addEventListener('click',()=>{window.location='/api/material-master/export'});
   $('refreshMaterials').addEventListener('click',load);$('familyFilter').addEventListener('change',load);$('statusFilter').addEventListener('change',load);
-  let timer; $('materialSearch').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(load,250)});
+  let timer;$('materialSearch').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(load,250)});
   load();
 })();
 </script>
