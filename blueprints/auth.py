@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, render_template, redirect, url_for, flash, request, session
 from flask_login import login_user, logout_user, current_user, login_required
 from sqlalchemy.exc import IntegrityError
-from models import User, AccessLevel, AccountRecoveryToken, CompanyRegistry
+from models import User, AccessLevel, AccountRecoveryToken, CompanyRegistry, CompanyAdminAuditEvent
 from extensions import db, limiter
 from forms.auth_forms import RegisterForm, LoginForm, ResetPasswordRequestForm, ChangePasswordForm, ConfirmTOTPForm
 from data.country_codes import COUNTRY_CODES
@@ -144,6 +144,13 @@ def register():
             # The first registrant administers this tenant only. Never grant
             # platform-wide privileges as a side effect of company registration.
             company_registry.admin_user_id = user.id
+            db.session.add(CompanyAdminAuditEvent(
+                company_id=company_registry.id,
+                actor_user_id=user.id,
+                previous_admin_user_id=None,
+                new_admin_user_id=user.id,
+                action='initial_company_admin_assigned',
+            ))
             db.session.commit()
             session['pending_user_id'] = user.id
             logger.info("New user registered (user_id=%s)", user.id)
