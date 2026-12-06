@@ -100,6 +100,7 @@ def catalog():
         company_name=current_user.company_name,
         can_write=_can_write(),
         family_options=sorted(FAMILY_PREFIXES),
+        is_platform_admin=bool(current_user.is_admin),
     )
 
 
@@ -161,11 +162,11 @@ def api_global_create():
         duplicate = GlobalMaterial.query.filter_by(fingerprint=fp, status="published").first()
         if duplicate:
             return jsonify({"error": "A global material with the same technical identity already exists.", "duplicate": duplicate.to_dict()}), 409
+        payload["status"] = "published"
         row = GlobalMaterial(
             global_code=f"TEMP-{secrets.token_hex(8)}",
             fingerprint=fp,
             created_by=current_user.id,
-            status="published",
             **payload,
         )
         db.session.add(row)
