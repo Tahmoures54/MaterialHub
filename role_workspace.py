@@ -16,7 +16,7 @@ ROLE_ALIASES = {
     "project manager": "project_manager", "project_manager": "project_manager",
     "engineering": "engineering", "engineer": "engineering",
     "procurement": "procurement", "purchasing": "procurement", "buyer": "procurement", "purchase": "procurement",
-    "warehouse": "warehouse", "storekeeper": "warehouse", "stores": "warehouse", "delivery": "warehouse",
+    "warehouse": "warehouse", "storekeeper": "warehouse", "stores": "warehouse", "delivery": "delivery", "logistics": "delivery",
     "quality": "quality", "qc": "quality", "qa": "quality",
     "supplier": "supplier", "vendor": "supplier",
 }
@@ -27,6 +27,7 @@ WORKSPACE_TEMPLATES = {
     "engineering": "workspaces/engineering.html",
     "procurement": "workspaces/procurement.html",
     "warehouse": "workspaces/warehouse.html",
+    "delivery": "workspaces/delivery.html",
     "quality": "workspaces/quality.html",
     "supplier": "workspaces/supplier.html",
 }
@@ -93,6 +94,8 @@ def workspace_kpis(role):
         PurchaseOrder.status.in_([PurchaseOrderStatus.pending, PurchaseOrderStatus.issued])).count())
     delayed_deliveries = _safe_count(lambda: _company_query(Delivery).filter(
         Delivery.status == DeliveryStatus.delayed).count())
+    in_transit_deliveries = _safe_count(lambda: _company_query(Delivery).filter(
+        Delivery.status == DeliveryStatus.in_transit).count())
     pending_receipts = _safe_count(lambda: _company_query(Delivery).filter(
         Delivery.status == DeliveryStatus.delivered).count())
     inventory_lines = _safe_count(lambda: _company_query(WarehouseInventory).count())
@@ -148,6 +151,12 @@ def workspace_kpis(role):
             ("RFQs / Tenders", open_tenders),
             ("Delayed Deliveries", delayed_deliveries),
         ],
+        "delivery": [
+            ("In Transit", in_transit_deliveries),
+            ("Delayed Deliveries", delayed_deliveries),
+            ("Open Purchase Orders", open_pos),
+            ("Delivery Records", _safe_count(lambda: _company_query(Delivery).count())),
+        ],
         "warehouse": [
             ("Inventory Records", inventory_lines),
             ("Low Stock", low_stock),
@@ -181,7 +190,15 @@ def workspace_kpis(role):
 @role_workspace_bp.get("/")
 @login_required
 def my_workspace():
-    return redirect(url_for("role_workspace.role", role=user_role()))
+    role = user_role()
+    # Guide first-time company owners to team setup before the main workspace.
+    if role == "project_manager" and not getattr(current_user, "is_admin", False):
+        team_count = _safe_count(lambda: User.query.filter_by(
+            company_name=current_user.company_name
+        ).count())
+        if team_count <= 1:
+            return redirect(url_for("project_dashboard.dashboard"))
+    return redirect(url_for("role_workspace.role", role=role))
 
 
 @role_workspace_bp.get("/<role>")
