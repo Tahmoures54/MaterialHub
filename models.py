@@ -1565,6 +1565,8 @@ class CompanyRegistry(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(100), nullable=False)
     normalized_name = db.Column(db.String(100), nullable=False, unique=True, index=True)
+    # Organization classification is independent from a user's operational access level.
+    company_type = db.Column(db.String(30), nullable=False, default="execution_company", server_default="execution_company")
     admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
 
