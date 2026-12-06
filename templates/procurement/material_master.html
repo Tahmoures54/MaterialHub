@@ -148,7 +148,7 @@
   }
   function render(){
     const q=val('materialSearch').toLowerCase(),fam=val('familyFilter'),status=val('statusFilter');
-    const rows=materials.filter(x=>(!q||[x.material_code,x.material_name,x.description,x.manufacturer_part_no].some(v=>String(v||'').toLowerCase().includes(q)))&&(!fam||x.family_code===fam)&&(!status||x.status===status));
+    const rows=materials.filter(x=>(!q||[x.material_code,x.material_name,x.description,x.standard,x.grade,x.size,x.schedule,x.unspsc_code,x.eclass_code,x.etim_class,x.manufacturer_part_no].some(v=>String(v||'').toLowerCase().includes(q)))&&(!fam||x.family_code===fam)&&(!status||x.status===status));
     $('materialsBody').innerHTML=rows.length?rows.map(x=>`<tr>
       <td><span class="mm-code">${esc(x.material_code)}</span>${x.source_global_id?'<div class="small text-muted">From global library</div>':''}</td>
       <td><div class="mm-main-name">${esc(x.material_name)}</div><div class="mm-desc">${esc(x.description)}</div></td>
@@ -162,7 +162,7 @@
   }
   function renderGlobal(){
     const q=val('materialSearch').toLowerCase(),fam=val('familyFilter');
-    const rows=globalMaterials.filter(x=>(!q||[x.global_code,x.material_name,x.description,x.manufacturer_part_no].some(v=>String(v||'').toLowerCase().includes(q)))&&(!fam||x.family_code===fam));
+    const rows=globalMaterials.filter(x=>(!q||[x.global_code,x.material_name,x.description,x.standard,x.grade,x.size,x.schedule,x.unspsc_code,x.eclass_code,x.etim_class,x.manufacturer_part_no].some(v=>String(v||'').toLowerCase().includes(q)))&&(!fam||x.family_code===fam));
     $('globalMaterialsBody').innerHTML=rows.length?rows.map(x=>`<tr>
       <td><span class="mm-code">${esc(x.global_code)}</span></td>
       <td><div class="mm-main-name">${esc(x.material_name)}</div><div class="mm-desc">${esc(x.description)}</div></td>
