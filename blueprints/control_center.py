@@ -4,7 +4,8 @@ from flask_login import login_required, current_user
 
 from models import (
     db, MaterialRequisition, PurchaseOrder, Delivery, WarehouseInventory,
-    SupplierMaterial, Tender, ApprovalStatus, DeliveryStatus, PurchaseOrderStatus
+    SupplierMaterial, Tender, ApprovalStatus, DeliveryStatus, PurchaseOrderStatus,
+    CompanyRegistry
 )
 from ai_analysis import predict_delivery_risk
 from utils import tenant_query
@@ -75,7 +76,17 @@ def build_overview():
 @login_required
 def dashboard():
     overview = build_overview()
-    return render_template('dashboard/control_center.html', overview=overview, today=date.today())
+    subscription_owner = None
+    if current_user.is_company_admin and current_user.company_id:
+        company = CompanyRegistry.query.filter_by(id=current_user.company_id).first()
+        if company is not None and company.admin_user_id == current_user.id:
+            subscription_owner = current_user
+    return render_template(
+        'dashboard/control_center.html',
+        overview=overview,
+        today=date.today(),
+        subscription=subscription_owner,
+    )
 
 
 @control_center_bp.route('/api/overview')
