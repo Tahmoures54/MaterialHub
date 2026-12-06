@@ -1,321 +1,463 @@
 {% extends "base.html" %}
-{% block title %}Login to MaterialHub{% endblock %}
+{% block title %}Sign in | MaterialHub{% endblock %}
+{% block meta_description %}Sign in to your MaterialHub workspace to manage project materials, procurement, delivery and warehouse operations securely.{% endblock %}
 {% block content %}
 <style>
-    /* General Styles */
-    body {
-        font-family: 'Inter', Arial, sans-serif;
-        background: linear-gradient(135deg, #e2e8f0 0%, #edf2f7 100%);
-        color: #2d3748;
-        margin: 0;
-        overflow-x: hidden;
-    }
-
-    /* Keep the login card below the global sticky navigation.
-       The card can be taller than a phone viewport, so center it only
-       when there is enough vertical space and otherwise allow scrolling. */
-    .mh-content:has(.auth-container) {
-        min-height: 0;
-    }
-
-    /* Wave Background */
-    .wave-bg {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 150px;
-        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%235a67d8" fill-opacity="0.3" d="M0,160L48,176C96,192,192,224,288,213.3C384,203,480,149,576,138.7C672,128,768,160,864,181.3C960,203,1056,213,1152,192C1248,171,1344,117,1392,90.7L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
-        background-size: cover;
-        z-index: 0;
-    }
-
-    /* Auth Container */
-    .auth-container {
-        display: flex;
-        justify-content: center;
-        align-items: flex-start;
-        padding: clamp(28px, 5vh, 56px) 20px 56px;
-        width: 100%;
-        min-height: calc(100dvh - var(--mh-topbar-h));
-        position: relative;
-        z-index: 1;
-    }
-
-    .auth-box {
-        position: relative;
-        z-index: 2;
-    }
-
-    .auth-box {
-        background: #fff;
-        padding: 30px;
-        border-radius: 12px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-        max-width: 400px;
-        width: 100%;
-        text-align: center;
-        animation: fadeIn 0.8s ease-out;
-    }
-
-    @keyframes fadeIn {
-        0% { opacity: 0; transform: translateY(20px); }
-        100% { opacity: 1; transform: translateY(0); }
-    }
-
-    .auth-title {
-        font-size: 1.8em;
-        color: #5a67d8;
-        margin-bottom: 10px;
-        font-weight: 700;
-    }
-
-    .auth-subtitle {
-        font-size: 1em;
-        color: #4a5568;
-        margin-bottom: 20px;
-    }
-
-    /* Flash Messages */
-    .alert {
-        padding: 10px;
-        border-radius: 6px;
-        margin-bottom: 15px;
-        font-size: 0.95em;
-        text-align: center;
-    }
-
-    .alert-success {
-        background: #e6fffa;
-        color: #2c7a7b;
-    }
-
-    .alert-danger {
-        background: #fff5f5;
-        color: #9b2c2c;
-    }
-
-    /* Login Form */
-    .auth-form {
-        display: flex;
-        flex-direction: column;
-        gap: 15px;
-    }
-
-    .input-group {
-        text-align: left;
-    }
-
-    .input-group label {
-        font-size: 0.9em;
-        color: #2d3748;
-        margin-bottom: 5px;
-        display: block;
-    }
-
-    .input-group input {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        font-size: 1em;
-        outline: none;
-        transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    .input-group input:focus {
-        border-color: #5a67d8;
-        box-shadow: 0 0 5px rgba(90, 103, 216, 0.3);
-    }
-
-    .auth-btn {
-        padding: 12px;
-        background: #5a67d8;
-        color: #fff;
-        border: none;
-        border-radius: 6px;
-        font-size: 1em;
-        cursor: pointer;
-        transition: background 0.3s ease, transform 0.2s ease;
-    }
-
-    .auth-btn:hover {
-        background: #4c51bf;
-        transform: translateY(-2px);
-    }
-
-    /* Security Notice */
-    .security-notice {
-        margin: 20px 0;
-        padding: 15px;
-        background: #f8fafc;
-        border-radius: 8px;
-        text-align: left;
-    }
-
-    .security-notice h3 {
-        font-size: 1.2em;
-        color: #5a67d8;
-        margin-bottom: 8px;
-    }
-
-    .security-notice p {
-        font-size: 0.9em;
-        color: #4a5568;
-        line-height: 1.5;
-    }
-
-    /* Auth Links */
-    .auth-link {
-        font-size: 0.9em;
-        color: #4a5568;
-        margin: 15px 0;
-    }
-
-    .auth-link a {
-        color: #5a67d8;
-        text-decoration: none;
-        transition: color 0.3s ease;
-    }
-
-    .auth-link a:hover {
-        color: #4c51bf;
-        text-decoration: underline;
-    }
-
-    /* Forgot Password Link */
-    .forgot-password {
-        font-size: 0.9em;
-        color: #4a5568;
-    }
-
-    .forgot-password a {
-        color: #5a67d8;
-        text-decoration: none;
-        transition: color 0.3s ease;
-    }
-
-    .forgot-password a:hover {
-        color: #4c51bf;
-        text-decoration: underline;
-    }
-
-    /* Responsive Design */
-    @media (max-width: 768px) {
-        .auth-box {
-            padding: 20px;
-            max-width: 350px;
-        }
-
-        .auth-container {
-            padding-top: 24px;
-        }
-
-        .auth-title {
-            font-size: 1.6em;
-        }
-
-        .auth-subtitle {
-            font-size: 0.95em;
-        }
-
-        .wave-bg {
-            height: 100px;
-        }
-    }
-
-    @media (max-width: 480px) {
-        .auth-box {
-            padding: 15px;
-            max-width: 300px;
-        }
-
-        .auth-container {
-            padding: 20px 12px 40px;
-        }
-
-        .auth-title {
-            font-size: 1.4em;
-        }
-
-        .auth-subtitle {
-            font-size: 0.9em;
-        }
-
-        .input-group input {
-            padding: 8px;
-            font-size: 0.95em;
-        }
-
-        .auth-btn {
-            padding: 10px;
-            font-size: 0.95em;
-        }
-
-        .security-notice {
-            padding: 12px;
-        }
-
-        .security-notice h3 {
-            font-size: 1.1em;
-        }
-
-        .security-notice p {
-            font-size: 0.85em;
-        }
-
-        .wave-bg {
-            height: 80px;
-        }
-    }
+  .mh-login-page {
+    --login-ink: #0f172a;
+    --login-muted: #64748b;
+    --login-line: #dbe5ed;
+    --login-teal: #0e7490;
+    --login-teal-dark: #0b6078;
+    width: 100%;
+    min-height: calc(100dvh - var(--mh-topbar-h));
+    padding: clamp(28px, 5vw, 64px) 24px;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(ellipse at 12% 8%, rgba(34, 211, 238, .13), transparent 34%),
+      radial-gradient(ellipse at 90% 92%, rgba(14, 116, 144, .10), transparent 32%),
+      #f1f5f9;
+  }
+  .mh-login-layout {
+    width: min(100%, 1000px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, .82fr);
+    overflow: hidden;
+    border: 1px solid rgba(203, 213, 225, .85);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, .12);
+  }
+  .mh-login-aside {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 570px;
+    padding: clamp(30px, 4vw, 48px);
+    color: #e2f8fc;
+    background: linear-gradient(145deg, #0b1c2b 0%, #102d40 58%, #0e7490 145%);
+  }
+  .mh-login-aside::before,
+  .mh-login-aside::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    border: 1px solid rgba(165, 243, 252, .15);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .mh-login-aside::before { width: 430px; height: 430px; right: -210px; top: -170px; }
+  .mh-login-aside::after { width: 300px; height: 300px; right: -140px; top: -105px; }
+  .mh-login-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: -.03em;
+  }
+  .mh-login-brand-mark {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 13px;
+    background: linear-gradient(145deg, #0891b2, #0e7490);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(8,145,178,.28);
+  }
+  .mh-login-brand small {
+    display: block;
+    margin-top: 2px;
+    color: #9fbac8;
+    font-size: .68rem;
+    font-weight: 500;
+    letter-spacing: .04em;
+  }
+  .mh-login-aside-copy { max-width: 430px; margin: 56px 0; }
+  .mh-login-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: #a5f3fc;
+    font-size: .76rem;
+    font-weight: 750;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .mh-login-eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: #22d3ee;
+  }
+  .mh-login-aside h1 {
+    margin: 0 0 18px;
+    color: #f8fafc;
+    font-size: clamp(2rem, 3.4vw, 2.8rem);
+    line-height: 1.13;
+    letter-spacing: -.045em;
+    font-weight: 800;
+  }
+  .mh-login-aside-copy p {
+    max-width: 390px;
+    margin: 0;
+    color: #b6cbd6;
+    font-size: .98rem;
+    line-height: 1.8;
+  }
+  .mh-login-benefits { display: grid; gap: 15px; }
+  .mh-login-benefit {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    color: #d8edf3;
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+  .mh-login-benefit-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(165,243,252,.22);
+    border-radius: 9px;
+    color: #67e8f9;
+    background: rgba(8,145,178,.14);
+    font-size: .78rem;
+  }
+  .mh-login-aside-foot {
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(203, 232, 241, .14);
+    color: #8eacbb;
+    font-size: .75rem;
+  }
+  .mh-login-main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(28px, 4vw, 52px);
+    min-width: 0;
+  }
+  .mh-login-form-wrap { width: 100%; max-width: 370px; }
+  .mh-login-heading { margin-bottom: 30px; }
+  .mh-login-kicker {
+    margin: 0 0 10px;
+    color: var(--login-teal);
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .mh-login-heading h2 {
+    margin: 0 0 9px;
+    color: var(--login-ink);
+    font-size: clamp(1.7rem, 3vw, 2.05rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+  }
+  .mh-login-heading p {
+    margin: 0;
+    color: var(--login-muted);
+    font-size: .9rem;
+    line-height: 1.7;
+  }
+  .mh-login-flashes { display: grid; gap: 9px; margin: 0 0 20px; }
+  .mh-login-alert {
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    border-radius: 11px;
+    background: #fff7f7;
+    color: #991b1b;
+    font-size: .84rem;
+    line-height: 1.55;
+    text-align: left;
+  }
+  .mh-login-alert.alert-success {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #065f46;
+  }
+  .mh-login-form { display: grid; gap: 19px; }
+  .mh-login-field { min-width: 0; }
+  .mh-login-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .mh-login-field label {
+    color: #334155;
+    font-size: .83rem;
+    font-weight: 700;
+  }
+  .mh-login-field input {
+    display: block;
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1px solid var(--login-line);
+    border-radius: 11px;
+    outline: none;
+    background: #fbfdff;
+    color: var(--login-ink);
+    font: inherit;
+    font-size: .92rem;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .mh-login-field input::placeholder { color: #94a3b8; }
+  .mh-login-field input:hover { border-color: #a8bbc9; }
+  .mh-login-field input:focus {
+    border-color: #0891b2;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(8,145,178,.12);
+  }
+  .mh-login-field input[aria-invalid="true"] { border-color: #dc2626; }
+  .mh-login-field-error {
+    margin: 7px 0 0;
+    color: #b91c1c;
+    font-size: .78rem;
+    line-height: 1.5;
+  }
+  .mh-login-code-hint {
+    margin: 8px 0 0;
+    color: #64748b;
+    font-size: .76rem;
+    line-height: 1.6;
+  }
+  .mh-login-submit {
+    width: 100%;
+    min-height: 51px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 3px;
+    padding: 13px 18px;
+    border: 1px solid #0e7490;
+    border-radius: 11px;
+    background: linear-gradient(115deg, #0e7490, #0891b2);
+    color: #fff;
+    font: inherit;
+    font-size: .91rem;
+    font-weight: 750;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(14,116,144,.2);
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  .mh-login-submit:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.04);
+    box-shadow: 0 12px 24px rgba(14,116,144,.25);
+  }
+  .mh-login-submit:focus-visible,
+  .mh-login-links a:focus-visible {
+    outline: 3px solid rgba(8,145,178,.35);
+    outline-offset: 3px;
+  }
+  .mh-login-security {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-top: 24px;
+    padding: 14px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: #f5faff;
+  }
+  .mh-login-security-icon {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .mh-login-security strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #164e63;
+    font-size: .8rem;
+  }
+  .mh-login-security p {
+    margin: 0;
+    color: #526b7c;
+    font-size: .75rem;
+    line-height: 1.65;
+  }
+  .mh-login-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 23px;
+    color: #64748b;
+    font-size: .81rem;
+  }
+  .mh-login-links a { color: #0e7490; font-weight: 700; text-decoration: none; }
+  .mh-login-links a:hover { color: #0b6078; text-decoration: underline; }
+  .mh-login-trust {
+    margin: 25px 0 0;
+    color: #94a3b8;
+    font-size: .7rem;
+    line-height: 1.6;
+    text-align: center;
+  }
+  [data-theme="dark"] .mh-login-page {
+    background: radial-gradient(ellipse at 12% 8%, rgba(8,145,178,.12), transparent 34%), #0b1220;
+  }
+  [data-theme="dark"] .mh-login-layout {
+    border-color: #263548;
+    background: #111c2c;
+    box-shadow: 0 24px 70px rgba(0,0,0,.3);
+  }
+  [data-theme="dark"] .mh-login-heading h2,
+  [data-theme="dark"] .mh-login-field label { color: #e2e8f0; }
+  [data-theme="dark"] .mh-login-heading p,
+  [data-theme="dark"] .mh-login-links { color: #9fb0c3; }
+  [data-theme="dark"] .mh-login-field input {
+    border-color: #334155;
+    background: #0f172a;
+    color: #f1f5f9;
+  }
+  [data-theme="dark"] .mh-login-security { border-color: #164e63; background: #102b3b; }
+  [data-theme="dark"] .mh-login-security strong { color: #a5f3fc; }
+  [data-theme="dark"] .mh-login-security p { color: #b6cbd6; }
+  @media (max-width: 760px) {
+    .mh-login-page { padding: 24px 14px 36px; }
+    .mh-login-layout { max-width: 510px; grid-template-columns: 1fr; border-radius: 18px; }
+    .mh-login-aside { min-height: 0; padding: 25px 26px 23px; }
+    .mh-login-aside-copy { margin: 28px 0 24px; }
+    .mh-login-aside h1 { max-width: 440px; font-size: 1.85rem; }
+    .mh-login-aside-copy p { font-size: .88rem; }
+    .mh-login-benefits { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mh-login-benefit { font-size: .78rem; }
+    .mh-login-aside-foot { margin-top: 22px; }
+    .mh-login-main { padding: 30px 26px 32px; }
+  }
+  @media (max-width: 420px) {
+    .mh-login-benefits { grid-template-columns: 1fr; }
+    .mh-login-aside { padding: 22px 20px; }
+    .mh-login-main { padding: 26px 20px 28px; }
+    .mh-login-links { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mh-login-field input,
+    .mh-login-submit { transition: none; }
+    .mh-login-submit:hover { transform: none; }
+  }
 </style>
 
-<div class="auth-container">
-    <div class="wave-bg"></div>
-    <div class="auth-box">
-        <h2 class="auth-title">Login to Your Account</h2>
-        <p class="auth-subtitle">Sign in with your company email and security code</p>
+<main class="mh-login-page">
+  <section class="mh-login-layout" aria-label="MaterialHub sign in">
+    <aside class="mh-login-aside">
+      <div class="mh-login-brand" aria-label="MaterialHub">
+        <span class="mh-login-brand-mark" aria-hidden="true"><i class="fas fa-cubes"></i></span>
+        <span>MaterialHub<small>MATERIAL OPERATIONS PLATFORM</small></span>
+      </div>
 
-        <!-- Flash Messages -->
+      <div class="mh-login-aside-copy">
+        <div class="mh-login-eyebrow">Your project. In control.</div>
+        <h1>Keep every material movement in view.</h1>
+        <p>One connected workspace for procurement, delivery, quality and warehouse operations across your projects.</p>
+      </div>
+
+      <div>
+        <div class="mh-login-benefits">
+          <div class="mh-login-benefit">
+            <span class="mh-login-benefit-icon" aria-hidden="true"><i class="fas fa-route"></i></span>
+            <span>Trace material status from request to site delivery.</span>
+          </div>
+          <div class="mh-login-benefit">
+            <span class="mh-login-benefit-icon" aria-hidden="true"><i class="fas fa-clipboard-check"></i></span>
+            <span>Keep approvals, inspections and records connected.</span>
+          </div>
+          <div class="mh-login-benefit">
+            <span class="mh-login-benefit-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+            <span>Give your team one reliable operational picture.</span>
+          </div>
+        </div>
+        <div class="mh-login-aside-foot">Built for construction, engineering and EPC project teams.</div>
+      </div>
+    </aside>
+
+    <div class="mh-login-main">
+      <div class="mh-login-form-wrap">
+        <header class="mh-login-heading">
+          <p class="mh-login-kicker">Welcome back</p>
+          <h2>Sign in to MaterialHub</h2>
+          <p>Use your company email and the current code from your authenticator app.</p>
+        </header>
+
         {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-messages">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">{{ message }}</div>
-                    {% endfor %}
-                </div>
-            {% endif %}
+          {% if messages %}
+            <div class="mh-login-flashes" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="mh-login-alert{% if category == 'success' %} alert-success{% endif %}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
         {% endwith %}
 
-        <!-- Login Form -->
-        <form method="POST" class="auth-form">
-            {{ form.hidden_tag() }}
-            <div class="input-group">
-                <label for="email">Company Email</label>
-                {{ form.email(id="email", placeholder="example@company.com", required=True) }}
+        <form method="POST" class="mh-login-form" autocomplete="on">
+          {{ form.hidden_tag() }}
+
+          <div class="mh-login-field">
+            <div class="mh-login-label-row">
+              <label for="email">Company email</label>
             </div>
-            <div class="input-group">
-                <label for="totp_code">Security Code (TOTP)</label>
-                {{ form.totp_code(id="totp_code", placeholder="Get it from Microsoft Authenticator", required=True) }}
+            {{ form.email(id="email", placeholder="name@company.com", required=True, autocomplete="username", autocapitalize="none", spellcheck="false", aria_describedby="email-help") }}
+            {% if form.email.errors %}
+              <div class="mh-login-field-error" role="alert">
+                {% for error in form.email.errors %}<div>{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="mh-login-field">
+            <div class="mh-login-label-row">
+              <label for="totp_code">Authenticator code</label>
             </div>
-            {{ form.submit(class="auth-btn") }}
+            {{ form.totp_code(id="totp_code", placeholder="Enter your 6-digit code", required=True, inputmode="numeric", autocomplete="one-time-code", aria_describedby="totp-help") }}
+            <p class="mh-login-code-hint" id="totp-help">Open your authenticator app and enter the current 6-digit code.</p>
+            {% if form.totp_code.errors %}
+              <div class="mh-login-field-error" role="alert">
+                {% for error in form.totp_code.errors %}<div>{{ error }}</div>{% endfor %}
+              </div>
+            {% endif %}
+          </div>
+
+          {{ form.submit(class="mh-login-submit") }}
         </form>
 
-        <!-- Security Notice -->
-        <div class="security-notice">
-            <h3>Your Security Matters</h3>
-            <p>At MaterialHub, we prioritize your data’s safety. Our time-based authenticator app (like Microsoft Authenticator) generates a new code every 30 seconds, ensuring top-notch security. Tip: Sync your phone and computer clocks for seamless access!</p>
+        <div class="mh-login-security">
+          <span class="mh-login-security-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i></span>
+          <div>
+            <strong>Protected with two-factor authentication</strong>
+            <p>Your authenticator code changes regularly. If a code is rejected, check your device time is set automatically and try the newest code.</p>
+          </div>
         </div>
 
-        <!-- Register Link -->
-        <div class="auth-link">
-            Don’t have an account? <a href="{{ url_for('auth.register') }}">Sign Up</a>
-        </div>
-
-        <!-- Forgot Password Link -->
-        <div class="forgot-password">
-            <a href="{{ url_for('auth.reset_password_request') }}">Forgot Password?</a>
-        </div>
+        <nav class="mh-login-links" aria-label="Account options">
+          <span>New to MaterialHub? <a href="{{ url_for('auth.register') }}">Create an account</a></span>
+          <a href="{{ url_for('auth.reset_password_request') }}">Forgot your password?</a>
+        </nav>
+        <p class="mh-login-trust">Secure access to your organization's MaterialHub workspace.</p>
+      </div>
     </div>
-</div>
+  </section>
+</main>
 {% endblock %}
