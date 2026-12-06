@@ -54,9 +54,6 @@
     75%,100% { opacity:0;transform:scale(1.13); }
   }
   .lp-conversion-note { flex-basis:100%;margin:0;text-align:center;color:#64748B;font-size:.78rem; }
-  .lp-hero-meta { display:flex;flex-wrap:wrap;gap:1.5rem;margin-top:2rem;padding-top:1.5rem;border-top:1px solid #E2E8F0; }
-  .lp-hero-meta div strong { display:block;font-size:1.35rem;font-weight:800;color:#0F172A;letter-spacing:-.02em; }
-  .lp-hero-meta div span { font-size:.8rem;color:#64748B;font-weight:500; }
   .lp-hero-grid { display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:2rem;align-items:center; }
   .lp-hero-visual { position:relative;min-height:420px;border-radius:16px;overflow:hidden;background:#0B1622;box-shadow:0 14px 34px rgba(15,23,42,.16);isolation:isolate; }
   .lp-hero-visual img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3; }
@@ -105,7 +102,7 @@
     .lp-hero-grid > :first-child{order:2}
     .lp-hero-visual{order:1;min-height:360px;margin-bottom:.25rem}
   }
-  @media (max-width:600px) { .lp-conversion-actions{align-items:stretch;flex-direction:column;margin-top:.75rem;padding:1rem}.lp-conversion-actions .btn{width:100%;text-align:center}.lp-hero-meta{gap:1rem}.lp-hero-visual{min-height:360px}.lp-visual-card{top:22%;width:min(86%,250px)} }
+  @media (max-width:600px) { .lp-conversion-actions{align-items:stretch;flex-direction:column;margin-top:.75rem;padding:1rem}.lp-conversion-actions .btn{width:100%;text-align:center}.lp-hero-visual{min-height:360px}.lp-visual-card{top:22%;width:min(86%,250px)} }
   @media (prefers-reduced-motion:reduce) {
     .lp-visual-card{transition:none!important}
     .lp-start-cta{animation:none!important;transition:none!important;background-image:none!important}
@@ -171,11 +168,6 @@
         <div class="lp-hero-badge"><i class="fas fa-industry"></i> Construction & EPC</div>
         <h1>Know what you need.<br>Know <span>where it is</span>.<br>Know when it will arrive.</h1>
         <p class="lp-hero-lead">Control the complete material lifecycle in one workspace — from engineering demand and requisitions to purchasing, delivery, quality inspection, warehouse receipt and issue to site.</p>
-        <div class="lp-hero-meta">
-          <div><strong>MR → PO</strong><span>Engineering to Procurement</span></div>
-          <div><strong>Delivery → WH</strong><span>Receive, QC & stock</span></div>
-          <div><strong>Control</strong><span>Reconcile every material</span></div>
-        </div>
       </div>
       <div class="lp-hero-visual" aria-label="Global logistics and container supply chain with material control cards">
         <img src="{{ url_for('static', filename='images/pic_1.png') }}" alt="Large container ship carrying containers across the ocean">
