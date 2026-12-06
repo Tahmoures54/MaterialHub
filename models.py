@@ -1567,4 +1567,18 @@ def _synchronize_tenant_company_ids(session, flush_context, instances):
         current_id = getattr(obj, "company_id", None)
         if current_id is not None and current_id != registry.id:
             raise ValueError("company_id does not match company_name")
+        try:
+            from flask_login import current_user
+            if current_user.is_authenticated and not current_user.is_admin:
+                actor_company_id = getattr(current_user, "company_id", None)
+                if actor_company_id is not None and actor_company_id != registry.id:
+                    raise ValueError("record company does not match authenticated tenant")
+                if actor_company_id is None and normalized != CompanyRegistry.normalize_name(
+                    current_user.company_name
+                ):
+                    raise ValueError("record company does not match authenticated tenant")
+        except RuntimeError:
+            # Background jobs run without a request identity; they must still
+            # supply a registered company_name and matching company_id.
+            pass
         obj.company_id = registry.id
