@@ -392,8 +392,8 @@ def create_app(config_name=None):
 
     @app.route('/')
     def index():
-        if current_user.is_authenticated:
-            return redirect(url_for('role_workspace.my_workspace'))
+        # The public landing page remains accessible to authenticated users.
+        # Workspace access is provided through the dedicated workspace links.
         return render_template('marketing/landing.html')
 
     @app.get('/robots.txt')
