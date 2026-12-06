@@ -100,15 +100,12 @@ def workspace_kpis(role):
     pending_receipts = _safe_count(lambda: _company_query(Delivery).filter(
         Delivery.status == DeliveryStatus.delivered).count())
     inventory_lines = _safe_count(lambda: _company_query(WarehouseInventory).count())
-    low_stock = _safe_count(lambda: _company_query(WarehouseInventory).filter(
-        WarehouseInventory.received_qty < 20).count())
     pending_qc = _safe_count(lambda: _company_query(QualityControl).filter(
         QualityControl.status == InspectionStatus.pending).count())
     failed_qc = _safe_count(lambda: _company_query(QualityControl).filter(
         QualityControl.status == InspectionStatus.failed).count())
     open_tenders = _safe_count(lambda: _company_query(Tender).filter(
         Tender.status == TenderStatus.open).count())
-    materials = _safe_count(lambda: _company_query(SupplierMaterial).count())
     supplier_query = User.query.filter_by(access_level=AccessLevel.supplier)
     user_query = User.query
     if not getattr(current_user, "is_admin", False):
