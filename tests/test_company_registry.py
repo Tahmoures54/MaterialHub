@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models import CompanyRegistry, Project, User
+from models import AccessLevel, CompanyRegistry, Project, User
 from utils import tenant_query, require_same_tenant
 from flask_login import login_user
 
@@ -112,7 +112,7 @@ def test_tenant_helpers_scope_by_company_id_and_reject_foreign_records(app):
             full_name="North Owner",
             company_address="North Street",
             country="DE",
-            access_level=__import__("models").AccessLevel.project_manager,
+            access_level=AccessLevel.project_manager,
             totp_confirmed=True,
         )
         own_project = Project(
