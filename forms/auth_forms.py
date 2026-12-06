@@ -47,20 +47,15 @@ class RegisterForm(FlaskForm):
     ])
     country = SelectField('Country', choices=[('', 'Select a country')] + [(code, name) for name, code in sorted(COUNTRY_CODES.items())],
                          validators=[DataRequired(message='Please select a country.')])
-    # Workspace role is an operational permission set, separate from the
-    # company-admin privilege granted to the first registrant. Keep this list
-    # aligned with models.AccessLevel so registration never defaults users to
-    # Project Manager or hides valid department roles.
-    access_level = SelectField('Workspace role', choices=[
-        ('', 'Select a workspace role'),
-        ('project_manager', 'Project Manager'),
-        ('engineering', 'Engineering'),
-        ('purchase', 'Purchase'),
-        ('quality', 'Quality'),
-        ('delivery', 'Delivery'),
-        ('warehouse', 'Warehouse'),
+    # Public registration is for organizations only. Department roles are
+    # assigned later by the company administrator when inviting team members.
+    # project_manager remains the legacy internal access level for an
+    # execution-company owner; it is not presented as the registrant's role.
+    access_level = SelectField('Company type', choices=[
+        ('', 'Select your company type'),
+        ('project_manager', 'Execution company'),
         ('supplier', 'Supplier')
-    ], validators=[DataRequired(message='Please select a workspace role.')])
+    ], validators=[DataRequired(message='Please select your company type.')])
     store_name = StringField('Store Name', validators=[
         Optional(), validate_store_name, Length(max=100)
     ])
