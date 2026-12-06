@@ -217,7 +217,7 @@
                 {{ form.company_type(id="company_type", required=True, **{'aria-describedby':'company_type_error'}) }}
                 {% for error in form.company_type.errors %}<span class="error" id="company_type_error" role="alert">{{ error }}</span>{% endfor %}
               </div>
-              <div class="mh-register-field full" id="store_name_group" {% if form.access_level.data != 'supplier' %}hidden{% endif %}>
+              <div class="mh-register-field full" id="store_name_group" {% if form.company_type.data != 'supply_manager' %}hidden{% endif %}>
                 {{ form.store_name.label }}
                 {{ form.store_name(id="store_name", autocomplete="organization", placeholder="Supplier company name", **{'aria-describedby':'store_name_error'}) }}
                 {% for error in form.store_name.errors %}<span class="error" id="store_name_error" role="alert">{{ error }}</span>{% endfor %}
