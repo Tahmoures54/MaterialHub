@@ -286,6 +286,8 @@ def test_homepage_integrates_workflow_preview_and_pricing(client):
     assert "Starter" in page
     assert "Professional" in page
     assert "Business" in page
+    assert "Every project has a story." in page
+    assert "What if every team could see the same material story?" in page
     assert "Illustrative data only" in page
     assert "Outstanding to warehouse means required quantity minus accepted receipts" in page
     assert "420 m = 200 m + 220 m" in page
