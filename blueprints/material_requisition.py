@@ -118,6 +118,10 @@ def api_update_material_requisition(mr_no):
             return jsonify({'error': 'No data provided'}), 400
         if isinstance(data, list):
             data = data[0]
+        if 'status' in data:
+            return jsonify({'error': 'MR status can only be changed by the project manager through the approval workflow.'}), 409
+        if mr.status != ApprovalStatus.pending:
+            return jsonify({'error': 'Only pending requisitions can be edited. Approved or rejected MRs are locked.'}), 409
         material = _resolve_material(data)
         if material:
             data['material_id'] = material.id
@@ -148,6 +152,8 @@ def api_delete_material_requisition(mr_no):
     if current_user.access_level.name != 'engineering':
         logger.warning(f"User {current_user.company_email} attempted to delete MR {mr_no} without engineering access")
         return jsonify({'error': 'Only engineering users can delete MRs.'}), 403
+    if mr.status != ApprovalStatus.pending:
+        return jsonify({'error': 'Only pending requisitions can be deleted. Approved or rejected MRs are locked.'}), 409
     try:
         db.session.delete(mr)
         db.session.commit()
@@ -231,9 +237,12 @@ def api_approve_mr():
         if not mr:
             logger.warning(f"User {current_user.company_email} attempted to approve non-existent MR {mr_no}")
             return jsonify({'error': 'MR not found.'}), 404
-        parsed_status = parse_enum(ApprovalStatus, status, mr.status)
-        if parsed_status:
-            mr.status = parsed_status
+        if status not in (ApprovalStatus.approved.value, ApprovalStatus.rejected.value):
+            return jsonify({'error': 'Approval status must be either approved or rejected.'}), 400
+        if mr.status != ApprovalStatus.pending:
+            return jsonify({'error': 'Only pending requisitions can receive a decision.'}), 409
+        parsed_status = ApprovalStatus(status)
+        mr.status = parsed_status
         if comments:
             mr.remarks = comments
         mr.edited_by = current_user.full_name
