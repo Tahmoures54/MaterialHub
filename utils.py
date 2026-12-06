@@ -47,14 +47,16 @@ def company_filter(query, model, *, allow_admin: bool = False):
     remains only as a compatibility fallback for pre-migration test fixtures
     and records that have not yet been backfilled.
     """
-    if not hasattr(model, 'company_name'):
+    if not hasattr(model, 'company_name') and not hasattr(model, 'company_id'):
         return query
     if allow_admin and getattr(current_user, 'is_admin', False):
         return query
     tenant_id = getattr(current_user, 'company_id', None)
     if tenant_id is not None and hasattr(model, 'company_id'):
         return query.filter(model.company_id == tenant_id)
-    return query.filter(model.company_name == current_user.company_name)
+    if hasattr(model, 'company_name'):
+        return query.filter(model.company_name == current_user.company_name)
+    return query.filter(db.false())
 
 
 def tenant_query(model, *, allow_admin: bool = False):
@@ -75,7 +77,7 @@ def require_same_tenant(record, *, allow_admin: bool = False):
     """
     if record is None:
         abort(404)
-    if not hasattr(record, 'company_name'):
+    if not hasattr(record, 'company_name') and not hasattr(record, 'company_id'):
         return record
     if allow_admin and getattr(current_user, 'is_admin', False):
         return record
@@ -84,7 +86,9 @@ def require_same_tenant(record, *, allow_admin: bool = False):
     if tenant_id is not None and record_tenant_id is not None:
         if record_tenant_id != tenant_id:
             abort(404)
-    elif record.company_name != current_user.company_name:
+    elif hasattr(record, 'company_name') and record.company_name != current_user.company_name:
+        abort(404)
+    elif tenant_id is None and not hasattr(record, 'company_name'):
         abort(404)
     return record
 
