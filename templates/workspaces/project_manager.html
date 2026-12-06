@@ -54,7 +54,7 @@ window.MaterialHubKPIs = {{ workspace_kpis|default([])|tojson }};
           <strong>1. Team and responsibilities</strong>
           <span class="mh-badge">{{ 'Ready' if company_setup.team_ready else 'Next step' }}</span>
         </div>
-        <p class="mh-muted">Invite your engineering, procurement, quality and warehouse colleagues and assign their roles.</p>
+        <p class="mh-muted">Add your engineering, procurement, quality and warehouse colleagues and assign their roles.</p>
         <p><strong>{{ company_setup.team_members }}</strong> team members added</p>
         <a href="{{ url_for('project_dashboard.dashboard') }}">Manage team and roles →</a>
       </article>
