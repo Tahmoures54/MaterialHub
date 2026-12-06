@@ -1532,10 +1532,11 @@ class AccountRecoveryToken(db.Model):
 class CompanyRegistry(db.Model):
     """Unique registry of tenant names; public registration cannot join an existing tenant."""
     __tablename__ = "company_registry"
+    __table_args__ = (db.Index("uq_company_registry_admin_user", "admin_user_id", unique=True),)
     id = db.Column(db.Integer, primary_key=True)
     company_name = db.Column(db.String(100), nullable=False)
     normalized_name = db.Column(db.String(100), nullable=False, unique=True, index=True)
-    admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True, unique=True, index=False)
+    admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
 
     @staticmethod
