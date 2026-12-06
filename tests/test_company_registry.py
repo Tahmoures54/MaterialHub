@@ -80,7 +80,7 @@ def test_new_company_registration_claims_registry_atomically(client, app):
         registry = CompanyRegistry.query.filter_by(
             normalized_name="fresh engineering ltd"
         ).one()
-        owner = User.query.filter_by(company_email="owner@example.test").one()
+        owner = User.query.filter_by(company_email="owner@example.com").one()
         assert owner.company_name == registry.company_name
 
 
