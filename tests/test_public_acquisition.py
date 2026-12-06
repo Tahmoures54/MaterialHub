@@ -369,9 +369,26 @@ def test_company_administrator_can_view_separate_pricing_page(app, client):
 def test_regular_company_member_cannot_open_pricing_page(app, client):
     _create_company_user(app, client, is_company_admin=False)
 
-    response = client.get("/pricing", follow_redirects=False)
-    assert response.status_code == 302
-    assert "workspace" in response.headers["Location"].lower()
+    response = client.get("/pricing", follow_redirects=True)
+    assert response.status_code == 200
+    assert b"Company subscription requires attention" in response.data
+    assert b"verified Company Admin" in response.data
+
+
+def test_only_company_admin_sees_subscription_card_in_control_center(app, client):
+    _create_company_user(app, client, is_company_admin=True)
+    response = client.get("/control-center")
+    assert response.status_code == 200
+    assert b"Subscription &amp; Plan" in response.data
+    assert b'href="/pricing"' in response.data
+
+
+def test_regular_member_does_not_see_subscription_management_card(app, client):
+    _create_company_user(app, client, is_company_admin=False)
+    response = client.get("/control-center")
+    assert response.status_code == 200
+    assert b"Subscription &amp; Plan" not in response.data
+    assert b'href="/pricing"' not in response.data
 
 def test_supplier_marketplace_is_publicly_discoverable(client):
     homepage = client.get("/")
