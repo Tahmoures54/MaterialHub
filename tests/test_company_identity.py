@@ -57,7 +57,9 @@ def test_company_id_foreign_key_is_present_on_tenant_owned_tables(app):
         "warehouse_transaction", "approval", "tender", "bid", "user",
         "report_share", "material_request", "material_trace", "material_document",
         "supplier_score", "rfq", "material_receipt", "supplier_invoice",
-        "material_price_history", "schedule_risk",
+        "material_price_history", "schedule_risk", "purchase_order_item",
+        "packing_list_line", "goods_receipt_line", "osd_report_line",
+        "rfq_supplier", "three_way_match",
     }
     with app.app_context():
         inspector = inspect(db.engine)
