@@ -507,4 +507,4 @@ def test_delivery_role_is_routed_to_logistics_workspace(client, app):
 
     response = client.get("/workspace/", follow_redirects=True)
     assert response.status_code == 200
-    assert b"Logistics &amp; Delivery Workspace" in response.data
+    assert b"Logistics & Delivery Workspace" in response.data
