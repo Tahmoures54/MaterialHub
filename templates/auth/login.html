@@ -399,6 +399,53 @@
   }
   [data-theme="dark"] .mh-login-page { background: #0b1220; }
   [data-theme="dark"] .mh-login-security { background: #111c2c; border-color: #263548; }
+
+  /* Refined, consistent authentication surface */
+  .mh-login-page {
+    min-height: calc(100dvh - var(--mh-topbar-h));
+    padding: clamp(24px, 5vh, 52px) 16px;
+    background:
+      radial-gradient(ellipse at 12% 8%, rgba(34,211,238,.13), transparent 36%),
+      radial-gradient(ellipse at 88% 92%, rgba(14,116,144,.09), transparent 34%),
+      #f4f8fb;
+  }
+  .mh-login-layout {
+    width: min(100%, 480px);
+    border: 1px solid #dce8ef;
+    border-radius: 20px;
+    box-shadow: 0 22px 60px rgba(15, 54, 72, .10), 0 2px 8px rgba(15,23,42,.03);
+  }
+  .mh-login-main { padding: clamp(26px, 5vw, 42px); }
+  .mh-login-heading { margin-bottom: 27px; }
+  .mh-login-heading::before {
+    content: "M";
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    margin-bottom: 20px;
+    border-radius: 13px;
+    color: #fff;
+    font-size: 1.15rem; font-weight: 850;
+    background: linear-gradient(145deg,#0891b2,#0e7490);
+    box-shadow: 0 7px 18px rgba(8,145,178,.22);
+  }
+  .mh-login-kicker { display: block; margin-bottom: 8px; }
+  .mh-login-heading h2 { font-size: clamp(1.7rem, 4vw, 1.95rem); }
+  .mh-login-form { gap: 20px; }
+  .mh-login-field input { min-height: 52px; border-radius: 12px; background: #fff; }
+  .mh-login-submit { min-height: 53px; border-radius: 12px; }
+  .mh-login-security { background: #f0f9fc; border-color: #d7edf3; border-radius: 12px; }
+  .mh-login-trust { display: block; }
+  [data-theme="dark"] .mh-login-page {
+    background: radial-gradient(ellipse at 12% 8%,rgba(8,145,178,.14),transparent 36%), #0b1220;
+  }
+  [data-theme="dark"] .mh-login-layout { border-color:#263548; }
+  [data-theme="dark"] .mh-login-field input { background:#0f172a; }
+  @media(max-width:480px) {
+    .mh-login-page { padding: 18px 10px 28px; }
+    .mh-login-main { padding: 25px 20px; }
+    .mh-login-heading { margin-bottom: 23px; }
+  }
+
 </style>
 
 <main class="mh-login-page">
