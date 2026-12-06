@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}Company Operations - MaterialHub{% endblock %}
 {% block content %}
 <script>
 window.MaterialHubRole = {{ workspace_role|default("project_manager")|tojson }};
@@ -6,32 +7,82 @@ window.MaterialHubKPIs = {{ workspace_kpis|default([])|tojson }};
 </script>
 <div class="mh-page">
   <section class="mh-workspace-hero">
-    <h1>Project Manager Workspace</h1><p class="mh-muted">Control project material readiness, schedule exposure and procurement priorities.</p>
-    <div class="mh-workspace-nav"><a href="{{ url_for('control_center.dashboard') }}">Material Readiness</a>
-<a href="{{ url_for('control_center.dashboard') }}">Schedule Risk</a>
-<a href="{{ url_for('control_center.dashboard') }}">Critical Deliveries</a>
-<a href="{{ url_for('control_center.dashboard') }}">Executive Reports</a></div>
+    <h1>Company Operations</h1>
+    <p class="mh-muted">Set up your team, then follow every material from engineering request through purchasing, receipt and warehouse issue.</p>
+    <div class="mh-workspace-nav">
+      <a href="{{ url_for('project_dashboard.dashboard') }}">Team & Roles</a>
+      <a href="{{ url_for('material_requisitions.material_requisitions') }}">Material Requisitions</a>
+      <a href="{{ url_for('purchase_order.purchase_order') }}">Purchase Orders</a>
+      <a href="{{ url_for('warehouse.warehouse_operations') }}">Warehouse</a>
+      <a href="{{ url_for('control_center.dashboard') }}">Material Readiness</a>
+    </div>
   </section>
-  <section id="live-kpis" class="mh-grid mh-grid-4"><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-0">Loading…</div><div class="value" id="kpi-value-0">—</div><small class="mh-muted">Live database metric</small></div><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-1">Loading…</div><div class="value" id="kpi-value-1">—</div><small class="mh-muted">Live database metric</small></div><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-2">Loading…</div><div class="value" id="kpi-value-2">—</div><small class="mh-muted">Live database metric</small></div><div class="mh-card mh-kpi"><div class="mh-muted" id="kpi-label-3">Loading…</div><div class="value" id="kpi-value-3">—</div><small class="mh-muted">Live database metric</small></div></section>
+
+  {% if company_setup %}
+  <section class="mh-card" style="margin-top:1rem">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div>
+        <h2 style="margin:0 0 .35rem">Get your company ready</h2>
+        <p class="mh-muted" style="margin:0">Complete the essentials in order. You can return to these steps at any time.</p>
+      </div>
+      <a class="mh-pill primary" href="{{ url_for('project_dashboard.dashboard') }}">Set up team</a>
+    </div>
+    <div class="mh-grid mh-grid-2" style="margin-top:1rem">
+      <article class="mh-card">
+        <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:center">
+          <strong>1. Team and responsibilities</strong>
+          <span class="mh-badge">{{ 'Ready' if company_setup.team_ready else 'Next step' }}</span>
+        </div>
+        <p class="mh-muted">Invite your engineering, procurement, quality and warehouse colleagues and assign their roles.</p>
+        <p><strong>{{ company_setup.team_members }}</strong> team members added</p>
+        <a href="{{ url_for('project_dashboard.dashboard') }}">Manage team and roles →</a>
+      </article>
+      <article class="mh-card">
+        <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:center">
+          <strong>2. Engineering request (MR)</strong>
+          <span class="mh-badge">{{ 'Started' if company_setup.requisitions else 'Not started' }}</span>
+        </div>
+        <p class="mh-muted">After adding an engineering user, create the first project material requisition.</p>
+        <p><strong>{{ company_setup.requisitions }}</strong> material requisitions</p>
+        <a href="{{ url_for('material_requisitions.material_requisitions') }}">Open MR workspace →</a>
+      </article>
+      <article class="mh-card">
+        <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:center">
+          <strong>3. Procurement and purchase orders</strong>
+          <span class="mh-badge">{{ 'Started' if company_setup.purchase_orders else 'Not started' }}</span>
+        </div>
+        <p class="mh-muted">Continue with sourcing, tender evaluation and purchase orders.</p>
+        <p><strong>{{ company_setup.purchase_orders }}</strong> purchase orders</p>
+        <a href="{{ url_for('purchase_order.purchase_order') }}">Open procurement workspace →</a>
+      </article>
+      <article class="mh-card">
+        <div style="display:flex;justify-content:space-between;gap:.75rem;align-items:center">
+          <strong>4. Receipt and warehouse</strong>
+          <span class="mh-badge">{{ 'Started' if company_setup.warehouse_records else 'Not started' }}</span>
+        </div>
+        <p class="mh-muted">Record goods receipt, inspection outcome, stock location and material issue.</p>
+        <p><strong>{{ company_setup.warehouse_records }}</strong> inventory records</p>
+        <a href="{{ url_for('warehouse.warehouse_operations') }}">Open warehouse →</a>
+      </article>
+    </div>
+  </section>
+  {% endif %}
+
+  <section id="live-kpis" class="mh-grid mh-grid-4" style="margin-top:1rem">
+    {% for kpi in workspace_kpis %}
+    <article class="mh-card mh-kpi">
+      <div class="mh-muted">{{ kpi.label }}</div>
+      <div class="value">{{ kpi.value }}</div>
+      <small class="mh-muted">Live database metric</small>
+    </article>
+    {% endfor %}
+  </section>
+
   <section class="mh-card mh-priority" style="margin-top:1rem">
-    <h3>Priority Work</h3>
-    <div class="mh-action"><span>Review items requiring attention</span><a href="{{ url_for('control_center.dashboard') }}">Open workspace →</a></div>
-    <div class="mh-action"><span>Use Material Intelligence for risk-driven decisions</span><a href="{{ url_for('intelligence.dashboard') }}">Analyze →</a></div>
-    <div class="mh-action"><span>AI Copilot recommendations</span><a href="{{ url_for('intelligence.dashboard') }}">View actions →</a></div>
+    <h3>Management overview</h3>
+    <div class="mh-action"><span>Review material readiness and project exposure</span><a href="{{ url_for('control_center.dashboard') }}">Open overview →</a></div>
+    <div class="mh-action"><span>Review procurement and purchase order activity</span><a href="{{ url_for('purchase_order.purchase_order') }}">Open procurement →</a></div>
+    <div class="mh-action"><span>Review warehouse receipts and inventory</span><a href="{{ url_for('warehouse.warehouse_operations') }}">Open warehouse →</a></div>
   </section>
 </div>
-<script id="role-kpi-loader">
-(function(){
-  function render(kpis){
-    (kpis||[]).slice(0,4).forEach(function(k,i){
-      var l=document.getElementById("kpi-label-"+i), v=document.getElementById("kpi-value-"+i);
-      if(l) l.textContent=k.label; if(v) v.textContent=k.value;
-    });
-  }
-  render(window.MaterialHubKPIs);
-  fetch("{{ url_for('role_workspace.api_kpis') }}",{headers:{"X-Requested-With":"XMLHttpRequest"}})
-    .then(function(r){return r.ok?r.json():null}).then(function(d){if(d) render(d.kpis)})
-    .catch(function(){});
-})();
-</script>
 {% endblock %}
