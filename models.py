@@ -1454,6 +1454,19 @@ class User(db.Model, UserMixin):
 
 
 
+
+class CompanyAdminAuditEvent(db.Model):
+    """Durable audit trail for tenant administrator changes."""
+    __tablename__ = "company_admin_audit_event"
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey("company_registry.id", ondelete="SET NULL"), nullable=True, index=True)
+    actor_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    previous_admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    new_admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    action = db.Column(db.String(40), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
+
+
 class CompanyDeletionRequest(db.Model):
     """Auditable request to remove a tenant, reviewed only by Platform Super Admin."""
     __tablename__ = "company_deletion_request"
