@@ -118,7 +118,14 @@ def api_list():
                 MaterialMaster.material_code.ilike(pattern),
                 MaterialMaster.material_name.ilike(pattern),
                 MaterialMaster.description.ilike(pattern),
+                MaterialMaster.standard.ilike(pattern),
+                MaterialMaster.grade.ilike(pattern),
+                MaterialMaster.size.ilike(pattern),
+                MaterialMaster.schedule.ilike(pattern),
                 MaterialMaster.manufacturer_part_no.ilike(pattern),
+                MaterialMaster.unspsc_code.ilike(pattern),
+                MaterialMaster.eclass_code.ilike(pattern),
+                MaterialMaster.etim_class.ilike(pattern),
             )
         )
     if family:
@@ -141,7 +148,14 @@ def api_global_list():
             GlobalMaterial.global_code.ilike(pattern),
             GlobalMaterial.material_name.ilike(pattern),
             GlobalMaterial.description.ilike(pattern),
+            GlobalMaterial.standard.ilike(pattern),
+            GlobalMaterial.grade.ilike(pattern),
+            GlobalMaterial.size.ilike(pattern),
+            GlobalMaterial.schedule.ilike(pattern),
             GlobalMaterial.manufacturer_part_no.ilike(pattern),
+            GlobalMaterial.unspsc_code.ilike(pattern),
+            GlobalMaterial.eclass_code.ilike(pattern),
+            GlobalMaterial.etim_class.ilike(pattern),
         ))
     if family:
         query = query.filter_by(family_code=family.upper())
