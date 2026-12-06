@@ -3,7 +3,9 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models import CompanyRegistry, User
+from models import CompanyRegistry, Project, User
+from utils import tenant_query, require_same_tenant
+from flask_login import login_user
 
 
 def test_company_name_normalization_collapses_case_and_whitespace(app):
@@ -82,8 +84,81 @@ def test_new_company_registration_claims_registry_atomically(client, app):
         ).one()
         owner = User.query.filter_by(company_email="owner@example.com").one()
         assert owner.company_name == registry.company_name
+        assert owner.company_id == registry.id
 
 
 def test_temporary_database_reset_endpoint_is_removed(client):
     response = client.get("/_maintenance/reset-database")
     assert response.status_code == 404
+
+
+def test_tenant_helpers_scope_by_company_id_and_reject_foreign_records(app):
+    with app.app_context():
+        north = CompanyRegistry(
+            company_name="North Star Ltd",
+            normalized_name=CompanyRegistry.normalize_name("North Star Ltd"),
+        )
+        south = CompanyRegistry(
+            company_name="South Ridge Ltd",
+            normalized_name=CompanyRegistry.normalize_name("South Ridge Ltd"),
+        )
+        db.session.add_all([north, south])
+        db.session.flush()
+
+        owner = User(
+            company_name=north.company_name,
+            company_email="north-owner@example.com",
+            company_phone="+491234567892",
+            full_name="North Owner",
+            company_address="North Street",
+            country="DE",
+            access_level=__import__("models").AccessLevel.project_manager,
+            totp_confirmed=True,
+        )
+        own_project = Project(
+            project_no="NORTH-1",
+            project_name="North Project",
+            company_name=north.company_name,
+        )
+        foreign_project = Project(
+            project_no="SOUTH-1",
+            project_name="South Project",
+            company_name=south.company_name,
+        )
+        db.session.add_all([owner, own_project, foreign_project])
+        db.session.commit()
+
+        assert owner.company_id == north.id
+        assert own_project.company_id == north.id
+        assert foreign_project.company_id == south.id
+
+        with app.test_request_context():
+            login_user(owner)
+            assert tenant_query(Project).all() == [own_project]
+            with pytest.raises(Exception) as exc_info:
+                require_same_tenant(foreign_project)
+            assert getattr(exc_info.value, "code", None) == 404
+
+
+def test_company_id_cannot_be_forged_against_company_name(app):
+    with app.app_context():
+        north = CompanyRegistry(
+            company_name="North Star Ltd",
+            normalized_name=CompanyRegistry.normalize_name("North Star Ltd"),
+        )
+        south = CompanyRegistry(
+            company_name="South Ridge Ltd",
+            normalized_name=CompanyRegistry.normalize_name("South Ridge Ltd"),
+        )
+        db.session.add_all([north, south])
+        db.session.flush()
+        project = Project(
+            project_no="FORGED-1",
+            project_name="Forged Project",
+            company_name=north.company_name,
+            company_id=south.id,
+        )
+        db.session.add(project)
+        with pytest.raises(ValueError, match="does not match"):
+            db.session.flush()
+        db.session.rollback()
