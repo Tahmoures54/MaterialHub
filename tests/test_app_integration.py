@@ -50,8 +50,13 @@ def test_public_landing_page(client):
 
 
 def test_growth_pages_are_registered(client):
-    assert client.get("/demo").status_code == 200
-    assert client.get("/pricing").status_code == 200
+    demo = client.get("/demo", follow_redirects=False)
+    pricing = client.get("/pricing", follow_redirects=False)
+
+    assert demo.status_code == 302
+    assert demo.headers["Location"].endswith("/#sample-workflow")
+    assert pricing.status_code == 302
+    assert pricing.headers["Location"].endswith("/#pricing")
     assert client.get("/contact").status_code == 200
 
 
@@ -333,8 +338,12 @@ def test_public_robots_and_sitemap(client):
     sitemap = client.get("/sitemap.xml")
     assert sitemap.status_code == 200
     assert sitemap.mimetype in ("application/xml", "text/xml")
-    for path in ("/", "/demo", "/pricing", "/contact"):
+    # Legacy marketing URLs redirect to homepage sections and must not be
+    # advertised as independent canonical pages in the sitemap.
+    for path in ("/", "/contact"):
         assert path.encode() in sitemap.data
+    assert b"/demo" not in sitemap.data
+    assert b"/pricing" not in sitemap.data
 
 
 def test_end_to_end_procurement_delivery_qc_warehouse_tenant_boundary(client, app):
