@@ -105,8 +105,8 @@ The inquiry inbox remains the source of truth. Configure the variables as Sensit
 ## 9. Hosting access and repository controls
 
 - The verified hostname is the Vercel subdomain `material-hub-pied.vercel.app`; no separate custom domain was recorded as attached.
-- Vercel project metadata reports SSO protection enabled for deployments except custom domains. Confirm the intended access policy for the public production hostname before broad customer promotion.
-- Branch-protection status could not be read through the connected GitHub integration because the endpoint returned 403. Verify it in GitHub repository settings; do not assume its current state.
+- Vercel SSO protection is now configured for Preview deployments only. Production is configured for public access, consistent with the public acquisition funnel; Preview deployments remain protected.
+- GitHub reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration has no branch-protection write action; enable required CI checks and restrict direct pushes in GitHub repository settings.
 - Protect `main` with required CI checks and restrict direct pushes where repository policy permits.
 - Create release tags only after every go-live gate has evidence and an owner sign-off.
 
