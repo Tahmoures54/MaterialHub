@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %} — Material Operations for Construction & EPC{% endblock %}
-{% block meta_description %}Control the full material lifecycle for construction and EPC projects: requisitions, procurement, suppliers, delivery, QC, warehouse and traceability in one workspace.{% endblock %}
+{% block meta_description %}Follow MaterialHub's seven-stage material lifecycle for construction and EPC projects — from material coding and engineering demand through requisition, technical review, purchase order, delivery, quality control and warehouse issue to site.{% endblock %}
 {% block head %}
 <style>
   .lp { max-width: 1120px; margin: 0 auto; }
@@ -81,7 +81,7 @@
   .lp-section-head h2 { margin:0 0 .35rem;font-size:1.35rem;font-weight:800;letter-spacing:-.02em;color:#0F172A; }
   .lp-section-head p { margin:0;font-size:.95rem;color:#64748B;max-width:520px; }
   .lp-flow { background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:1.5rem 1.35rem;box-shadow:0 1px 3px rgba(15,23,42,.04); }
-  .lp-flow-steps { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:.75rem;margin-top:1.15rem; }
+  .lp-flow-steps { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:.75rem;margin:1.15rem 0 0;padding:0;list-style:none; }
   .lp-step { text-align:center;padding:1rem .75rem;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0; }
   .lp-step-num { width:28px;height:28px;margin:0 auto .55rem;border-radius:50%;background:#0E7490;color:#fff;font-size:.8rem;font-weight:800;display:grid;place-items:center; }
   .lp-step strong { display:block;font-size:.88rem;font-weight:700;color:#0F172A;margin-bottom:.2rem; }
@@ -240,9 +240,9 @@
 
   <section class="lp-section lp-flow" id="sample-workflow">
     <div class="lp-section-head">
-      <span class="lp-kicker">Product preview · Sample data</span>
-      <h2>See how one material moves through the project</h2>
-      <p>This illustrative scenario connects engineering demand, procurement, delivery and warehouse receipt. All figures below are examples, not live customer records.</p>
+      <span class="lp-kicker">Seven-stage product preview · Sample data</span>
+      <h2>Follow one material through all seven stages</h2>
+      <p>This illustrative project follows the same seven-stage lifecycle shown below. All quantities and references are examples, not live customer records.</p>
     </div>
     <div class="lp-sample-summary">
       <div><span>Example material</span><strong>12-inch CS Pipe</strong></div>
@@ -263,13 +263,15 @@
       <span class="lp-sample-operator">=</span>
       <div class="lp-sample-total"><strong>1,500 m</strong><span>Total required / ordered</span></div>
     </div>
-    <div class="lp-flow-steps">
-      <div class="lp-step"><div class="lp-step-num">1</div><strong>Engineering</strong><span>1,500 m requirement recorded</span></div>
-      <div class="lp-step"><div class="lp-step-num">2</div><strong>Procurement</strong><span>1,500 m covered by purchase orders</span></div>
-      <div class="lp-step"><div class="lp-step-num">3</div><strong>Delivery</strong><span>200 m in transit; 220 m awaiting dispatch</span></div>
-      <div class="lp-step"><div class="lp-step-num">4</div><strong>Quality & Receipt</strong><span>1,080 m accepted and received in warehouse</span></div>
-      <div class="lp-step"><div class="lp-step-num">5</div><strong>Warehouse</strong><span>420 m still due for warehouse receipt</span></div>
-    </div>
+    <ol class="lp-flow-steps" aria-label="Seven-stage sample material lifecycle">
+      <li class="lp-step"><div class="lp-step-num">1</div><strong>Material Coding System</strong><span>12-inch CS Pipe identified in the material catalog</span></li>
+      <li class="lp-step"><div class="lp-step-num">2</div><strong>Engineering Demand</strong><span>Project P-104 defines a 1,500 m requirement</span></li>
+      <li class="lp-step"><div class="lp-step-num">3</div><strong>Material Requisition (MR)</strong><span>The 1,500 m requirement is recorded for sourcing</span></li>
+      <li class="lp-step"><div class="lp-step-num">4</div><strong>Technical Review & Purchase Order</strong><span>1,500 m is covered by purchase orders</span></li>
+      <li class="lp-step"><div class="lp-step-num">5</div><strong>Delivery</strong><span>200 m in transit; 220 m awaiting dispatch</span></li>
+      <li class="lp-step"><div class="lp-step-num">6</div><strong>Receiving & Quality Control (QC)</strong><span>1,080 m accepted after receipt checks</span></li>
+      <li class="lp-step"><div class="lp-step-num">7</div><strong>Warehouse & Issue to Site</strong><span>1,080 m recorded in stock; 420 m still outstanding to receipt</span></li>
+    </ol>
     <p class="lp-sample-note"><i class="fas fa-info-circle"></i> Illustrative data only — not live customer or project records. Outstanding to warehouse means required quantity minus accepted receipts; it includes both in-transit and not-yet-dispatched material. Here: 420 m = 200 m + 220 m.</p>
   </section>
 
@@ -323,7 +325,7 @@
 
   <section class="lp-section lp-quality-gates">
     <div class="lp-section-head">
-      <span class="lp-kicker">Quality across the supply chain</span>
+      <span class="lp-kicker">Three quality checkpoints within the seven-stage lifecycle</span>
       <h2>Quality starts before the purchase order.</h2>
       <p>Quality is not a single warehouse checkpoint. It belongs at the stages where technical compliance and material acceptance protect the project.</p>
     </div>
@@ -334,20 +336,7 @@
     </div>
   </section>
 
-  <section class="lp-section">
-    <div class="lp-flow">
-      <div class="lp-section-head" style="margin-bottom:0;"><h2>Seven steps. One connected material lifecycle.</h2><p>Start with a standardized material identity, define the project need, then follow every commercial, logistics, quality and warehouse handoff.</p></div>
-      <div class="lp-flow-steps">
-        <div class="lp-step"><div class="lp-step-num">1</div><strong>Material Coding System</strong><span>Search, define & standardize</span></div>
-        <div class="lp-step"><div class="lp-step-num">2</div><strong>Engineering Demand</strong><span>Define project need</span></div>
-        <div class="lp-step"><div class="lp-step-num">3</div><strong>Requisition (MR)</strong><span>Specify, request & approve</span></div>
-        <div class="lp-step"><div class="lp-step-num">4</div><strong>Technical Review & PO</strong><span>Evaluate offers, source & order</span></div>
-        <div class="lp-step"><div class="lp-step-num">5</div><strong>Delivery</strong><span>Track inbound shipment</span></div>
-        <div class="lp-step"><div class="lp-step-num">6</div><strong>Receiving & QC</strong><span>Inspect, verify & accept</span></div>
-        <div class="lp-step"><div class="lp-step-num">7</div><strong>Warehouse & Issue</strong><span>Store, issue & reconcile</span></div>
-      </div>
-    </div>
-  </section>
+  {% include "_material_lifecycle.html" %}
   <section class="lp-section">
     <div class="lp-section-head"><h2>Built for the people who move projects</h2><p>Role-based workspaces keep every function focused on what matters.</p></div>
     <div class="lp-roles">

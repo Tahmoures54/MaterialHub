@@ -220,7 +220,7 @@
 
 <div class="guide-layout">
   <aside class="guide-nav" aria-label="Guide sections">
-    <a href="#flow">Core flow</a>
+    <a href="#material-lifecycle">Seven-stage lifecycle</a>
     <a href="#roles">Roles</a>
     <a href="#control">Control Center</a>
     <a href="#mr">Material Requisition</a>
@@ -239,24 +239,8 @@
 
   <article class="content-card guide-content">
 
-    <section id="flow">
-      <h2>Core control flow</h2>
-      <div class="guide-flow">
-        <span>Engineering Need</span><b>→</b>
-        <span>MR</span><b>→</b>
-        <span>RFQ / PO</span><b>→</b>
-        <span>Delivery</span><b>→</b>
-        <span>Warehouse Receipt</span><b>→</b>
-        <span>Balance</span>
-      </div>
-      <p>
-        In MaterialHub this chain is meant to be visible as one operational story — not as disconnected pages that each show only part of the truth.
-      </p>
-      <div class="tip">
-        <strong>Control principle:</strong>
-        Ordered is not the same as Received. Keep Required, Ordered and Received side by side.
-      </div>
-    </section>
+    {% include "_material_lifecycle.html" %}
+    <section class="tip"><strong>Control principle:</strong> Ordered is not the same as Received. Keep Required, Ordered and Received side by side.</section>
 
     <section id="roles">
       <h2>Roles & responsibilities</h2>
