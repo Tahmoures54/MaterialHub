@@ -96,7 +96,7 @@ def test_public_pages_share_one_canonical_seven_stage_lifecycle(client):
             "Material Requisition (MR)", "Technical Review & Purchase Order",
             "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
         ),
-        "/help": (
+        "/help/help": (
             "Material Coding System", "Engineering Demand",
             "Material Requisition (MR)", "Technical Review & Purchase Order",
             "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
