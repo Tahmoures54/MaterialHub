@@ -3,8 +3,8 @@
 Repository: Tahmoures54/MaterialHub  
 Target branch: main  
 Review/update date: 2026-12-07  
-Reviewed main commit: `14d963e81ba6e614790ce6ac65ea1f02afaf1b5c`  
-Latest verified production deployment: `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`  
+Reviewed main commit: `9763300b3db1e288aee9c0a71f9694e5f7348e03`  
+Latest verified production deployment: `dpl_44AFigwXv93v5nKbgymLguJFnAqq`  
 Production alias: https://material-hub-pied.vercel.app  
 Status: **Production deployment and database migration are verified; commercial go-live remains gated by customer and operational acceptance.**
 
@@ -19,15 +19,15 @@ A real production smoke check returned HTTP 200 for the public home page, login,
 ## Verified repository, CI and deployment state
 
 - Repository: `Tahmoures54/MaterialHub`; default branch: `main`.
-- Reviewed main commit: `14d963e81ba6e614790ce6ac65ea1f02afaf1b5c` — story modal refactor (the modal compatibility regression is being corrected in a follow-up branch).
-- Main CI run #715, ID `47847023378`: Quality, PostgreSQL Integration and Docker/Trivy all completed successfully.
+- Reviewed main commit: `9763300b3db1e288aee9c0a71f9694e5f7348e03` — story modal compatibility fix, regression coverage and refreshed production documentation; merged via PR #22.
+- Main CI run #718, ID `47849739725`: Quality, PostgreSQL Integration and Docker/Trivy all completed successfully. PR #22 CI run #717 also passed all three jobs before merge.
 - Vercel Production deployment: READY — `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`, built from the same `14d963e` commit.
 - Production alias: `https://material-hub-pied.vercel.app`.
 - Project framework: Flask; runtime region observed: `iad1`.
 - Live smoke checks: `/`, `/auth/login`, `/material_marketplace`, `/health/live`, and `/health/ready` returned HTTP 200.
 - Readiness payload reported `database=ok` and `redis=ok`.
 - Recent runtime-error aggregation returned no error clusters. Recent request logs included successful homepage, liveness, readiness and login requests.
-- GitHub currently reports only the `main` branch; no open pull requests were present at review time.
+- PR #22 is merged; no open pull requests were present at review time. The merged topic branch remains in GitHub because the connected integration has no branch-delete action.
 - GitHub branch metadata explicitly reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration does not expose a branch-protection write action, so enabling protection must be completed in GitHub repository settings.
 - No Production database reset was performed.
 
@@ -99,7 +99,7 @@ Still required: execute a real two-company acceptance test proving that imported
 
 ## Public landing page and story modal
 
-The public homepage, material marketplace and login page returned successful live responses. The latest story-modal refactor introduced incompatible CSS/JavaScript selectors and referenced static assets that do not exist (`story-modal.css`, `story-modal.js`, and `static/icons/symbols.svg`). The current correction restores the modal markup to the existing `landing.css` and inline homepage JavaScript contract, rather than introducing unused dependencies. A regression test is being added so future markup changes cannot silently break the modal.
+The public homepage, material marketplace and login page returned successful live responses. The story-modal refactor regression was corrected by restoring the markup to the existing `landing.css` and inline homepage JavaScript contract, without adding nonexistent assets. The regression test is now in `tests/test_story_modal_assets.py` and passed in PR #22 and main CI #718. The merged correction is deployed in Production.
 
 ## Database backup and restore
 
@@ -151,8 +151,8 @@ Do not publish API keys, database URLs, customer records or recovery secrets in 
 - [x] Production migration runner verified Alembic revision `20261206_0023` and required tenant columns.
 - [x] Live liveness and readiness checks returned HTTP 200; database and Redis checks were healthy.
 - [x] Live homepage, login and marketplace routes returned successful responses.
-- [ ] Story modal compatibility correction merged and re-deployed.
-- [ ] Confirm intended Vercel SSO/public access policy and canonical domain.
+- [x] Story modal compatibility correction merged and re-deployed.
+- [x] Configure Vercel SSO for Preview deployments only; Production remains attached to `material-hub-pied.vercel.app` and is configured for public access.
 - [ ] Verify shared Redis rate-limit behavior across separate serverless instances.
 - [ ] Test login, 2FA enrollment, recovery and RBAC with dedicated real operator accounts.
 - [ ] Complete two-company tenant-isolation acceptance, including global-library import provenance.
