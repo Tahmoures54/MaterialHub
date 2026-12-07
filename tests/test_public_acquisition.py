@@ -89,6 +89,53 @@ def test_homepage_hero_presents_the_material_lifecycle_without_repeating_stage_c
     assert 'class="lp-hero-steps"' not in page
 
 
+def test_public_pages_share_one_canonical_seven_stage_lifecycle(client):
+    pages = {
+        "/": (
+            "Material Coding System", "Engineering Demand",
+            "Material Requisition (MR)", "Technical Review & Purchase Order",
+            "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
+        ),
+        "/help": (
+            "Material Coding System", "Engineering Demand",
+            "Material Requisition (MR)", "Technical Review & Purchase Order",
+            "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
+        ),
+        "/help/about": (
+            "Material Coding System", "Engineering Demand",
+            "Material Requisition (MR)", "Technical Review & Purchase Order",
+            "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
+        ),
+        "/help/getting-started": (
+            "Material Coding System", "Engineering Demand",
+            "Material Requisition (MR)", "Technical Review & Purchase Order",
+            "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
+        ),
+        "/help/user-guide": (
+            "Material Coding System", "Engineering Demand",
+            "Material Requisition (MR)", "Technical Review & Purchase Order",
+            "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
+        ),
+        "/help/user-guide/fa": (
+            "کدگذاری متریال", "نیاز مهندسی", "درخواست متریال (MR)",
+            "بررسی فنی و سفارش خرید", "حمل و تحویل",
+            "دریافت و کنترل کیفیت (QC)", "انبار و تحویل به محل اجرا",
+        ),
+    }
+    for path, stage_names in pages.items():
+        response = client.get(path)
+        assert response.status_code == 200, path
+        page = response.get_data(as_text=True)
+        assert 'id="material-lifecycle"' in page, path
+        assert page.count('class="mh-lifecycle-stage"') == 7, path
+        for stage_name in stage_names:
+            assert stage_name in page, (path, stage_name)
+
+    homepage = client.get("/").get_data(as_text=True)
+    assert 'aria-label="Seven-stage sample material lifecycle"' in homepage
+    assert homepage.count('class="lp-step"') == 7
+
+
 def test_contact_request_is_persisted_for_sales_follow_up(app, client, monkeypatch):
     calls = []
     monkeypatch.setattr(

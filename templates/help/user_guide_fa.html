@@ -243,7 +243,7 @@
 
   <div class="fa-layout">
     <aside class="fa-nav" aria-label="فهرست راهنما">
-      <a href="#flow">جریان اصلی</a>
+      <a href="#material-lifecycle">چرخه هفت‌مرحله‌ای</a>
       <a href="#roles">نقش‌ها</a>
       <a href="#control">مرکز کنترل</a>
       <a href="#mr">درخواست کالا</a>
@@ -262,25 +262,11 @@
 
     <div class="fa-body">
 
-      <section id="flow" class="content-card">
-        <h2>جریان اصلی کار</h2>
-        <div class="fa-flow">
-          <span>نیاز مهندسی</span><b>←</b>
-          <span>MR</span><b>←</b>
-          <span>RFQ / PO</span><b>←</b>
-          <span>Delivery</span><b>←</b>
-          <span>دریافت انبار</span><b>←</b>
-          <span>موجودی و کسری</span>
-        </div>
-        <p>
-          در MaterialHub این زنجیره به‌صورت یکپارچه دیده می‌شود؛
-          نه به‌عنوان صفحه‌های جدا که هر کدام فقط بخشی از حقیقت را نشان می‌دهند.
-        </p>
-        <div class="fa-note">
-          <strong>اصل کنترل:</strong>
-          سفارش خرید به معنی دریافت کالا نیست.
-          Required، Ordered و Received را همیشه کنار هم ببینید.
-        </div>
+      {% include "_material_lifecycle.html" %}
+      <section class="fa-note content-card">
+        <strong>اصل کنترل:</strong>
+        سفارش خرید به معنی دریافت کالا نیست.
+        Required، Ordered و Received را همیشه کنار هم ببینید.
       </section>
 
       <section id="roles" class="content-card">

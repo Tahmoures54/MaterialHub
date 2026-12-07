@@ -1,0 +1,17 @@
+{% set lifecycle_is_fa = request.path.endswith('/fa') %}
+<section id="material-lifecycle" class="mh-lifecycle" aria-labelledby="mh-lifecycle-title"{% if lifecycle_is_fa %} dir="rtl"{% endif %}>
+  <header class="mh-lifecycle-header">
+    <span class="mh-lifecycle-eyebrow">{% if lifecycle_is_fa %}مدل مرجع چرخه متریال{% else %}THE CANONICAL MATERIAL FLOW{% endif %}</span>
+    <h2 id="mh-lifecycle-title">{% if lifecycle_is_fa %}یک مسیر متریال؛ هفت مرحله پیوسته{% else %}One material journey. Seven connected stages.{% endif %}</h2>
+    <p>{% if lifecycle_is_fa %}این تنها مدل رسمی چرخه متریال در MaterialHub است. نمونه‌ها ممکن است فقط بخشی از تراکنش‌ها یا نقاط کنترل را نمایش دهند؛ نه چرخه‌ای با تعداد مراحل متفاوت.{% else %}This is MaterialHub's single lifecycle model. Examples may highlight selected transactions or control points, but they do not define a different stage count.{% endif %}</p>
+  </header>
+  <ol class="mh-lifecycle-grid">
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">01</span><div><h3>{% if lifecycle_is_fa %}کدگذاری متریال{% else %}Material Coding System{% endif %}</h3><p>{% if lifecycle_is_fa %}برای هر کالا، شناسه‌ای استاندارد، یکتا و قابل جست‌وجو تعریف کنید.{% else %}Define a consistent, searchable identity for every material.{% endif %}</p></div></li>
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">02</span><div><h3>{% if lifecycle_is_fa %}نیاز مهندسی{% else %}Engineering Demand{% endif %}</h3><p>{% if lifecycle_is_fa %}مشخصات، مقدار، پروژه و تاریخ موردنیاز را روشن کنید.{% else %}Establish the project scope, specification, quantity and required date.{% endif %}</p></div></li>
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">03</span><div><h3>{% if lifecycle_is_fa %}درخواست متریال (MR){% else %}Material Requisition (MR){% endif %}</h3><p>{% if lifecycle_is_fa %}نیاز پروژه را در قالب درخواست رسمی ثبت و پیگیری کنید.{% else %}Record and track the formal project requirement.{% endif %}</p></div></li>
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">04</span><div><h3>{% if lifecycle_is_fa %}بررسی فنی و سفارش خرید{% else %}Technical Review & Purchase Order{% endif %}</h3><p>{% if lifecycle_is_fa %}انطباق فنی را بررسی و تصمیم تأمین را به سفارش خرید متصل کنید.{% else %}Review technical compliance and convert the sourcing decision into a purchase order.{% endif %}</p></div></li>
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">05</span><div><h3>{% if lifecycle_is_fa %}حمل و تحویل{% else %}Delivery{% endif %}</h3><p>{% if lifecycle_is_fa %}تعهد تأمین‌کننده و محموله ورودی را تا رسیدن پیگیری کنید.{% else %}Track supplier commitments and inbound shipments.{% endif %}</p></div></li>
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">06</span><div><h3>{% if lifecycle_is_fa %}دریافت و کنترل کیفیت (QC){% else %}Receiving & Quality Control (QC){% endif %}</h3><p>{% if lifecycle_is_fa %}مقدار، وضعیت، هویت کالا و مدارک بازرسی لازم را کنترل کنید.{% else %}Verify quantity, condition, identity and required inspection evidence.{% endif %}</p></div></li>
+    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">07</span><div><h3>{% if lifecycle_is_fa %}انبار و تحویل به محل اجرا{% else %}Warehouse & Issue to Site{% endif %}</h3><p>{% if lifecycle_is_fa %}موجودی پذیرفته‌شده، محل نگهداری و خروج کنترل‌شده به سایت را ثبت کنید.{% else %}Record accepted stock, its location and controlled issue to site teams.{% endif %}</p></div></li>
+  </ol>
+</section>

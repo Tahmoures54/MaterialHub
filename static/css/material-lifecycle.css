@@ -1,0 +1,13 @@
+.mh-lifecycle{margin:1.75rem 0;padding:clamp(1.25rem,3vw,2rem);background:#fff;border:1px solid #dbe7ee;border-radius:18px;box-shadow:0 8px 26px rgba(15,23,42,.045);color:#0f172a}
+.mh-lifecycle-header{max-width:850px;margin:0 0 1.25rem}
+.mh-lifecycle-eyebrow{display:inline-block;margin-bottom:.45rem;color:#0e7490;font-size:.7rem;font-weight:800;letter-spacing:.08em}
+.mh-lifecycle-header h2{margin:0 0 .45rem;color:#0f172a;font-size:clamp(1.3rem,2.7vw,1.8rem);line-height:1.25;font-weight:800}
+.mh-lifecycle-header p{margin:0;color:#64748b;font-size:.9rem;line-height:1.7}
+.mh-lifecycle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.75rem;margin:0;padding:0;list-style:none;counter-reset:none}
+.mh-lifecycle-stage{display:flex;align-items:flex-start;gap:.8rem;min-width:0;padding:1rem;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc}
+.mh-lifecycle-number{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#e0f7fa;color:#0e7490;font-size:.78rem;font-weight:900}
+.mh-lifecycle-stage h3{margin:.05rem 0 .28rem;color:#0f172a;font-size:.9rem;line-height:1.35;font-weight:800}
+.mh-lifecycle-stage p{margin:0;color:#64748b;font-size:.78rem;line-height:1.55}
+.mh-lifecycle[dir="rtl"]{text-align:right}
+.mh-lifecycle[dir="rtl"] .mh-lifecycle-eyebrow{letter-spacing:0}
+@media(max-width:560px){.mh-lifecycle{padding:1rem}.mh-lifecycle-grid{grid-template-columns:1fr}.mh-lifecycle-stage{padding:.85rem}}

@@ -19,7 +19,8 @@
 <a class="hc-card" href="{{ url_for('material_reconciliation.dashboard') }}"><div class="hc-icon"><i class="fas fa-balance-scale"></i></div><h3>Material Reconciliation</h3><p>Compare MR, PO, Delivery and Warehouse receipt in one view and find shortages or surplus.</p></a>
 <a class="hc-card" href="{{ url_for('reports.center') }}"><div class="hc-icon"><i class="fas fa-chart-bar"></i></div><h3>Reports & Sharing</h3><p>Create reports for MR, PO, Delivery and Warehouse records and share clean read-only links without site promotions.</p></a>
 </div>
-<h2 class="hc-title">The simple control loop</h2><section class="content-card"><div class="hc-flow"><span>Engineering Need</span><b>→</b><span>PO</span><b>→</b><span>Delivery</span><b>→</b><span>Warehouse Receipt</span><b>→</b><span>Balance</span></div><div class="hc-tip"><strong>Control principle:</strong> Ordered is not the same as Received. Material Reconciliation makes the difference visible without another complex workflow.</div></section>
+{% include "_material_lifecycle.html" %}
+<section class="content-card"><div class="hc-tip"><strong>Control principle:</strong> Ordered is not the same as Received. Material Reconciliation makes the difference visible without another complex workflow.</div></section>
 <h2 class="hc-title">Common questions</h2><section class="content-card"><div class="table-responsive"><table class="hc-table">
 <tr><th>Question</th><th>Where to go</th></tr>
 <tr><td>What should I review first?</td><td><a href="{{ url_for('control_center.dashboard') }}">Control Center</a></td></tr>
