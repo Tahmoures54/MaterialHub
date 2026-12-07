@@ -77,6 +77,18 @@ def test_public_landing_page_does_not_request_missing_logo(client):
     assert b"/static/logo.png" not in response.data
 
 
+def test_homepage_hero_presents_the_material_lifecycle_without_repeating_stage_chips(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "From Engineering Demand" in page
+    assert "Site Delivery" in page
+    assert "Seven connected stages. Clear ownership at every material handoff." in page
+    assert "one shared view of what is needed" in page
+    assert 'class="lp-hero-steps"' not in page
+
+
 def test_contact_request_is_persisted_for_sales_follow_up(app, client, monkeypatch):
     calls = []
     monkeypatch.setattr(
