@@ -2,42 +2,82 @@
 
 Repository: Tahmoures54/MaterialHub  
 Target branch: main  
-Review/update date: 2026-12-05  
-Current release baseline: `97fae4018e591011acc01359639a8d6f941cedeb` (PRs #5, #6, #7, #8 and #10 merged)  
-Production deployment: `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm`  
-Status: **Production deployment READY; commercial go-live is not yet approved.**
+Review/update date: 2026-12-07  
+Reviewed main commit: `14d963e81ba6e614790ce6ac65ea1f02afaf1b5c`  
+Latest verified production deployment: `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`  
+Production alias: https://material-hub-pied.vercel.app  
+Status: **Production deployment and database migration are verified; commercial go-live remains gated by customer and operational acceptance.**
 
 ## Executive summary
 
-The Flask/PostgreSQL application is deployed on Vercel and the latest `main` commit has passed all three GitHub Actions jobs. PR #5 delivered dependency security updates, PR #6 hardened production telemetry and crawler/landing-page behavior, and PR #7 added a platform-administrator-only inquiry inbox.
+MaterialHub is a Flask/PostgreSQL application for engineering and EPC material operations. The current `main` commit passed all three GitHub Actions jobs (Quality, PostgreSQL Integration, Docker/Trivy). Vercel built the same commit as a READY Production deployment.
 
-A successful build is not proof of full live operational acceptance. Resend sender configuration and live delivery, real-operator acceptance, tenant isolation, a complete business workflow, production backup restoration and pilot onboarding remain open.
+The Vercel production build runs `scripts/vercel_migrate.py`. That script runs Alembic in production and then verifies revision `20261206_0023`, required company-administration tables, and `company_id` columns across the 33 tenant and child tables. The latest READY deployment therefore provides evidence that the guarded migration and post-migration schema checks completed successfully. This is not a substitute for a separately reviewed production backup restore or two-company business acceptance.
 
-## Verified repository and deployment state
+A real production smoke check returned HTTP 200 for the public home page, login, marketplace, liveness and readiness routes. The readiness response reported PostgreSQL and Redis as `ok`. Recent runtime-error aggregation found no runtime error clusters. Request logs captured successful live requests. The previous runtime-log query issue was caused by requesting beyond Hobby retention; a 30-minute query succeeded.
 
-- PR #5: merged — Pillow/OpenTelemetry dependency security updates.
-- PR #6: merged — OpenTelemetry initialization timing, robots.txt, missing logo request, regression tests and launch documentation.
-- PR #7: merged — administrator-only sales inquiry inbox at `/admin/inquiries`.
-- PR #8: merged — production go-live audit and launch documentation.
-- PR #10: merged — optional SMTP alert baseline; superseded by the Resend API change currently under review.
-- Current main commit: `97fae4018e591011acc01359639a8d6f941cedeb`.
-- Main CI run #487 (run ID `47527775547`): Quality, PostgreSQL Integration and Docker/Trivy all completed successfully.
-- Production deployment: READY — `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm`, built from commit `97fae401`.
-- Live `/health/live`, `/health/ready` and `/` smoke checks returned HTTP 200.
-- Verified Vercel production domain: `material-hub-pied.vercel.app`.
-- The latest checked 30-minute Vercel runtime-log window returned no entries. This is not evidence of a successful live HTTP transaction or observed trace.
-- Release target: PostgreSQL Alembic head `20261206_0020`, including stable company IDs across tenant-owned tables. Production rollout remains pending until collision preflight, backup review, and a controlled maintenance window are complete.
-- No production database reset was performed.
+## Verified repository, CI and deployment state
+
+- Repository: `Tahmoures54/MaterialHub`; default branch: `main`.
+- Reviewed main commit: `14d963e81ba6e614790ce6ac65ea1f02afaf1b5c` — story modal refactor (the modal compatibility regression is being corrected in a follow-up branch).
+- Main CI run #715, ID `47847023378`: Quality, PostgreSQL Integration and Docker/Trivy all completed successfully.
+- Vercel Production deployment: READY — `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`, built from the same `14d963e` commit.
+- Production alias: `https://material-hub-pied.vercel.app`.
+- Project framework: Flask; runtime region observed: `iad1`.
+- Live smoke checks: `/`, `/auth/login`, `/material_marketplace`, `/health/live`, and `/health/ready` returned HTTP 200.
+- Readiness payload reported `database=ok` and `redis=ok`.
+- Recent runtime-error aggregation returned no error clusters. Recent request logs included successful homepage, liveness, readiness and login requests.
+- GitHub currently reports only the `main` branch; no open pull requests were present at review time.
+- GitHub branch metadata explicitly reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration does not expose a branch-protection write action, so enabling protection must be completed in GitHub repository settings.
+- No Production database reset was performed.
+
+## Database and migration status
+
+The current linear migration chain is:
+
+| Revision | Purpose |
+|---|---|
+| `20261206_0019` | Company registry |
+| `20261206_0020` | Stable company IDs on tenant-owned tables |
+| `20261206_0021` | Company administrator ownership, audit events and deletion requests |
+| `20261206_0022` | Persist organization type |
+| `20261206_0023` | Platform global material reference library and tenant import provenance |
+
+The production migration runner:
+- runs only when `VERCEL_ENV=production`;
+- resolves a configured PostgreSQL URL without printing its value;
+- only stamps the pre-Alembic baseline when all baseline tables exist and no revision is recorded;
+- otherwise runs Alembic upgrade;
+- verifies required registry and administrator tables;
+- verifies `company_id` on all 33 listed tenant and child tables;
+- verifies the exact Alembic revision `20261206_0023`.
+
+The latest READY Production build completed with this migration guard enabled. This is evidence that the guarded migration reached and verified `20261206_0023`; it does not expose customer data or prove business-level tenant isolation.
+
+Revision `20261206_0020` deliberately detects normalized company-name collisions and fails instead of silently merging tenants. Existing `company_name` values are retained for compatibility while stable IDs are populated. Do not edit applied migrations or run destructive reset scripts.
+
+## Global material library
+
+Implemented in the current code:
+- `global_material_library` stores platform-level reference materials separately from tenant-owned material master records.
+- Published global records can be searched by authenticated company users.
+- Authorized company roles can import a published global material directly into their own company library without waiting for manual platform approval.
+- Import creates a tenant-owned `MaterialMaster` record and retains `source_global_id` provenance.
+- Duplicate imports are checked within the tenant by technical fingerprint.
+- Only the platform administrator can publish, edit or archive global reference records.
+- Import and write operations validate CSRF tokens and require the appropriate role.
+
+Still required: execute a real two-company acceptance test proving that imported records are tenant-owned, visible only to the importing company, and cannot be modified or retrieved by another tenant. Also verify global catalog quality, duplicate handling for sparse specifications, and the moderation process for platform-published records.
 
 ## Implemented controls
 
 ### Application security
 - Production requires PostgreSQL; SQLite is limited to development/test configurations.
-- Production SECRET_KEY is environment-only and validated to contain at least 32 bytes.
+- Production `SECRET_KEY` is environment-only and validated.
 - Secure session and remember cookies, CSRF protection, request-size limits and security headers are configured.
 - TOTP secrets are encrypted at rest; QR provisioning payloads are not persisted.
 - Password hashing uses Argon2id, with migration of legacy Werkzeug hashes after successful authentication.
-- Dependency auditing, Bandit and Trivy are included in CI.
+- Dependency auditing, Bandit, pip-audit and Trivy are included in CI.
 
 ### Business workflow integrity
 - Material Master identity is required for controlled warehouse receiving.
@@ -50,62 +90,82 @@ A successful build is not proof of full live operational acceptance. Resend send
 - Reconciliation reports expose quantity differences through the procurement-to-warehouse chain.
 
 ### Production runtime and observability
-- Multi-stage Python 3.12-slim production image, Gunicorn and a dedicated non-root user.
-- Nginx TLS termination and private Docker networking are defined in the production Docker configuration.
-- PostgreSQL and Redis health checks, persistence and resource limits are defined in the Docker production configuration.
+- Production Docker image uses Python 3.12 slim, Gunicorn and a non-root user.
+- Nginx TLS termination and private Docker networking are defined for the Docker production topology. Vercel is a separate serverless hosting target.
+- PostgreSQL and Redis health checks, persistence and resource limits are defined for Docker production.
 - JSON application logs include request ID, user ID when available, duration, status, method and route template.
 - Liveness, readiness and Prometheus metrics endpoints are implemented.
 - OpenTelemetry Flask and SQLAlchemy instrumentation is initialized in the application factory before request handling.
 
-## Database and backup status
+## Public landing page and story modal
 
-The previous production deployment verified Alembic head `20261017_0018` with 36 tables. The company registry was added in `20261206_0019`; this branch adds stable company IDs and targets `20261206_0020`. CI verifies the migration on an empty PostgreSQL database, forward upgrade from the prior schema revision, and backup/restore into an isolated test database. The production database has not been migrated to `20261206_0020`; run the collision preflight against a reviewed backup before any production rollout.
+The public homepage, material marketplace and login page returned successful live responses. The latest story-modal refactor introduced incompatible CSS/JavaScript selectors and referenced static assets that do not exist (`story-modal.css`, `story-modal.js`, and `static/icons/symbols.svg`). The current correction restores the modal markup to the existing `landing.css` and inline homepage JavaScript contract, rather than introducing unused dependencies. A regression test is being added so future markup changes cannot silently break the modal.
 
-**Not yet verified:** an encrypted off-host backup schedule and a restore rehearsal using an actual production backup. Do not run destructive reset scripts or modify an already-applied migration in Production.
+## Database backup and restore
 
-## Customer acquisition status
+Verified:
+- CI runs PostgreSQL migrations on an empty database.
+- CI upgrades from the previous schema revision.
+- CI performs a PostgreSQL dump and restores it into an isolated test database.
+- CI verifies restored Alembic revision `20261206_0023` and checks that one-time account-recovery tokens are not restored as active tokens.
+
+Not yet verified:
+- encrypted off-host Production backup schedule and retention;
+- restore rehearsal from an actual Production backup into a separate isolated database;
+- post-restore row-count and application-level integrity review.
+
+Do not claim backup readiness solely from the CI round trip.
+
+## Customer acquisition and notifications
 
 Implemented:
-- Public landing page, demo, pricing and contact routes.
+- Public landing page, demo, contact and pricing routes.
 - ContactInquiry persistence in PostgreSQL.
 - Sitemap, Open Graph metadata and robots.txt.
-- Platform-administrator-only inbox at `/admin/inquiries` for the latest 100 inquiries.
+- Platform-administrator-only inquiry inbox at `/admin/inquiries`.
+- Low-volume Resend API alert integration with a daily cap and shared Redis enforcement.
 
 Still required:
-- Configure Resend API credentials and a verified sender domain, then test low-volume new-inquiry alerts. The code is prepared, but delivery remains disabled until owner-provided credentials and a sender domain are configured.
+- Configure a verified sender domain and owner-provided Resend API credentials.
+- Submit a synthetic inquiry and verify real delivery.
 - Assign a sales owner and response-time target.
-- Prepare a short product walkthrough and a clean synthetic demo tenant.
-- Verify canonical URL and social preview behavior.
-- Complete onboarding and first-project setup instructions.
-- Recruit 3–5 pilot EPC/engineering companies and collect structured feedback.
+- Prepare a synthetic demo tenant, walkthrough and first-project onboarding guide.
+- Recruit 3–5 pilot EPC/engineering companies and record structured acceptance feedback.
+
+Do not publish API keys, database URLs, customer records or recovery secrets in the repository.
+
+## Environment and domain review
+
+- The verified production hostname is `material-hub-pied.vercel.app`; no separate custom domain was recorded as attached.
+- Vercel SSO protection was changed during this review from `all_except_custom_domains` to `preview`: Production deployments are now configured for public access, while Preview deployments remain SSO-protected. The production hostname remains `material-hub-pied.vercel.app`.
+- Review duplicate/legacy PostgreSQL environment aliases and their visibility without changing values.
+- Prefer Sensitive visibility for secret environment variables.
+- Do not rotate `SECRET_KEY` casually: TOTP ciphertext may depend on it. Any rotation requires a re-encryption or MFA recovery plan.
+- Coordinate database credential rotation between the database provider and Vercel.
+- Production readiness currently confirms Redis connectivity, but shared rate-limit behavior across independent serverless instances still needs an acceptance test.
 
 ## Go-live gates
 
-- [ ] Verify a real production HTTP request, readiness response and observed request log/trace after deployment.
-- [ ] Verify Redis connectivity and shared rate-limit behavior in the deployed runtime. Production configuration rejects `memory://`; runtime behavior still needs an acceptance test.
-- [ ] Confirm TLS/HSTS and canonical-domain behavior. The currently verified production hostname is a Vercel subdomain; a separate custom domain is not recorded as configured.
-- [ ] Test login, 2FA, password/TOTP recovery and RBAC with real operator accounts.
-- [ ] Perform a two-company tenant-isolation acceptance test.
-- [ ] Complete a real workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
-- [ ] Configure Resend API credentials and verified sender domain; test the three-per-day capped inquiry alert; assign an owner and response target.
-- [ ] Schedule encrypted off-host backups and rehearse restore of a production backup into an isolated database.
-- [ ] Publish onboarding material and conduct pilot-customer acceptance.
-- [ ] Enable suitable GitHub branch protection/rules for `main`.
-- [ ] Create a release tag only after all go-live gates are signed off.
-
-## Vercel environment-variable review
-
-The environment audit confirmed that primary database, Redis and `RATELIMIT_STORAGE_URI` entries include Sensitive visibility. Several legacy/duplicate PostgreSQL aliases and `SECRET_KEY` remain marked Encrypted rather than Sensitive. Review and reclassify these entries in Vercel without changing their values. Do not print secrets in logs, tickets or source control.
-
-Do not rotate `SECRET_KEY` casually: TOTP ciphertext may depend on it. Any rotation needs a planned re-encryption or MFA recovery procedure. Coordinate database credential rotation between Neon and Vercel.
-
-## Repository hygiene
-
-The merged release work is on `main`. The following merged topic branches were still present at the time of review and can be deleted after confirming no active work depends on them:
-- `recovery/materialhub-pillow-security-ci`
-- `release/materialhub-production-hardening`
-- `release/materialhub-sales-inbox`
+- [x] Main CI Quality, PostgreSQL Integration and Docker/Trivy passed for reviewed commit.
+- [x] Latest reviewed main commit deployed to Vercel Production with READY state.
+- [x] Production migration runner verified Alembic revision `20261206_0023` and required tenant columns.
+- [x] Live liveness and readiness checks returned HTTP 200; database and Redis checks were healthy.
+- [x] Live homepage, login and marketplace routes returned successful responses.
+- [ ] Story modal compatibility correction merged and re-deployed.
+- [ ] Confirm intended Vercel SSO/public access policy and canonical domain.
+- [ ] Verify shared Redis rate-limit behavior across separate serverless instances.
+- [ ] Test login, 2FA enrollment, recovery and RBAC with dedicated real operator accounts.
+- [ ] Complete two-company tenant-isolation acceptance, including global-library import provenance.
+- [ ] Complete a full operator workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
+- [ ] Configure Resend credentials and verified sender; verify a synthetic inquiry alert and assign a sales owner.
+- [ ] Schedule encrypted off-host backups and rehearse restore from a real Production backup.
+- [ ] Prepare synthetic demo tenant, onboarding material and walkthrough.
+- [ ] Complete pilot-customer acceptance.
+- [ ] Verify/enable suitable branch protection and required checks for `main`.
+- [ ] Create a release tag only after all go-live gates have evidence and owner sign-off.
 
 ## Conclusion
 
-MaterialHub is technically deployed and its current main CI and migration checks are green. It is **not yet approved for a full commercial launch**. The next work should close the operational and customer-acceptance gates above rather than add unrelated features.
+MaterialHub is beyond the stage where a rewrite or unrelated feature expansion is justified. The current technical baseline, migration checks and Vercel deployment are healthy. The remaining work is concentrated on one UI regression correction, tenant/operator acceptance, off-host backup and restore evidence, notification configuration, access-policy confirmation and pilot onboarding.
+
+**Do not declare full commercial go-live while any required gate above remains unchecked.**

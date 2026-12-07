@@ -1,125 +1,132 @@
 # MaterialHub — Production Launch Guide
 
 **Target:** current `main` release candidate  
-**Last reviewed:** 2026-12-05  
-**Current main baseline:** `97fae4018e591011acc01359639a8d6f941cedeb`  
-**Production deployment:** `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm`  
-**Decision:** deployed and CI-verified; commercial go-live remains gated.
+**Last reviewed:** 2026-12-07  
+**Reviewed main commit:** `14d963e81ba6e614790ce6ac65ea1f02afaf1b5c`  
+**Latest verified Production deployment:** `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`  
+**Production origin:** https://material-hub-pied.vercel.app  
+**Decision:** deployed, migration-verified and smoke-tested; commercial go-live remains gated.
 
-This guide distinguishes deployment checks from acceptance checks that require real production traffic, operator accounts or customer participation.
+This guide separates deployment and schema evidence from acceptance work that requires operator accounts, a real backup or pilot customers.
 
 ---
 
 ## 1. Production architecture
 
-The repository includes a Docker production topology using Nginx for TLS termination, Gunicorn/Flask application workers, PostgreSQL and Redis. The Vercel production deployment is a separate serverless hosting target and should not be assumed to run that Docker topology.
+The repository includes a Docker production topology using Nginx for TLS termination, Gunicorn/Flask application workers, PostgreSQL and Redis. Vercel is a separate serverless hosting target and should not be assumed to run that Docker topology.
 
 Production configuration requires PostgreSQL and shared rate-limit storage. The application rejects `memory://` rate-limit storage when production mode is selected.
 
 ## 2. Verified release facts
 
-- PRs #5, #6, #7, #8 and #10 are merged.
-- Main CI run #487 passed Quality, PostgreSQL Integration and Docker/Trivy for commit `97fae401`.
-- PR #10 added optional sales inquiry notifications; its SMTP transport was replaced by a low-volume Resend API integration in the current pending change.
-- Vercel deployment `dpl_BFuR5mJVi2gxmyS8VF4HnZBrWjmm` was reported READY for commit `97fae401`; live health and readiness endpoints returned HTTP 200.
-- Release migration target: `20261206_0020`; verify `company_registry` and company_id columns on all tenant and child tables after deployment.
-- The verified production hostname is `https://material-hub-pied.vercel.app`.
-- No destructive database reset was performed.
-- A READY deployment and green CI do not replace the live acceptance tests below.
+- Main CI run #715 (run ID `47847023378`) passed Quality, PostgreSQL Integration and Docker/Trivy for commit `14d963e`.
+- Vercel deployment `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7` is READY and built from the same main commit.
+- The Vercel build command runs `scripts/vercel_migrate.py`; the script verifies Alembic revision `20261206_0023`, company registry/admin tables and `company_id` columns on 33 tenant/child tables.
+- Production smoke checks returned HTTP 200 for `/`, `/auth/login`, `/material_marketplace`, `/health/live` and `/health/ready`.
+- The readiness endpoint reported PostgreSQL and Redis as healthy.
+- Recent request logs showed successful live requests; recent runtime-error aggregation found no error clusters.
+- Production hostname: `https://material-hub-pied.vercel.app`.
+- No Production database reset was performed.
+- A READY deployment and green CI do not replace the operator, tenant-isolation and backup acceptance checks below.
 
 ## 3. Environment and secret handling
 
-- Set `SECRET_KEY` to a randomly generated value of at least 32 bytes.
-- Keep database, Redis, SMTP and webhook credentials in the hosting provider's secret store; never commit them or paste them into issues/logs.
-- Review duplicate/legacy PostgreSQL aliases in Vercel and remove unused aliases only after confirming which variables the runtime and migration commands consume.
-- Prefer Sensitive visibility for secret environment variables. Reclassify visibility without changing values where possible.
+- Keep database, Redis, Resend and other credentials in Vercel's secret store; never commit them or paste them into issues/logs.
+- Prefer Sensitive visibility for secret environment variables.
+- Review duplicate/legacy PostgreSQL aliases without changing values until the runtime and migration script consumers are confirmed.
 - Do not rotate `SECRET_KEY` without a plan for existing encrypted TOTP data and account recovery.
-- Coordinate database password rotation between Neon and Vercel.
-- Verify `RATELIMIT_STORAGE_URI` points to shared Redis-compatible storage in the production environment; test actual behavior from deployed requests.
+- Coordinate database credential rotation between the database provider and Vercel.
+- Confirm `RATELIMIT_STORAGE_URI` points to shared Redis-compatible storage in Production and test behavior across independent serverless instances.
 
-## 4. Database and backups
+## 4. Database and migrations
 
-- Confirm the single Alembic head is `20261206_0020`, `company_registry` exists, and all 33 tenant-owned tables have company_id.
-- Apply migrations through the controlled deployment process; never edit an already-applied migration.
+Current migration chain:
+- `20261206_0019`: company registry.
+- `20261206_0020`: stable company IDs on tenant-owned tables; fails closed on normalized company-name collisions.
+- `20261206_0021`: company administrator, audit events and deletion requests.
+- `20261206_0022`: persisted organization type.
+- `20261206_0023`: global material reference library and tenant import provenance.
+
+The Vercel build migration runner is the controlled production migration point. It verifies the exact head `20261206_0023` and required tenant columns before the deployment can become READY. The latest READY deployment passed this guard.
+
+- Never edit an already-applied migration.
 - Do not run database reset or demo-seed commands against Production.
 - CI validates migrations and backup/restore against isolated PostgreSQL test databases.
-- Still required: schedule encrypted off-host production backups, document retention, and restore a real production backup into a separate isolated database. Verify row counts and application-level integrity before declaring the rehearsal successful.
+- Still required: schedule encrypted off-host Production backups, document retention, and restore a real Production backup into a separate isolated database. Verify row counts and application-level integrity.
 
-## 5. Post-deployment smoke and acceptance
+## 5. Global material library
 
-Run from an authorized operator workstation against the production origin:
+- Authenticated company users can search published global reference materials.
+- Authorized company roles can import a published material directly into their own company library; this does not require manual approval from the MaterialHub platform administrator.
+- Imported company records retain the source global material ID.
+- Duplicate imports are checked within the tenant.
+- Only the platform administrator can publish, update or archive global reference records.
 
-```bash
-curl -fsS https://material-hub-pied.vercel.app/health/live
-curl -fsS https://material-hub-pied.vercel.app/health/ready
-```
+Before commercial launch, perform a two-company test proving that each import belongs only to the importing company and cannot be read or changed by another tenant. Verify duplicate behavior and moderation of platform-published entries.
 
-Confirm the expected HTTP 200 responses. If a route is not exposed by the current deployment target, record that explicitly rather than treating a failed probe as a pass.
+## 6. Post-deployment smoke and acceptance
+
+The latest live smoke check passed for the public home page, login, marketplace, liveness and readiness. Continue to monitor these routes after every production deployment.
 
 Then:
-1. Open the public landing page, pricing and contact pages.
-2. Submit a clearly synthetic contact inquiry and confirm it appears in `/admin/inquiries` for a platform administrator only.
-3. Verify a non-admin cannot view the inquiry inbox or other tenants' inquiries.
-4. Verify one real production request appears in request logs/telemetry; no entries in a quiet log window are not a successful test.
-5. Verify Redis-backed rate limits across separate serverless instances/requests.
-6. Test login, 2FA enrollment, recovery codes, password reset and role-based permissions with dedicated operator accounts.
-7. Use two separate companies and confirm neither can read or mutate the other's records.
-8. Complete one end-to-end material workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
+1. Test login, 2FA enrollment, recovery codes, password recovery and role-based permissions with dedicated operator accounts.
+2. Use two separate companies and confirm neither can read or mutate the other's records.
+3. Verify global-library import provenance and cross-tenant isolation.
+4. Complete one end-to-end material workflow: MR → Tender/RFQ → PO → Delivery → QC → Warehouse → Reconciliation.
+5. Verify shared Redis-backed rate limits across independent serverless instances.
+6. Confirm the public homepage, contact form, inquiry inbox and canonical URL.
+7. Record tester, date, deployment ID, evidence and pass/fail result for each acceptance gate. Use synthetic data for test submissions.
 
-Record tester, date, deployment ID, evidence and pass/fail result for each acceptance gate. Do not use real customer data for synthetic tests.
+## 7. Sales inquiry handling
 
-## 6. Sales inquiry handling
+The application stores contact inquiries in PostgreSQL and provides a platform-administrator-only inbox at `/admin/inquiries`.
 
-The application stores contact inquiries in PostgreSQL and provides a platform-administrator-only inbox at `/admin/inquiries` for the latest 100 entries.
-
-Low-volume Resend API alerts are implemented for new demo/contact inquiries. Normal browsing, sign-ins and routine application activity do not generate emails. Alerts are disabled until these Vercel environment variables are configured:
+Low-volume Resend API alerts are implemented for new demo/contact inquiries. Alerts remain disabled until owner-provided credentials and a verified sender are configured.
 
 | Variable | Purpose |
 |---|---|
 | `RESEND_API_KEY` | Resend API key (Sensitive) |
-| `RESEND_FROM_EMAIL` | Verified sender, e.g. `MaterialHub <alerts@your-domain>` |
+| `RESEND_FROM_EMAIL` | Verified sender address |
 | `SALES_NOTIFICATION_TO` | Sales/admin alert recipient |
 | `EMAIL_ALERT_DAILY_LIMIT` | Maximum alerts per UTC day; defaults to 3 |
-| `RATELIMIT_STORAGE_URI` | Existing shared Redis URL used for an atomic daily cap |
+| `RATELIMIT_STORAGE_URI` | Shared Redis URL used for the daily cap |
 
-Each persisted inquiry uses a stable Resend idempotency key. Shared Redis enforces a maximum of three sends per UTC day by default; after the cap, new inquiries remain safely stored in `/admin/inquiries` without sending more emails. If Redis is unavailable, email alerts fail closed to avoid an uncontrolled burst. Delivery is best-effort and the inbox remains the source of truth.
+The inquiry inbox remains the source of truth. Configure the variables as Sensitive/appropriate Vercel project variables, submit one synthetic inquiry, verify delivery and assign a sales owner plus response-time target. Do not purchase a domain or paid email plan without owner approval.
 
-**Vercel Marketplace prerequisite:** the Resend Marketplace integration currently requires a domain purchased through Vercel. This project currently has only the `material-hub-pied.vercel.app` hostname and no custom sending domain attached. Do not purchase a domain or select a paid Resend plan without owner approval. Once a suitable sending domain is available, install Resend from Vercel Marketplace or create a Resend API key directly, verify the sender domain, and add the three alert variables above as Sensitive/appropriate project variables. Then submit one synthetic inquiry and verify delivery.
-
-Also:
-- Assign a named sales owner and a response-time target.
-- Document the daily inbox review process.
-
-## 7. Demo and customer onboarding
+## 8. Demo and customer onboarding
 
 - Create a dedicated demo tenant containing synthetic data only.
 - Never publish shared demo credentials in repository documentation.
 - Issue individual, time-limited accounts to pilot users; require password change and 2FA where available.
 - Prepare a short walkthrough and first-project onboarding guide.
-- Recruit 3–5 pilot EPC/engineering companies; capture feedback and support issues before paid campaigns.
+- Recruit 3–5 pilot EPC/engineering companies; capture structured feedback before paid campaigns.
 - Verify canonical URL, TLS/HSTS, sitemap and Open Graph previews for the public hostname.
 
-## 8. Repository and release controls
+## 9. Hosting access and repository controls
 
+- The verified hostname is the Vercel subdomain `material-hub-pied.vercel.app`; no separate custom domain was recorded as attached.
+- Vercel SSO protection is now configured for Preview deployments only. Production is configured for public access, consistent with the public acquisition funnel; Preview deployments remain protected.
+- GitHub reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration has no branch-protection write action; enable required CI checks and restrict direct pushes in GitHub repository settings.
 - Protect `main` with required CI checks and restrict direct pushes where repository policy permits.
-- Delete merged topic branches only after confirming no active work depends on them.
-- Keep release tags off until every go-live gate has evidence and an owner sign-off.
-- Maintain rollback instructions and avoid automatic destructive migration downgrades.
+- Create release tags only after every go-live gate has evidence and an owner sign-off.
 
-## 9. Go-live sign-off checklist
+## 10. Go-live sign-off checklist
 
-- [ ] Live HTTP smoke and telemetry evidence captured.
-- [ ] Redis connectivity and shared rate-limit behavior verified.
-- [ ] TLS/HSTS and canonical-domain behavior verified.
+- [x] Main CI Quality, PostgreSQL Integration and Docker/Trivy passed.
+- [x] Latest reviewed main commit deployed to Vercel Production with READY state.
+- [x] Production migration guard verified revision `20261206_0023` and tenant columns.
+- [x] Live liveness/readiness, PostgreSQL and Redis smoke checks passed.
+- [x] Public homepage, login and marketplace returned successful responses.
+- [ ] Story modal compatibility correction merged and re-deployed.
+- [ ] Intended Vercel SSO/public access policy and canonical domain confirmed.
+- [ ] Shared Redis rate-limit behavior verified across serverless instances.
 - [ ] Real-operator login, 2FA, recovery and RBAC accepted.
-- [ ] Two-company tenant isolation accepted.
+- [ ] Two-company tenant isolation and global-library import accepted.
 - [ ] Full material workflow accepted.
-- [ ] Resend API key and verified sender configured; low-volume inquiry alert tested; sales owner assigned.
-- [ ] Encrypted off-host backup schedule active and production restore rehearsal passed.
+- [ ] Resend sender configured and synthetic alert delivered; sales owner assigned.
+- [ ] Encrypted off-host backup schedule active and Production restore rehearsal passed.
 - [ ] Synthetic demo tenant, onboarding guide and walkthrough ready.
 - [ ] Pilot customer acceptance completed.
-- [ ] Main branch protection and release approval completed.
+- [ ] Main branch protection and release approval verified.
 
 **Do not declare commercial go-live or create a release tag while any required gate remains unchecked.**
-
-For the full risk register and current evidence, see `PRODUCTION_READINESS_REPORT.md` and `SECURITY.md`.
