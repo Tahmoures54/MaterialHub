@@ -2,8 +2,8 @@
 
 **Target:** current `main` release candidate  
 **Last reviewed:** 2026-12-07  
-**Reviewed main commit:** `14d963e81ba6e614790ce6ac65ea1f02afaf1b5c`  
-**Latest verified Production deployment:** `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`  
+**Reviewed main commit:** `9763300b3db1e288aee9c0a71f9694e5f7348e03`  
+**Latest verified Production deployment:** `dpl_44AFigwXv93v5nKbgymLguJFnAqq`  
 **Production origin:** https://material-hub-pied.vercel.app  
 **Decision:** deployed, migration-verified and smoke-tested; commercial go-live remains gated.
 
@@ -19,7 +19,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 ## 2. Verified release facts
 
-- Main CI run #715 (run ID `47847023378`) passed Quality, PostgreSQL Integration and Docker/Trivy for commit `14d963e`.
+- Main CI run #718 (run ID `47849739725`) passed Quality, PostgreSQL Integration and Docker/Trivy for commit `9763300`. PR #22 CI run #717 also passed before merge.
 - Vercel deployment `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7` is READY and built from the same main commit.
 - The Vercel build command runs `scripts/vercel_migrate.py`; the script verifies Alembic revision `20261206_0023`, company registry/admin tables and `company_id` columns on 33 tenant/child tables.
 - Production smoke checks returned HTTP 200 for `/`, `/auth/login`, `/material_marketplace`, `/health/live` and `/health/ready`.
@@ -27,7 +27,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 - Recent request logs showed successful live requests; recent runtime-error aggregation found no error clusters.
 - Production hostname: `https://material-hub-pied.vercel.app`.
 - No Production database reset was performed.
-- A READY deployment and green CI do not replace the operator, tenant-isolation and backup acceptance checks below.
+- PR #22 merged the story modal compatibility fix, its regression test and updated production documentation. A READY deployment and green CI do not replace the operator, tenant-isolation and off-host backup acceptance checks below.
 
 ## 3. Environment and secret handling
 
@@ -117,8 +117,8 @@ The inquiry inbox remains the source of truth. Configure the variables as Sensit
 - [x] Production migration guard verified revision `20261206_0023` and tenant columns.
 - [x] Live liveness/readiness, PostgreSQL and Redis smoke checks passed.
 - [x] Public homepage, login and marketplace returned successful responses.
-- [ ] Story modal compatibility correction merged and re-deployed.
-- [ ] Intended Vercel SSO/public access policy and canonical domain confirmed.
+- [x] Story modal compatibility correction merged and re-deployed.
+- [x] Vercel SSO configured for Preview deployments only; Production domain remains attached and configured for public access.
 - [ ] Shared Redis rate-limit behavior verified across serverless instances.
 - [ ] Real-operator login, 2FA, recovery and RBAC accepted.
 - [ ] Two-company tenant isolation and global-library import accepted.
