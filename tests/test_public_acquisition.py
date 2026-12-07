@@ -341,7 +341,7 @@ def test_homepage_integrates_workflow_preview_without_showing_subscription_price
     page = response.get_data(as_text=True)
     assert 'id="sample-workflow"' in page
     assert 'id="pricing"' not in page
-    assert "Product preview" in page
+    assert "Seven-stage product preview" in page
     assert "Starter" not in page
     assert "Professional" not in page
     assert 'class="lp-price-card"' not in page
