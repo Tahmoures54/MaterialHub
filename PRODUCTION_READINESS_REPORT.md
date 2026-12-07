@@ -28,7 +28,7 @@ A real production smoke check returned HTTP 200 for the public home page, login,
 - Readiness payload reported `database=ok` and `redis=ok`.
 - Recent runtime-error aggregation returned no error clusters. Recent request logs included successful homepage, liveness, readiness and login requests.
 - GitHub currently reports only the `main` branch; no open pull requests were present at review time.
-- Branch-protection status could not be read through the connected GitHub integration (403 permission limitation); do not interpret this as proof that protection is disabled or enabled.
+- GitHub branch metadata explicitly reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration does not expose a branch-protection write action, so enabling protection must be completed in GitHub repository settings.
 - No Production database reset was performed.
 
 ## Database and migration status
@@ -137,7 +137,7 @@ Do not publish API keys, database URLs, customer records or recovery secrets in 
 ## Environment and domain review
 
 - The verified production hostname is `material-hub-pied.vercel.app`; no separate custom domain was recorded as attached.
-- Vercel project metadata reports SSO protection enabled for deployments except custom domains. Confirm the intended access policy for the public production hostname in Vercel before broad customer promotion.
+- Vercel SSO protection was changed during this review from `all_except_custom_domains` to `preview`: Production deployments are now configured for public access, while Preview deployments remain SSO-protected. The production hostname remains `material-hub-pied.vercel.app`.
 - Review duplicate/legacy PostgreSQL environment aliases and their visibility without changing values.
 - Prefer Sensitive visibility for secret environment variables.
 - Do not rotate `SECRET_KEY` casually: TOTP ciphertext may depend on it. Any rotation requires a re-encryption or MFA recovery plan.
