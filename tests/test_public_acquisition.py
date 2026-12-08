@@ -84,8 +84,9 @@ def test_homepage_hero_presents_the_material_lifecycle_without_repeating_stage_c
     page = response.get_data(as_text=True)
     assert "From Engineering Demand" in page
     assert "Site Delivery" in page
-    assert "Seven connected stages. Clear ownership at every material handoff." in page
-    assert "one shared view of what is needed" in page
+    assert "One connected workflow. Online inventory visibility." in page
+    assert "online material inventory" in page
+    assert "available in stock and ready to issue to site" in page
     assert 'class="lp-hero-steps"' not in page
 
 
@@ -132,8 +133,9 @@ def test_public_pages_share_one_canonical_seven_stage_lifecycle(client):
             assert stage_name in page, (path, stage_name)
 
     homepage = client.get("/").get_data(as_text=True)
-    assert 'aria-label="Seven-stage sample material lifecycle"' in homepage
-    assert homepage.count('class="lp-step"') == 7
+    assert homepage.count('class="mh-lifecycle-stage"') == 7
+    assert 'aria-label="Seven-stage sample material lifecycle"' not in homepage
+    assert 'class="lp-step"' not in homepage
 
 
 def test_contact_request_is_persisted_for_sales_follow_up(app, client, monkeypatch):
@@ -341,7 +343,8 @@ def test_homepage_integrates_workflow_preview_without_showing_subscription_price
     page = response.get_data(as_text=True)
     assert 'id="sample-workflow"' in page
     assert 'id="pricing"' not in page
-    assert "Seven-stage product preview" in page
+    assert "Illustrative project data" in page
+    assert "See material status at a glance" in page
     assert "Starter" not in page
     assert "Professional" not in page
     assert 'class="lp-price-card"' not in page
