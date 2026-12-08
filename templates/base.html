@@ -452,6 +452,7 @@
 
   </div>
 
+  {% if request.endpoint not in ['auth.login', 'auth.register', 'auth.reset_password_request', 'auth.reset_totp_with_token', 'auth.change_password'] %}
   <footer class="mh-footer">
     <div class="mh-footer-inner">
       <div class="mh-footer-brand">
@@ -505,6 +506,7 @@
 <span class="mh-footer-tagline">Built for industrial material control</span>
     </div>
   </footer>
+  {% endif %}
 
 </div>
 
