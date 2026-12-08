@@ -1,4 +1,5 @@
 import os
+import secrets
 import urllib.parse as _up
 
 from dotenv import load_dotenv
@@ -102,8 +103,10 @@ class Config:
         or os.getenv('VERCEL_ENV') == 'production'
     )
 
-    # Secret key
-    SECRET_KEY = os.getenv('SECRET_KEY')
+    # Secret key. Production must set SECRET_KEY (enforced in ProductionConfig.validate).
+    # Outside production, a per-process random key avoids silently broken sessions
+    # when the variable is missing; sessions then reset on restart, which is acceptable locally.
+    SECRET_KEY = os.getenv('SECRET_KEY') or (None if IS_PRODUCTION else secrets.token_hex(32))
 
     # Paths
     BASE_DIR = BASE_DIR

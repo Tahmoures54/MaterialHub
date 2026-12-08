@@ -245,4 +245,3 @@ The UI templates are now organized by business domain instead of a single flat f
 - `/user-guide` — complete operating guide
 - `/about` — product overview
 
-The same documentation is also available in `docs_USER_GUIDE.md` and `PRODUCT_OVERVIEW.md`.

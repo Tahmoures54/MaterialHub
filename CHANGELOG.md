@@ -29,5 +29,6 @@ The product direction intentionally combines strengths seen in Procore Materials
 - README section pointing to production launch docs.
 
 ### Notes
-- Demo accounts use password `Demo@MaterialHub2026!` and pre-confirmed TOTP for convenience. Rotate before real users.
+- Demo accounts use a password set via `DEMO_PASSWORD` (or a random one printed once per run) and pre-confirmed TOTP for convenience. Rotate before real users.
+- Demo seeding refuses to run when `FLASK_ENV` or `VERCEL_ENV` is `production`, even with `--force`.
 - Seed refuses to run if users already exist unless `--force` is passed.

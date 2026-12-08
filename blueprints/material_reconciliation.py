@@ -5,6 +5,7 @@ from flask_login import login_required, current_user
 from models import (
     Delivery,
     MaterialRequisition,
+    PurchaseOrder,
     PurchaseOrderItem,
     WarehouseInventory,
 )
@@ -20,6 +21,24 @@ def _tenant(query, model):
         else:
             query = query.filter(model.company_name == current_user.company_name)
     return query
+
+
+def _tenant_po_items(mr_ids=None):
+    """Return purchase-order lines visible to the current user.
+
+    Filtering happens in SQL so that only the caller's tenant rows (and, when
+    given, only lines for the requested requisitions) are loaded into memory.
+    Admins see all tenants, matching ``_tenant``.
+    """
+    query = (
+        PurchaseOrderItem.query
+        .join(PurchaseOrder, PurchaseOrderItem.purchase_order_id == PurchaseOrder.id)
+    )
+    if not current_user.is_admin:
+        query = query.filter(PurchaseOrder.company_id == getattr(current_user, 'company_id', None))
+    if mr_ids is not None:
+        query = query.filter(PurchaseOrderItem.material_requisition_id.in_(list(mr_ids)))
+    return query.all()
 
 
 def _build_rows(project_no=None, status='all', search=''):
@@ -38,12 +57,7 @@ def _build_rows(project_no=None, status='all', search=''):
     if project_no:
         mrs = [m for m in mrs if m.project_no == project_no]
 
-    po_items = PurchaseOrderItem.query.all()
-    if not current_user.is_admin:
-        po_items = [
-            x for x in po_items
-            if x.purchase_order and x.purchase_order.company_id == getattr(current_user, 'company_id', None)
-        ]
+    po_items = _tenant_po_items()
 
     by_material = defaultdict(list)
     for item in po_items:
@@ -223,13 +237,7 @@ def detail():
         )
 
     mr_ids = {mr.id for mr in mrs}
-    po_items = PurchaseOrderItem.query.all()
-    po_items = [
-        item for item in po_items
-        if item.material_requisition_id in mr_ids
-        and item.purchase_order
-        and (current_user.is_admin or item.purchase_order.company_id == getattr(current_user, 'company_id', None))
-    ]
+    po_items = _tenant_po_items(mr_ids=mr_ids)
 
     po_groups = {}
     for item in po_items:
