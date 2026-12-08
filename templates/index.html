@@ -185,7 +185,7 @@
         <div class="lp-hero-badge"><i class="fas fa-industry"></i> Construction & EPC</div>
         <h1>From Engineering Demand<br>to <span>Site Delivery</span>.</h1>
         <p class="lp-hero-lead">Connect material coding, engineering requirements, requisitions, technical review, purchasing, delivery, quality checks and warehouse issue in one traceable project workflow.</p>
-        <p class="lp-hero-promise">Seven connected stages. Clear ownership at every material handoff.</p>
+        <p class="lp-hero-promise">One traceable material workflow. Clear ownership at every handoff.</p>
         <p class="lp-hero-encouragement">Give engineering, procurement, quality and warehouse teams one shared view of what is needed, what is ordered, what has arrived and what is ready for use.</p>
       </div>
       <div class="lp-hero-visual" aria-label="Global logistics and container supply chain with material control cards">
@@ -248,16 +248,18 @@
     </div>
     <div class="lp-conversion-actions" aria-label="Get started with MaterialHub">
       <a class="btn btn-primary btn-lg lp-start-cta" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket"></i> Start 45-Day Free Trial</a>
-      <a class="btn btn-secondary btn-lg" href="#sample-workflow"><i class="fas fa-route"></i> View Sample Workflow</a>
+      <a class="btn btn-secondary btn-lg" href="#sample-workflow"><i class="fas fa-route"></i> View Material Example</a>
       <p class="lp-conversion-note">Start with a free trial, or explore a clearly labelled sample project before creating your workspace.</p>
     </div>
   </section>
 
+  {% include "_material_lifecycle.html" %}
+
   <section class="lp-section lp-flow" id="sample-workflow">
     <div class="lp-section-head">
-      <span class="lp-kicker">Seven-stage product preview · Sample data</span>
-      <h2>Follow one material through all seven stages</h2>
-      <p>This illustrative project follows the same seven-stage lifecycle shown below. All quantities and references are examples, not live customer records.</p>
+      <span class="lp-kicker">Illustrative project data</span>
+      <h2>See material status at a glance</h2>
+      <p>This sample shows how one material quantity is reconciled across accepted receipts, shipments in transit and pending dispatch. All figures are examples, not live customer records.</p>
     </div>
     <div class="lp-sample-summary">
       <div><span>Example material</span><strong>12-inch CS Pipe</strong></div>
@@ -278,15 +280,6 @@
       <span class="lp-sample-operator">=</span>
       <div class="lp-sample-total"><strong>1,500 m</strong><span>Total required / ordered</span></div>
     </div>
-    <ol class="lp-flow-steps" aria-label="Seven-stage sample material lifecycle">
-      <li class="lp-step"><div class="lp-step-num">1</div><strong>Material Coding System</strong><span>12-inch CS Pipe identified in the material catalog</span></li>
-      <li class="lp-step"><div class="lp-step-num">2</div><strong>Engineering Demand</strong><span>Project P-104 defines a 1,500 m requirement</span></li>
-      <li class="lp-step"><div class="lp-step-num">3</div><strong>Material Requisition (MR)</strong><span>The 1,500 m requirement is recorded for sourcing</span></li>
-      <li class="lp-step"><div class="lp-step-num">4</div><strong>Technical Review & Purchase Order</strong><span>1,500 m is covered by purchase orders</span></li>
-      <li class="lp-step"><div class="lp-step-num">5</div><strong>Delivery</strong><span>200 m in transit; 220 m awaiting dispatch</span></li>
-      <li class="lp-step"><div class="lp-step-num">6</div><strong>Receiving & Quality Control (QC)</strong><span>1,080 m accepted after receipt checks</span></li>
-      <li class="lp-step"><div class="lp-step-num">7</div><strong>Warehouse & Issue to Site</strong><span>1,080 m recorded in stock; 420 m still outstanding to receipt</span></li>
-    </ol>
     <p class="lp-sample-note"><i class="fas fa-info-circle"></i> Illustrative data only — not live customer or project records. Outstanding to warehouse means required quantity minus accepted receipts; it includes both in-transit and not-yet-dispatched material. Here: 420 m = 200 m + 220 m.</p>
   </section>
 
@@ -362,7 +355,6 @@
     </div>
   </section>
 
-  {% include "_material_lifecycle.html" %}
   <section class="lp-section">
     <div class="lp-section-head"><h2>Built for the people who move projects</h2><p>Role-based workspaces keep every function focused on what matters.</p></div>
     <div class="lp-roles">
