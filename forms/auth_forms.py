@@ -3,14 +3,19 @@ from wtforms import StringField, SubmitField, SelectField, TelField, TextAreaFie
 from wtforms.validators import DataRequired, Email, Length, Regexp, ValidationError, Optional
 from models import User, AccessLevel
 from data.country_codes import COUNTRY_CODES
-from flask import session
+from flask import current_app, session
+from services.registration_captcha import verify_registration_captcha
 
 def validate_captcha(form, field):
-    """Validate CAPTCHA answer against session-stored value."""
-    if 'captcha_answer' not in session:
-        raise ValidationError('CAPTCHA session expired. Please reload the page and try again.')
-    if str(field.data).strip() != str(session.get('captcha_answer')).strip():
-        raise ValidationError('Incorrect CAPTCHA answer.')
+    """Validate the answer without exposing it in Flask's signed session cookie."""
+    if not verify_registration_captcha(session, field.data, current_app.config.get('SECRET_KEY', '')):
+        raise ValidationError('Verification expired or incorrect. Please try the refreshed challenge.')
+
+
+def validate_registration_honeypot(form, field):
+    """Reject automated submissions that populate the off-screen field."""
+    if field.data and field.data.strip():
+        raise ValidationError('Unable to verify this registration. Please try again.')
 
 def validate_company_email(form, field):
     """Ensure company email is unique."""
@@ -60,6 +65,7 @@ class RegisterForm(FlaskForm):
     captcha_answer = IntegerField('CAPTCHA Answer', validators=[
         DataRequired(message='Please enter the CAPTCHA answer.'), validate_captcha
     ])
+    website = StringField('Website', validators=[Optional(), Length(max=200), validate_registration_honeypot])
     submit = SubmitField('Register')
 
 class LoginForm(FlaskForm):

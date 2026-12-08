@@ -1,9 +1,36 @@
 """Security regression tests for tenant registration isolation."""
 import pytest
+import time
+
+from services.registration_captcha import make_captcha_digest
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
 from models import CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent, User
+
+
+def _seed_valid_captcha(client, app, answer="9", issued_at=None):
+    nonce = "pytest-registration-nonce"
+    with client.session_transaction() as session:
+        session["captcha_nonce"] = nonce
+        session["captcha_digest"] = make_captcha_digest(app.config["SECRET_KEY"], nonce, answer)
+        session["captcha_question"] = "4 + 5"
+        session["captcha_issued_at"] = time.time() - 3 if issued_at is None else issued_at
+
+
+def _valid_registration_payload(email="owner@example.com"):
+    return {
+        "company_name": "Fresh Engineering Ltd",
+        "company_email": email,
+        "company_phone": "+491234567891",
+        "full_name": "Company Owner",
+        "company_address": "Test Street 11",
+        "country": "DE",
+        "company_type": "company_admin",
+        "captcha_answer": "9",
+        "accept_terms": "y",
+        "submit": "Register",
+    }
 
 
 def test_company_name_normalization_collapses_case_and_whitespace(app):
@@ -37,9 +64,7 @@ def test_public_registration_cannot_join_existing_company(client, app):
         ))
         db.session.commit()
 
-    with client.session_transaction() as session:
-        session["captcha_answer"] = "9"
-        session["captcha_question"] = "4 + 5"
+    _seed_valid_captcha(client, app)
 
     response = client.post("/auth/register", data={
         "company_name": "  EXISTING   ENGINEERING LTD ",
@@ -59,9 +84,7 @@ def test_public_registration_cannot_join_existing_company(client, app):
 
 
 def test_new_company_registration_claims_registry_atomically(client, app):
-    with client.session_transaction() as session:
-        session["captcha_answer"] = "9"
-        session["captcha_question"] = "4 + 5"
+    _seed_valid_captcha(client, app)
 
     response = client.post("/auth/register", data={
         "company_name": "Fresh Engineering Ltd",
@@ -101,6 +124,43 @@ def test_new_company_registration_claims_registry_atomically(client, app):
         db.session.commit()
         assert deletion_request.status == "pending"
         assert deletion_request.company_id == registry.id
+
+
+
+def test_registration_session_never_contains_plaintext_captcha_answer(client):
+    response = client.get("/auth/register")
+    assert response.status_code == 200
+    with client.session_transaction() as session:
+        assert "captcha_answer" not in session
+        assert session.get("captcha_digest")
+        assert session.get("captcha_nonce")
+        assert session.get("captcha_issued_at")
+
+
+def test_registration_rejects_expired_captcha(client, app):
+    _seed_valid_captcha(client, app, issued_at=time.time() - 601)
+    response = client.post("/auth/register", data=_valid_registration_payload("expired@example.com"))
+    assert response.status_code == 200
+    with app.app_context():
+        assert User.query.filter_by(company_email="expired@example.com").count() == 0
+
+
+def test_registration_rejects_instant_submission(client, app):
+    _seed_valid_captcha(client, app, issued_at=time.time() - 0.1)
+    response = client.post("/auth/register", data=_valid_registration_payload("instant@example.com"))
+    assert response.status_code == 200
+    with app.app_context():
+        assert User.query.filter_by(company_email="instant@example.com").count() == 0
+
+
+def test_registration_honeypot_blocks_automated_submission(client, app):
+    _seed_valid_captcha(client, app)
+    payload = _valid_registration_payload("bot@example.com")
+    payload["website"] = "https://spam.example"
+    response = client.post("/auth/register", data=payload)
+    assert response.status_code == 200
+    with app.app_context():
+        assert User.query.filter_by(company_email="bot@example.com").count() == 0
 
 
 def test_temporary_database_reset_endpoint_is_removed(client):
