@@ -33,7 +33,7 @@ def validate_store_name(form, field):
         raise ValidationError('Store name is required for suppliers.')
 
 class RegisterForm(FlaskForm):
-    company_name = StringField('Company Name', validators=[
+    company_name = StringField('Organization Name', validators=[
         DataRequired(), Length(min=2, max=100)
     ])
     company_email = StringField('Company Email', validators=[
@@ -57,9 +57,9 @@ class RegisterForm(FlaskForm):
     company_type = SelectField('Account type', choices=[
         ('', 'Select your account type'),
         ('company_admin', 'Company Admin — Execution Company'),
-        ('supply_manager', 'Supply Manager — Supplier Company')
+        ('supply_manager', 'Supplier — Supplier Company')
     ], validators=[DataRequired(message='Please select your account type.')])
-    store_name = StringField('Store Name', validators=[
+    store_name = StringField('Supplier Display Name', validators=[
         Optional(), validate_store_name, Length(max=100)
     ])
     captcha_answer = IntegerField('CAPTCHA Answer', validators=[
