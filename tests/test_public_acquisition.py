@@ -85,7 +85,8 @@ def test_homepage_hero_presents_the_material_lifecycle_without_repeating_stage_c
     assert "From Engineering to Site Delivery" in page
     assert "Warehousing &amp; Online Inventory" in page
     assert "Enjoy Full Control, Faster Workflows and Greater Accuracy!" in page
-    assert "online material inventory" in page
+    assert "entire material supply cycle online" in page
+    assert "warehouse inventory" in page
     assert "available in stock and ready to issue to site" in page
     assert 'class="lp-hero-steps"' not in page
 
