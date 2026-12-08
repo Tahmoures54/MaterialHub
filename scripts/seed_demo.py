@@ -37,6 +37,17 @@ if os.getenv("SEED_DEMO", "").strip().lower() not in ("1", "true", "yes") and "-
     print("Refusing to seed. Set SEED_DEMO=1 or pass --force")
     sys.exit(1)
 
+# Never seed a production environment, even with --force.
+_is_production = (
+    os.getenv("FLASK_ENV", "").strip().lower() == "production"
+    or os.getenv("VERCEL_ENV", "").strip() == "production"
+)
+if _is_production:
+    print("Refusing to seed: production environment detected (FLASK_ENV/VERCEL_ENV).")
+    sys.exit(1)
+
+import secrets
+
 import pyotp
 from app import create_app
 from extensions import db
@@ -60,7 +71,9 @@ from models import (
     WorkflowStatus,
 )
 
-DEMO_PASSWORD = "Demo@MaterialHub2026!"  # nosec B105  # Deliberate non-production demo credential; seed is opt-in and docs require rotation.
+# No fixed credential is stored in the repository. Set DEMO_PASSWORD to choose
+# one; otherwise a random password is generated per run and printed once.
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD") or secrets.token_urlsafe(18)
 
 
 def create_user(**kwargs) -> User:
@@ -314,7 +327,7 @@ def seed() -> None:
 
         print("✓ Demo data seeded successfully.")
         print()
-        print("Demo accounts (password for all: Demo@MaterialHub2026!)")
+        print(f"Demo accounts (password for all: {DEMO_PASSWORD})")
         print("-" * 60)
         print("  Project Manager : pm@pge.demo")
         print("  Purchase        : purchase@pge.demo")
