@@ -110,7 +110,7 @@
     .mh-register-main { padding: 22px 17px; }
   }
 
-  /* Match the sign-in page while keeping company setup readable. */
+  .mh-register-field .field-hint{display:block;color:var(--mh-muted);font-size:.73rem;margin-top:6px;line-height:1.5}\n\n  /* Match the sign-in page while keeping company setup readable. */
   .mh-register-page {
     width: min(100%, 790px);
     padding: clamp(24px, 5vh, 48px) 16px 54px;
@@ -214,8 +214,8 @@
       {% else %}
         <div class="mh-register-heading">
           
-          <h2>Create your company account</h2>
-          <p>Enter your company and administrator details to get started.</p>
+          <h2>Create your MaterialHub account</h2>
+          <p>Choose your account type, then enter your organization and administrator details.</p>
         </div>
 
         <div class="mh-register-flashes" role="status" aria-live="polite">
@@ -232,10 +232,25 @@
             <label for="website">Leave this field empty</label>
             {{ form.website(id="website", tabindex="-1", autocomplete="off") }}
           </div>
-          <section class="mh-register-section" aria-labelledby="company-section-title">
+          <section class="mh-register-section" aria-labelledby="account-type-title">
             <div class="mh-register-section-head">
               <span class="mh-register-section-num">01</span>
-              <div><h3 id="company-section-title">Company information</h3><p>Tell us about the organization using MaterialHub.</p></div>
+              <div><h3 id="account-type-title">Choose your account type</h3><p>Select the organization type that best describes your business.</p></div>
+            </div>
+            <div class="mh-register-grid">
+              <div class="mh-register-field full">
+                {{ form.company_type.label }}
+                {{ form.company_type(id="company_type", required=True, **{'aria-describedby':'company_type_error'}) }}
+                <span class="field-hint">Execution companies manage engineering demand, purchasing, delivery, quality and warehouse workflows. Suppliers manage their supplier account and marketplace presence.</span>
+                {% for error in form.company_type.errors %}<span class="error" id="company_type_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
+            </div>
+          </section>
+
+          <section class="mh-register-section" aria-labelledby="company-section-title">
+            <div class="mh-register-section-head">
+              <span class="mh-register-section-num">02</span>
+              <div><h3 id="company-section-title">Organization information</h3><p>Enter the organization details for this MaterialHub account.</p></div>
             </div>
             <div class="mh-register-grid">
               <div class="mh-register-field">
@@ -263,29 +278,25 @@
                 {{ form.company_address(id="company_address", autocomplete="street-address", rows="2", placeholder="Street, city, region...", required=True, **{'aria-describedby':'company_address_error'}) }}
                 {% for error in form.company_address.errors %}<span class="error" id="company_address_error" role="alert">{{ error }}</span>{% endfor %}
               </div>
+              <div class="mh-register-field full" id="store_name_group" {% if form.company_type.data != 'supply_manager' %}hidden{% endif %}>
+                {{ form.store_name.label }}
+                {{ form.store_name(id="store_name", autocomplete="organization", placeholder="Supplier display name", **{'aria-describedby':'store_name_error'}) }}
+                <span class="field-hint">The name customers will see for your supplier business.</span>
+                {% for error in form.store_name.errors %}<span class="error" id="store_name_error" role="alert">{{ error }}</span>{% endfor %}
+              </div>
             </div>
           </section>
 
           <section class="mh-register-section" aria-labelledby="account-section-title">
             <div class="mh-register-section-head">
-              <span class="mh-register-section-num">02</span>
-              <div><h3 id="account-section-title">Company administrator</h3><p>Choose the administrator account for your organization.</p></div>
+              <span class="mh-register-section-num">03</span>
+              <div><h3 id="account-section-title">Account administrator</h3><p>Who will manage this organization’s MaterialHub account?</p></div>
             </div>
             <div class="mh-register-grid">
-              <div class="mh-register-field">
+              <div class="mh-register-field full">
                 {{ form.full_name.label }}
                 {{ form.full_name(id="full_name", autocomplete="name", placeholder="Your full name", required=True, **{'aria-describedby':'full_name_error'}) }}
                 {% for error in form.full_name.errors %}<span class="error" id="full_name_error" role="alert">{{ error }}</span>{% endfor %}
-              </div>
-              <div class="mh-register-field">
-                {{ form.company_type.label }}
-                {{ form.company_type(id="company_type", required=True, **{'aria-describedby':'company_type_error'}) }}
-                {% for error in form.company_type.errors %}<span class="error" id="company_type_error" role="alert">{{ error }}</span>{% endfor %}
-              </div>
-              <div class="mh-register-field full" id="store_name_group" {% if form.company_type.data != 'supply_manager' %}hidden{% endif %}>
-                {{ form.store_name.label }}
-                {{ form.store_name(id="store_name", autocomplete="organization", placeholder="Supplier company name", **{'aria-describedby':'store_name_error'}) }}
-                {% for error in form.store_name.errors %}<span class="error" id="store_name_error" role="alert">{{ error }}</span>{% endfor %}
               </div>
             </div>
           </section>
@@ -308,7 +319,7 @@
             <input type="checkbox" id="accept_terms" name="accept_terms" value="yes" required>
             <span>I agree to the <a href="{{ url_for('auth.terms_of_service') }}" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="{{ url_for('auth.privacy_policy') }}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
           </label>
-          <button type="submit" class="mh-register-submit" id="submit-btn"><i class="fas fa-lock" aria-hidden="true"></i> Create company workspace</button>
+          <button type="submit" class="mh-register-submit" id="submit-btn"><i class="fas fa-lock" aria-hidden="true"></i> Create account</button>
         </form>
         <p class="mh-register-signin">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
       {% endif %}
