@@ -116,7 +116,7 @@ def test_public_signup_exposes_only_the_two_administrator_account_types():
     source = (ROOT / "forms" / "auth_forms.py").read_text(encoding="utf-8")
     assert "company_type = SelectField('Account type'" in source
     assert "('company_admin', 'Company Admin — Execution Company')" in source
-    assert "('supply_manager', 'Supply Manager — Supplier Company')" in source
+    assert "('supply_manager', 'Supplier — Supplier Company')" in source
     register_form = source.split("class RegisterForm(FlaskForm):", 1)[1].split("\nclass LoginForm", 1)[0]
     assert "access_level" not in register_form
 
