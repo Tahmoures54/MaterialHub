@@ -3,8 +3,9 @@ import logging
 import secrets
 import hashlib
 import re
+import time
 from datetime import datetime, timedelta
-from flask import Blueprint, render_template, redirect, url_for, flash, request, session
+from flask import Blueprint, render_template, redirect, url_for, flash, request, session, current_app
 from flask_login import login_user, logout_user, current_user, login_required
 from sqlalchemy.exc import IntegrityError
 from models import User, AccessLevel, AccountRecoveryToken, CompanyRegistry, CompanyAdminAuditEvent
@@ -17,9 +18,14 @@ import qrcode
 from io import BytesIO
 import base64
 from services.email_service import EmailConfigurationError, send_totp_recovery_email
+from services.registration_captcha import issue_registration_captcha, clear_registration_captcha
 
 auth_bp = Blueprint('auth', __name__)
 logger = logging.getLogger(__name__)
+
+
+def _issue_registration_captcha():
+    return issue_registration_captcha(session, current_app.config.get('SECRET_KEY', ''))
 
 def generate_qr_code(totp_uri):
     """Generate QR code for TOTP URI as base64 string."""
@@ -56,32 +62,24 @@ def register():
     form = RegisterForm()
     totp_form = ConfirmTOTPForm()
 
-    # Generate dynamic CAPTCHA if not already set
-    if 'captcha_answer' not in session:
-        num1 = secrets.randbelow(10) + 1
-        num2 = secrets.randbelow(10) + 1
-        session['captcha_answer'] = str(num1 + num2)
-        session['captcha_question'] = f"What is {num1} + {num2}?"
+    # The answer is stored only as a server-keyed digest, never as readable session data.
+    try:
+        challenge_age = time.time() - float(session.get('captcha_issued_at', 0))
+    except (TypeError, ValueError):
+        challenge_age = float('inf')
+    if not session.get('captcha_digest') or challenge_age < 0 or challenge_age > 600:
+        _issue_registration_captcha()
 
     if form.validate_on_submit():
+        # Consume the verified challenge and issue a fresh one for any later form correction.
+        clear_registration_captcha(session)
+        _issue_registration_captcha()
         # Verify terms acceptance
         if not request.form.get('accept_terms'):
             flash('You must agree to the Terms of Service and Privacy Policy.', 'danger')
             return render_template('auth/register.html', form=form, totp_form=totp_form, qr_code=None, registered=False,
                                  countries=sorted(COUNTRY_CODES.keys()), current_year=datetime.now().year,
                                  captcha_question=session.get('captcha_question', 'Please reload the page.'))
-
-        # Verify CAPTCHA
-        if str(form.captcha_answer.data) != session.get('captcha_answer'):
-            flash('Incorrect CAPTCHA answer. Please try again.', 'danger')
-            # Regenerate CAPTCHA
-            num1 = secrets.randbelow(10) + 1
-            num2 = secrets.randbelow(10) + 1
-            session['captcha_answer'] = str(num1 + num2)
-            session['captcha_question'] = f"What is {num1} + {num2}?"
-            return render_template('auth/register.html', form=form, totp_form=totp_form, qr_code=None, registered=False,
-                                 countries=sorted(COUNTRY_CODES.keys()), current_year=datetime.now().year,
-                                 captcha_question=session.get('captcha_question'))
 
         normalized_company_name = CompanyRegistry.normalize_name(form.company_name.data)
         if not normalized_company_name:
@@ -159,8 +157,7 @@ def register():
             logger.info("New user registered (user_id=%s)", user.id)
             flash('Registration successful! Please scan the QR code with Microsoft Authenticator and confirm TOTP.', 'success')
             # Reset CAPTCHA after successful registration
-            session.pop('captcha_answer', None)
-            session.pop('captcha_question', None)
+            clear_registration_captcha(session)
             return render_template(
                 'auth/register.html',
                 form=form,
@@ -192,6 +189,8 @@ def register():
             logger.error("Registration failed (%s)", type(e).__name__)
             flash('An unexpected error occurred during registration. Please try again later.', 'danger')
     else:
+        if 'captcha_answer' in form.errors or 'website' in form.errors:
+            _issue_registration_captcha()
         for field, errors in form.errors.items():
             for error in errors:
                 flash(f"Error in {form[field].label.text}: {error}", 'danger')
