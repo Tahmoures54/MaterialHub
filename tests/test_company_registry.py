@@ -6,7 +6,7 @@ from services.registration_captcha import make_captcha_digest
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
-from models import CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent, User
+from models import AccessLevel, CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent, User
 
 
 def _seed_valid_captcha(client, app, answer="9", issued_at=None):
@@ -166,3 +166,42 @@ def test_registration_honeypot_blocks_automated_submission(client, app):
 def test_temporary_database_reset_endpoint_is_removed(client):
     response = client.get("/_maintenance/reset-database")
     assert response.status_code == 404
+
+
+def test_supplier_registration_creates_supplier_tenant_and_supplier_admin(client, app):
+    _seed_valid_captcha(client, app)
+    payload = _valid_registration_payload("supplier-owner@example.com")
+    payload.update({
+        "company_name": "North Star Supply Ltd",
+        "company_type": "supply_manager",
+        "store_name": "North Star Industrial Supply",
+    })
+
+    response = client.post("/auth/register", data=payload)
+    assert response.status_code == 200
+
+    with app.app_context():
+        registry = CompanyRegistry.query.filter_by(
+            normalized_name="north star supply ltd"
+        ).one()
+        supplier = User.query.filter_by(
+            company_email="supplier-owner@example.com"
+        ).one()
+        assert registry.company_type == "supplier"
+        assert registry.admin_user_id == supplier.id
+        assert supplier.company_id == registry.id
+        assert supplier.access_level == AccessLevel.supplier
+        assert supplier.is_company_admin is True
+        assert supplier.store_name == "North Star Industrial Supply"
+
+
+def test_registration_form_places_account_type_before_organization_and_admin(client):
+    response = client.get("/auth/register")
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    account_type = page.index('id="account-type-title"')
+    organization = page.index('id="company-section-title"')
+    administrator = page.index('id="account-section-title"')
+    assert account_type < organization < administrator
+    assert "Supplier Display Name" in page
+    assert "Create your MaterialHub account" in page
