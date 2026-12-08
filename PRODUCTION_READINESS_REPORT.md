@@ -2,34 +2,35 @@
 
 Repository: Tahmoures54/MaterialHub  
 Target branch: main  
-Review/update date: 2026-12-07  
-Reviewed main commit: `9763300b3db1e288aee9c0a71f9694e5f7348e03`  
-Latest verified production deployment: `dpl_44AFigwXv93v5nKbgymLguJFnAqq`  
+Review/update date: 2026-12-08  
+Reviewed main commit: `8ecfd8e05560196402e9cb2e7f2f4842c79b2146`  
+Latest verified production deployment: `dpl_AKEZUcmirbXHQqAvoUA9qPJVU1f9`  
 Production alias: https://material-hub-pied.vercel.app  
-Status: **Production deployment and database migration are verified; commercial go-live remains gated by customer and operational acceptance.**
+Status: **Technical release checks and Production deployment are verified; commercial go-live remains gated by operational acceptance, backup rehearsal, notification setup and pilot-customer acceptance.**
 
 ## Executive summary
 
-MaterialHub is a Flask/PostgreSQL application for engineering and EPC material operations. The current `main` commit passed all three GitHub Actions jobs (Quality, PostgreSQL Integration, Docker/Trivy). Vercel built the same commit as a READY Production deployment.
+MaterialHub is a Flask/PostgreSQL application for engineering and EPC material operations. The reviewed `main` commit `8ecfd8e` passed all three GitHub Actions jobs in run #761 (Quality, PostgreSQL Integration, Docker/Trivy). The same tree passed all three jobs in PR #35 before merge. Vercel deployed the merged `main` commit as a READY Production deployment.
 
-The Vercel production build runs `scripts/vercel_migrate.py`. That script runs Alembic in production and then verifies revision `20261206_0023`, required company-administration tables, and `company_id` columns across the 33 tenant and child tables. The latest READY deployment therefore provides evidence that the guarded migration and post-migration schema checks completed successfully. This is not a substitute for a separately reviewed production backup restore or two-company business acceptance.
+The Production build runs `scripts/vercel_migrate.py`, which applies Alembic migrations and verifies the expected schema revision `20261206_0023`, required company-administration tables and `company_id` columns across the tenant and child tables. The successful deployment is evidence that the guarded migration and schema checks completed; it is not proof of two-company business acceptance or of a rehearsed restore from a real Production backup.
 
-A real production smoke check returned HTTP 200 for the public home page, login, marketplace, liveness and readiness routes. The readiness response reported PostgreSQL and Redis as `ok`. Recent runtime-error aggregation found no runtime error clusters. Request logs captured successful live requests. The previous runtime-log query issue was caused by requesting beyond Hobby retention; a 30-minute query succeeded.
+The current CI run verifies the public homepage, liveness/readiness endpoints, contact route, robots.txt and sitemap, and checks the expected demo/pricing redirects. The Production deployment is READY and recent Vercel runtime-error aggregation found no runtime error clusters. Recent Production request logs recorded successful static-asset responses (HTTP 200). These checks do not replace authenticated operator testing or end-to-end business acceptance.
 
 ## Verified repository, CI and deployment state
 
 - Repository: `Tahmoures54/MaterialHub`; default branch: `main`.
-- Reviewed main commit: `9763300b3db1e288aee9c0a71f9694e5f7348e03` — story modal compatibility fix, regression coverage and refreshed production documentation; merged via PR #22.
-- Main CI run #718, ID `47849739725`: Quality, PostgreSQL Integration and Docker/Trivy all completed successfully. PR #22 CI run #717 also passed all three jobs before merge.
-- Vercel Production deployment: READY — `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7`, built from the same `14d963e` commit.
+- Reviewed main commit: `8ecfd8e05560196402e9cb2e7f2f4842c79b2146` — production hardening, tenant-scoped reconciliation query, safer demo seeding, development secret fallback and regression tests; merged via PR #35.
+- Main CI run #761, ID `48149924426`: Quality, PostgreSQL Integration and Docker/Trivy all completed successfully.
+- PR #35 CI run #760, ID `48149138007`: all three jobs completed successfully before merge.
+- Vercel Production deployment: READY — `dpl_AKEZUcmirbXHQqAvoUA9qPJVU1f9`, built from main commit `8ecfd8e`.
 - Production alias: `https://material-hub-pied.vercel.app`.
-- Project framework: Flask; runtime region observed: `iad1`.
-- Live smoke checks: `/`, `/auth/login`, `/material_marketplace`, `/health/live`, and `/health/ready` returned HTTP 200.
-- Readiness payload reported `database=ok` and `redis=ok`.
-- Recent runtime-error aggregation returned no error clusters. Recent request logs included successful homepage, liveness, readiness and login requests.
-- PR #22 is merged; no open pull requests were present at review time. The merged topic branch remains in GitHub because the connected integration has no branch-delete action.
-- GitHub branch metadata explicitly reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration does not expose a branch-protection write action, so enabling protection must be completed in GitHub repository settings.
-- No Production database reset was performed.
+- Project framework: Flask; Python runtime: 3.12; deployment region: `iad1`.
+- CI smoke checks cover `/`, `/health/live`, `/health/ready`, `/contact`, `/robots.txt` and `/sitemap.xml`, and verify demo/pricing redirects.
+- PostgreSQL migration, previous-revision upgrade, concurrent TOTP recovery replay, and isolated PostgreSQL backup/restore all passed in CI. The CI restore test is not a restore rehearsal from a real Production backup.
+- Recent Vercel runtime-error aggregation returned no runtime error clusters. Recent Production logs recorded successful static-asset responses (HTTP 200).
+- PR #35 is merged; PRs #33 and #34 are also merged. Their topic branches remain in GitHub and should be deleted after confirming they are no longer needed. The connected GitHub integration does not expose a branch-delete action.
+- GitHub branch metadata explicitly reports `main` as unprotected (`protected=false`, `protection.enabled=false`). The connected integration does not expose a branch-protection write action; enable branch protection and required checks in GitHub repository settings.
+- No Production database reset or destructive migration was performed.
 
 ## Database and migration status
 
