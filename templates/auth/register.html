@@ -44,6 +44,7 @@
   .mh-register-field .error{display:block;color:#B91C1C;font-size:.76rem;margin-top:5px}
   .mh-register-field .field-hint{display:block;color:var(--mh-muted);font-size:.73rem;margin-top:5px;line-height:1.45}
   .mh-register-captcha{display:flex;align-items:center;gap:12px;padding:13px;border:1px dashed var(--mh-border);border-radius:10px;background:var(--mh-surface-2)}
+  .mh-register-honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
   .mh-register-captcha-question{flex:1;min-width:0;color:var(--mh-text);font-size:.9rem;font-weight:750}
   .mh-register-captcha .mh-register-field{width:130px;flex-shrink:0}
   .mh-register-terms{display:flex;align-items:flex-start;gap:10px;margin:18px 0 16px;color:var(--mh-muted);font-size:.78rem;line-height:1.6}
@@ -227,6 +228,10 @@
 
         <form method="POST" class="mh-register-form" id="register-form">
           {{ form.hidden_tag() }}
+          <div class="mh-register-honeypot" aria-hidden="true">
+            <label for="website">Leave this field empty</label>
+            {{ form.website(id="website", tabindex="-1", autocomplete="off") }}
+          </div>
           <section class="mh-register-section" aria-labelledby="company-section-title">
             <div class="mh-register-section-head">
               <span class="mh-register-section-num">01</span>
