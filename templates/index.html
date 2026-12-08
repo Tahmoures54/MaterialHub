@@ -131,6 +131,8 @@
   .lp-cap-support .lp-cap { min-height:138px;background:#F8FAFC;border-style:dashed; }
   .lp-cap-support .lp-cap-icon { background:#EFF6FF;border-color:#DBEAFE;color:#2563EB; }
   .lp-cap:focus-visible { outline:3px solid rgba(8,145,178,.3);outline-offset:3px; }
+  @media(max-width:900px){.lp-cap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:600px){.lp-cap-grid{grid-template-columns:1fr}.lp-cap{min-height:0;padding:1rem}.lp-cap-support .lp-cap{min-height:0}}
   .lp-control { display:grid;grid-template-columns:1.05fr .95fr;gap:1.5rem;background:linear-gradient(145deg,#F0FDFF,#FFFFFF);border:1px solid #CFFAFE;border-radius:16px;padding:1.5rem; }
   .lp-kicker { display:inline-block;color:#0E7490;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5rem; }
   .lp-control h2 { margin:0 0 .5rem;font-size:1.35rem;color:#0F172A; }
