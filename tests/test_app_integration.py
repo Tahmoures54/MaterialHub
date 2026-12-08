@@ -46,8 +46,9 @@ def test_liveness_and_readiness(client):
 def test_public_landing_page(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert b"From Engineering Demand" in response.data
-    assert b"Site Delivery" in response.data
+    assert b"From Engineering to Site Delivery" in response.data
+    assert b"Warehousing &amp; Online Inventory" in response.data
+    assert b"Enjoy Full Control, Faster Workflows and Greater Accuracy!" in response.data
 
 
 def test_growth_pages_are_registered(client):
