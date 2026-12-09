@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Company Team & Administration | MaterialHub{% endblock %}
+{% block content %}
+<style>
+.mh-team-page{max-width:1120px;margin:0 auto;padding:10px 0 42px}
+.mh-team-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.mh-team-head h1{margin:0 0 7px;font-size:clamp(1.45rem,3vw,2rem);letter-spacing:-.03em;color:#0f172a}
+.mh-team-head p{margin:0;color:#64748b;line-height:1.55}
+.mh-team-back,.mh-team-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:9px;padding:10px 14px;font-weight:700;text-decoration:none;cursor:pointer}
+.mh-team-back{background:#e8f5f7;color:#0e7490}.mh-team-btn{background:#0e7490;color:#fff}.mh-team-btn.secondary{background:#e2e8f0;color:#334155}.mh-team-btn.danger{background:#fee2e2;color:#991b1b}
+.mh-team-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.4fr);gap:16px;align-items:start}
+.mh-team-card{background:#fff;border:1px solid #dce5eb;border-radius:15px;padding:20px;box-shadow:0 5px 18px rgba(15,23,42,.035)}
+.mh-team-card h2{font-size:1.05rem;margin:0 0 6px;color:#0f172a}.mh-team-muted{font-size:.84rem;color:#64748b;line-height:1.55;margin:0 0 16px}
+.mh-team-field{display:block;margin:12px 0}.mh-team-field label{display:block;font-size:.82rem;font-weight:700;color:#334155;margin-bottom:6px}
+.mh-team-field input,.mh-team-field select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit}
+.mh-team-error{display:block;color:#b91c1c;font-size:.78rem;margin-top:4px}
+.mh-team-table-wrap{overflow-x:auto}.mh-team-table{width:100%;border-collapse:collapse;min-width:560px}
+.mh-team-table th,.mh-team-table td{text-align:left;padding:12px 9px;border-bottom:1px solid #edf2f6;vertical-align:middle;font-size:.84rem}
+.mh-team-table th{color:#64748b;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
+.mh-team-table select{max-width:190px;padding:7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff}
+.mh-team-inline{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.mh-team-qr{margin-top:16px;padding:15px;border:1px solid #a5f3fc;border-radius:12px;background:#ecfeff}
+.mh-team-qr img{display:block;width:180px;height:180px;max-width:100%;margin:12px auto;background:#fff;padding:8px;border-radius:8px}
+.mh-team-qr p{font-size:.82rem;line-height:1.55;color:#155e75;margin:0}
+.mh-team-role{display:inline-flex;padding:4px 8px;border-radius:99px;background:#e6f5f7;color:#0e7490;font-size:.74rem;font-weight:750}
+[data-theme="dark"] .mh-team-head h1,[data-theme="dark"] .mh-team-card h2{color:#e2e8f0}
+[data-theme="dark"] .mh-team-card{background:#111c2c;border-color:#334155}
+[data-theme="dark"] .mh-team-muted{color:#9fb0c3}
+[data-theme="dark"] .mh-team-field label{color:#cbd5e1}
+[data-theme="dark"] .mh-team-field input,[data-theme="dark"] .mh-team-field select,[data-theme="dark"] .mh-team-table select{background:#0f172a;color:#e2e8f0;border-color:#475569}
+[data-theme="dark"] .mh-team-table th,[data-theme="dark"] .mh-team-table td{border-color:#334155;color:#cbd5e1}
+@media(max-width:850px){.mh-team-grid{grid-template-columns:1fr}}
+</style>
+<main class="mh-team-page">
+  <header class="mh-team-head">
+    <div>
+      <h1>Company Team & Administration</h1>
+      <p>Invite colleagues, assign operational roles and control access to your company's workspace.</p>
+    </div>
+    <a class="mh-team-back" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-arrow-left"></i> Back to seven stages</a>
+  </header>
+
+  <div class="mh-team-grid">
+    <section class="mh-team-card">
+      <h2>Add a team member</h2>
+      <p class="mh-team-muted">Create an account for a colleague and assign the department they will work in.</p>
+      <form method="POST" action="{{ url_for('project_dashboard.dashboard') }}">
+        {{ add_user_form.hidden_tag() }}
+        <div class="mh-team-field">
+          <label for="new_full_name">Full name</label>
+          {{ add_user_form.new_full_name(id="new_full_name", autocomplete="name", required=True) }}
+          {% for error in add_user_form.new_full_name.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="mh-team-field">
+          <label for="new_email">Work email</label>
+          {{ add_user_form.new_email(id="new_email", autocomplete="email", required=True) }}
+          {% for error in add_user_form.new_email.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="mh-team-field">
+          <label for="new_phone">Phone (optional)</label>
+          {{ add_user_form.new_phone(id="new_phone", autocomplete="tel") }}
+          {% for error in add_user_form.new_phone.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="mh-team-field">
+          <label for="new_access_level">Department</label>
+          {{ add_user_form.new_access_level(id="new_access_level", required=True) }}
+          {% for error in add_user_form.new_access_level.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
+        </div>
+        <button class="mh-team-btn" type="submit" name="add_user" value="1"><i class="fas fa-user-plus"></i> Add team member</button>
+      </form>
+      {% if qr_code %}
+      <div class="mh-team-qr" role="status">
+        <strong>Authenticator setup for the new member</strong>
+        <img src="data:image/png;base64,{{ qr_code }}" alt="One-time authenticator setup QR code">
+        <p>Share this QR code privately with the new member. It contains their one-time authenticator setup secret. Do not post it in a shared channel.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="mh-team-card">
+      <h2>Team members <span class="mh-team-role">{{ company_team|length }} accounts</span></h2>
+      <p class="mh-team-muted">Only the assigned Company Admin can change team access. The Company Admin account itself is protected.</p>
+      <div class="mh-team-table-wrap">
+        <table class="mh-team-table">
+          <thead><tr><th>Member</th><th>Department</th><th>Access</th></tr></thead>
+          <tbody>
+          {% for member in company_team %}
+            <tr>
+              <td><strong>{{ member.full_name }}</strong><br><span class="mh-team-muted">{{ member.company_email }}</span></td>
+              <td>
+                {% if member.is_company_admin %}
+                  <span class="mh-team-role">Company Admin</span>
+                {% else %}
+                  <form class="mh-team-inline" method="POST" action="{{ url_for('project_dashboard.update_role') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="user_id" value="{{ member.id }}">
+                    <select name="role" aria-label="Department for {{ member.full_name }}">
+                      {% for value, label in team_role_choices %}
+                        <option value="{{ value }}" {% if member.access_level.value == value %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <button class="mh-team-btn secondary" type="submit">Save</button>
+                  </form>
+                {% endif %}
+              </td>
+              <td>
+                {% if member.is_company_admin %}
+                  <span class="mh-team-muted">Full company administration</span>
+                {% elif member.id == current_user.id %}
+                  <span class="mh-team-muted">Your account</span>
+                {% else %}
+                  <form method="POST" action="{{ url_for('project_dashboard.delete_user') }}" onsubmit="return confirm('Remove this member from the company?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="user_id" value="{{ member.id }}">
+                    <button class="mh-team-btn danger" type="submit"><i class="fas fa-user-minus"></i> Remove</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3">No team members have been added yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}
