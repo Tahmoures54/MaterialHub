@@ -67,3 +67,13 @@ def test_supplier_company_admin_remains_a_distinct_role():
     source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
     assert 'registry.company_type == "supplier"' in source
     assert 'return "supply_manager"' in source
+
+def test_material_code_lookup_and_quick_add_live_inside_mr_wizard():
+    requisition = (ROOT / "templates" / "procurement" / "material_requisition.html").read_text(encoding="utf-8")
+    workspace = (ROOT / "templates" / "dashboard" / "workspace_hub.html").read_text(encoding="utf-8")
+    assert 'id="mrItemCode"' in requisition
+    assert 'id="toggleNewMrMaterial"' in requisition
+    assert "Add a material to your company library" in requisition
+    assert "url:'/api/material-master'" in requisition
+    assert "Material Coding System" not in workspace
+    assert "STAGE 01" not in workspace

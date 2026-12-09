@@ -149,15 +149,87 @@ def _stage_navigation():
     ]
 
 
+def _workspace_actions(role_name):
+    """Return only the actions that are useful to the signed-in operational role."""
+    action_sets = {
+        "company_admin": [
+            ("Create / Review Material Requests", "Prepare, review and follow up material requisitions.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
+            ("Purchase Orders", "Review purchasing activity and committed orders.", "purchase_order.purchase_order", "fa-file-invoice"),
+            ("Tenders & Supplier Bids", "Manage sourcing requests and compare supplier responses.", "purchase_order.manage_tenders", "fa-gavel"),
+            ("Delivery Tracking", "Follow shipments, expected dates and delivery exceptions.", "delivery.get_deliveries", "fa-truck"),
+            ("Warehouse Operations", "Handle receipts, stock movements and material issues.", "warehouse.warehouse_operations", "fa-warehouse"),
+        ],
+        "project_manager": [
+            ("Material Requisitions", "Create and track the material requests needed by your project.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
+            ("Purchase Orders", "Check purchasing progress and order commitments.", "purchase_order.purchase_order", "fa-file-invoice"),
+            ("Delivery Tracking", "See delivery progress and follow up on delays.", "delivery.get_deliveries", "fa-truck"),
+        ],
+        "engineering": [
+            ("Material Requisitions", "Create, import and track engineering material requests.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
+            ("Material Marketplace", "Find available materials and suppliers when preparing a request.", "material_marketplace", "fa-search"),
+        ],
+        "procurement": [
+            ("Purchase Orders", "Create and manage purchase orders.", "purchase_order.purchase_order", "fa-file-invoice"),
+            ("Tenders & Supplier Bids", "Issue sourcing requests and review supplier offers.", "purchase_order.manage_tenders", "fa-gavel"),
+            ("Delivery Tracking", "Monitor supplier dispatches and expected deliveries.", "delivery.get_deliveries", "fa-truck"),
+            ("Material Requisitions", "Review incoming material requirements.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
+        ],
+        "delivery": [
+            ("Delivery Overview", "Record deliveries and monitor shipment progress.", "delivery.delivery_order", "fa-truck"),
+            ("Track Deliveries", "Review delivery records and exceptions.", "delivery.get_deliveries", "fa-route"),
+        ],
+        "quality": [
+            ("Quality Inspections", "Review inspections and record quality-control results.", "quality_control.quality_control", "fa-clipboard-check"),
+            ("Goods Receiving", "Coordinate incoming goods receipts with warehouse.", "warehouse.warehouse_operations", "fa-dolly"),
+        ],
+        "warehouse": [
+            ("Warehouse Operations", "Receive, locate, transfer and issue project materials.", "warehouse.warehouse_operations", "fa-warehouse"),
+            ("Warehouse Reports", "Review inventory balances and warehouse activity.", "warehouse.warehouse_reports", "fa-chart-bar"),
+        ],
+        "supplier": [
+            ("Supplier Workspace", "Manage your material listings and supplier activity.", "supplier.supplier_dashboard", "fa-store"),
+            ("Material Marketplace", "Review the public marketplace for material opportunities.", "material_marketplace", "fa-search"),
+            ("Open Tenders", "Review project requests and submit supplier offers.", "tender", "fa-gavel"),
+        ],
+        "supply_manager": [
+            ("Supplier Workspace", "Manage your material listings and supplier activity.", "supplier.supplier_dashboard", "fa-store"),
+            ("Material Marketplace", "Review the public marketplace for material opportunities.", "material_marketplace", "fa-search"),
+            ("Open Tenders", "Review project requests and submit supplier offers.", "tender", "fa-gavel"),
+        ],
+        "admin": [
+            ("Material Requisitions", "Open the operational request register.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
+            ("Purchase Orders", "Review purchasing activity.", "purchase_order.purchase_order", "fa-file-invoice"),
+        ],
+    }
+    selected = action_sets.get(role_name, action_sets["project_manager"])
+    return [
+        {"label": label, "description": description, "url": url_for(endpoint), "icon": icon}
+        for label, description, endpoint, icon in selected
+    ]
+
+
 @role_workspace_bp.get("/")
 @login_required
 def my_workspace():
-    """A polished, seven-stage command center shown after every successful sign-in."""
-    stages = _stage_navigation()
+    """A focused, role-aware action center shown after sign-in."""
+    role_name = user_role()
+    role_labels = {
+        "company_admin": "Company Admin",
+        "project_manager": "Project Manager",
+        "engineering": "Engineering",
+        "procurement": "Procurement",
+        "delivery": "Delivery & Logistics",
+        "quality": "Quality Control",
+        "warehouse": "Warehouse",
+        "supplier": "Supplier",
+        "supply_manager": "Supplier Admin",
+        "admin": "Platform Admin",
+    }
     return render_template(
         "dashboard/workspace_hub.html",
-        stages=stages,
-        workspace_role=user_role(),
+        workspace_role=role_name,
+        workspace_role_label=role_labels.get(role_name, "Project Team"),
+        workspace_actions=_workspace_actions(role_name),
     )
 
 
