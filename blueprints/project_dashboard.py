@@ -113,7 +113,7 @@ def dashboard():
 
     company_team = tenant_query(User).order_by(User.id.asc()).all()
     return render_template(
-        'dashboard/project_dashboard.html',
+        'dashboard/team_management.html',
         add_user_form=add_user_form,
         company_team=company_team,
         has_project_manager=has_project_manager,
