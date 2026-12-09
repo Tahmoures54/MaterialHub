@@ -131,3 +131,44 @@ def test_company_admin_can_add_a_tenant_scoped_team_member(client, app):
         assert member.is_admin is False
         assert member.totp_confirmed is True
         assert member.access_level == AccessLevel.engineering
+
+
+def test_workspace_shows_signed_in_user_and_company_identity(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.get("/workspace/")
+    html = response.get_data(as_text=True)
+    assert "Welcome, Workspace Tester" in html
+    assert "Workspace Test Co" in html
+    assert "Company Admin" in html
+
+
+def test_company_admin_gets_team_setup_prompt_until_a_colleague_is_added(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.get("/workspace/")
+    html = response.get_data(as_text=True)
+    assert "Build your company team" in html
+    assert "Add your colleagues" in html
+    assert "Add your team" in html
+    assert "NEXT STEP" in html
+
+
+def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, app):
+    _sign_in(client, app, company_admin=True)
+    added = client.post(
+        "/project_dashboard/team",
+        data={
+            "new_full_name": "Engineering Colleague",
+            "new_email": "share-colleague@example.com",
+            "new_phone": "",
+            "new_access_level": "engineering",
+            "add_user": "1",
+        },
+    )
+    assert added.status_code == 200
+    response = client.get("/workspace/")
+    html = response.get_data(as_text=True)
+    assert "Your team is taking shape" in html
+    assert "2 team accounts are set up" in html
+    assert "WhatsApp" in html
+    assert "LinkedIn" in html
+    assert "must still be added by your Company Admin" in html
