@@ -104,11 +104,6 @@
       display: block; font-size: 0.7rem; color: var(--mh-muted);
       margin-top: 1px; font-weight: 500; white-space: nowrap;
     }
-    .mh-menu {
-      border: 0; background: transparent; font-size: 1.1rem; color: #334155;
-      cursor: pointer; padding: 6px; border-radius: 8px; flex-shrink: 0;
-    }
-    .mh-menu:hover { background: #F1F5F9; }
     .mh-top-actions {
       margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
     }
@@ -142,35 +137,6 @@
       min-height: 0;
       width: 100%;
     }
-    .mh-layout {
-      display: grid;
-      grid-template-columns: var(--mh-sidebar-w) minmax(0, 1fr);
-      flex: 1 1 auto;
-      min-height: 0;
-      width: 100%;
-    }
-    .mh-sidebar {
-      background: linear-gradient(180deg, #0B1622 0%, #122033 100%);
-      color: #94A3B8; padding: 16px 10px;
-      position: sticky; top: var(--mh-topbar-h);
-      height: calc(100vh - var(--mh-topbar-h));
-      height: calc(100dvh - var(--mh-topbar-h));
-      overflow-y: auto; overflow-x: hidden; align-self: start;
-    }
-    .mh-nav-label {
-      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em;
-      color: #64748B; padding: 14px 12px 6px; font-weight: 700;
-    }
-    .mh-nav a {
-      display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin: 2px 0;
-      border-radius: 8px; text-decoration: none; color: #94A3B8;
-      font-size: 0.875rem; font-weight: 500; transition: background 0.15s, color 0.15s;
-    }
-    .mh-nav a:hover, .mh-nav a.active {
-      background: rgba(14, 116, 144, 0.18); color: #E0F2FE;
-    }
-    .mh-nav i { width: 18px; text-align: center; font-size: 0.85rem; opacity: 0.9; }
-
     .mh-content {
       min-width: 0; width: 100%;
       display: flex; flex-direction: column; flex: 1 1 auto;
