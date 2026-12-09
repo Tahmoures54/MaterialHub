@@ -41,7 +41,7 @@
     </a>
     {% endfor %}
   </section>
-  {% if workspace_role == 'company_admin' %}
+  {% if current_user.is_company_admin %}
   <section class="mh-admin-card" aria-label="Company administration">
     <div>
       <h2>Company administration</h2>
