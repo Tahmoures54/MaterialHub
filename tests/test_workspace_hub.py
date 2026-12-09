@@ -42,21 +42,20 @@ def test_workspace_hub_requires_authentication(client):
     assert response.status_code in (302, 401)
 
 
-def test_workspace_hub_shows_seven_stages(client, app):
+def test_workspace_hub_is_a_simple_action_center(client, app):
     _sign_in(client, app)
     response = client.get("/workspace/")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    for title in (
-        "Material Coding System",
-        "Engineering Demand",
-        "Material Requisition (MR)",
-        "Technical Review &amp; Purchase Orders",
-        "Delivery",
-        "Receiving &amp; Quality Control",
-        "Warehouse &amp; Issue",
-    ):
-        assert title in html
+    assert "What would you like to do today?" in html
+    assert "Your work" in html
+    assert "Material Requisitions" in html
+    assert "Purchase Orders" in html
+    assert "Delivery Tracking" in html
+    assert "Material Coding System" not in html
+    assert "Engineering Demand" not in html
+    assert "STAGE 01" not in html
+    assert "One connected material journey" not in html
     assert "mh-sidebar" not in html
 
 
