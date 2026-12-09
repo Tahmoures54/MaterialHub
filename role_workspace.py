@@ -21,20 +21,6 @@ ROLE_ALIASES = {
     "supplier": "supplier", "supply manager": "supply_manager", "supply_manager": "supply_manager", "vendor": "supplier",
 }
 
-WORKSPACE_TEMPLATES = {
-    "admin": "workspaces/admin.html",
-    "company_admin": "workspaces/project_manager.html",
-    "project_manager": "workspaces/project_manager.html",
-    "engineering": "workspaces/engineering.html",
-    "procurement": "workspaces/procurement.html",
-    "warehouse": "workspaces/warehouse.html",
-    "delivery": "workspaces/delivery.html",
-    "quality": "workspaces/quality.html",
-    "supplier": "workspaces/supplier.html",
-    "supply_manager": "workspaces/supplier.html",
-}
-
-
 def normalize_role(value):
     key = str(getattr(value, "value", value) or "").strip().lower().replace("-", " ").replace("_", " ")
     return ROLE_ALIASES.get(key, "project_manager")
@@ -306,6 +292,8 @@ def my_workspace():
             for slug, item in STAGE_DASHBOARDS.items()
         ],
         workspace_role=user_role(),
+        can_manage_company_team=bool(getattr(current_user, "is_company_admin", False)),
+        company_setup=company_setup_snapshot() if getattr(current_user, "is_company_admin", False) else None,
     )
 
 
@@ -319,22 +307,20 @@ def stage_dashboard(stage_slug):
     return render_template(stage["template"], stage=stage)
 
 
+@role_workspace_bp.get("/team")
+@login_required
+def team_management():
+    """Expose tenant team administration only to the assigned Company Admin."""
+    if not getattr(current_user, "is_company_admin", False):
+        abort(403)
+    return redirect(url_for("project_dashboard.dashboard"))
+
+
 @role_workspace_bp.get("/<role>")
 @login_required
 def role(role):
-    requested = normalize_role(role)
-    actual = user_role()
-    if requested != actual and actual != "admin":
-        requested = actual
-    setup = None
-    if requested in ("company_admin", "supply_manager") and not getattr(current_user, "is_admin", False):
-        setup = company_setup_snapshot()
-    return render_template(
-        WORKSPACE_TEMPLATES[requested],
-        workspace_role=requested,
-        workspace_kpis=workspace_kpis(requested),
-        company_setup=setup,
-    )
+    """Retire the old role dashboards; all authenticated users enter the stage hub."""
+    return redirect(url_for("role_workspace.my_workspace"))
 
 
 @role_workspace_bp.get("/api/kpis")
