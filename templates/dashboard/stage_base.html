@@ -2,43 +2,114 @@
 {% block title %}{{ stage.title }} | MaterialHub{% endblock %}
 {% block content %}
 <style>
-.mh-stage-page{max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,34px) 14px 48px}
-.mh-stage-head{padding:clamp(22px,4vw,34px);border-radius:18px;background:linear-gradient(125deg,#0f766e,#155e75);color:#fff}
-.mh-stage-index{font-size:.74rem;letter-spacing:.12em;font-weight:800;color:#a5f3fc;text-transform:uppercase}
-.mh-stage-head h1{margin:9px 0 8px;font-size:clamp(1.5rem,4vw,2rem);letter-spacing:-.03em}
-.mh-stage-head p{margin:0;max-width:760px;line-height:1.65;color:rgba(255,255,255,.88)}
-.mh-stage-purpose{margin:18px 0;padding:19px 21px;border:1px solid #dce7ec;border-radius:15px;background:#fff}
-.mh-stage-purpose h2{margin:0 0 7px;font-size:1rem;color:#0f172a}
-.mh-stage-purpose p{margin:0;color:#64748b;line-height:1.65;font-size:.88rem}
-.mh-stage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.mh-stage-action{display:block;padding:18px;border:1px solid #dce7ec;border-radius:15px;background:#fff;text-decoration:none;color:#0f172a}
-.mh-stage-action:hover{border-color:#67b8c5;box-shadow:0 8px 20px rgba(15,23,42,.06);color:#0f172a}
-.mh-stage-action strong{display:block;margin-bottom:6px}
-.mh-stage-action span{display:block;color:#64748b;font-size:.82rem;line-height:1.5}
-.mh-stage-back{display:inline-flex;margin-top:20px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;color:#0e7490;text-decoration:none;font-weight:700;font-size:.84rem}
-[data-theme="dark"] .mh-stage-purpose,[data-theme="dark"] .mh-stage-action{background:#111c2c;border-color:#334155;color:#e2e8f0}
-[data-theme="dark"] .mh-stage-purpose h2{color:#e2e8f0}
-[data-theme="dark"] .mh-stage-purpose p,[data-theme="dark"] .mh-stage-action span{color:#9fb0c3}
-@media(max-width:600px){.mh-stage-actions{grid-template-columns:1fr}}
+.mh-stage-page{--stage-accent:{{ stage.accent|default('#087f8c') }};--stage-ink:#102033;--stage-muted:#687b8d;--stage-line:#e2eaf0;max-width:1380px;margin:0 auto;padding:clamp(16px,2.7vw,34px) clamp(8px,1.3vw,18px) 54px;color:var(--stage-ink)}
+.mh-stage-breadcrumb{display:flex;align-items:center;gap:9px;margin:0 0 17px;color:#8292a1;font-size:.78rem;font-weight:700}
+.mh-stage-breadcrumb a{color:#087f8c;text-decoration:none}.mh-stage-breadcrumb a:hover{text-decoration:underline}
+.mh-stage-hero{position:relative;overflow:hidden;isolation:isolate;padding:clamp(25px,4vw,42px);border-radius:24px;background:radial-gradient(circle at 88% 12%,rgba(94,234,212,.2),transparent 28%),linear-gradient(120deg,#102b40 0%,#124c5a 65%,#087f8c 100%);color:#fff;box-shadow:0 18px 48px rgba(8,47,63,.15)}
+.mh-stage-hero:after{content:"";position:absolute;z-index:-1;width:300px;height:300px;right:-110px;bottom:-210px;border:1px solid rgba(255,255,255,.16);border-radius:50%;box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025)}
+.mh-stage-overline{display:flex;align-items:center;gap:10px;color:#a5f3e8;font-size:.72rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.mh-stage-overline span{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(255,255,255,.1);font-size:.8rem;letter-spacing:0}
+.mh-stage-hero h1{max-width:850px;margin:16px 0 10px;color:#fff;font-size:clamp(1.75rem,4vw,2.55rem);line-height:1.13;letter-spacing:-.04em;font-weight:850}
+.mh-stage-hero>p{max-width:800px;margin:0;color:rgba(240,253,250,.84);font-size:.94rem;line-height:1.8}
+.mh-stage-hero-meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.mh-stage-meta-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:rgba(255,255,255,.08);color:#e6fffb;font-size:.73rem;font-weight:700}
+.mh-stage-progress{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:17px 0 26px;padding:16px;border:1px solid var(--stage-line);border-radius:17px;background:#fff}
+.mh-stage-progress a{display:flex;align-items:center;gap:8px;min-width:0;padding:7px;border-radius:10px;text-decoration:none;color:#718396;transition:background .15s,color .15s}
+.mh-stage-progress a:hover{background:#f0f8f8;color:#087f8c}
+.mh-stage-progress a.active{background:#e8f7f7;color:#087f8c}
+.mh-stage-progress span{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:#f0f4f7;color:#6b7e90;font-size:.68rem;font-weight:900}
+.mh-stage-progress a.active span{background:#087f8c;color:#fff}
+.mh-stage-progress small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.67rem;font-weight:800}
+.mh-stage-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:16px;align-items:start}
+.mh-stage-main-card,.mh-stage-aside-card{border:1px solid var(--stage-line);border-radius:18px;background:#fff;padding:22px;box-shadow:0 5px 18px rgba(15,35,55,.03)}
+.mh-stage-card-kicker{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:var(--stage-accent);font-size:.7rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.mh-stage-main-card h2,.mh-stage-aside-card h2{margin:0;color:var(--stage-ink);font-size:1.12rem;font-weight:850;letter-spacing:-.02em}
+.mh-stage-main-card>p,.mh-stage-aside-card>p{margin:8px 0 19px;color:var(--stage-muted);font-size:.85rem;line-height:1.75}
+.mh-stage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.mh-stage-action{position:relative;display:flex;align-items:flex-start;gap:12px;min-width:0;min-height:110px;padding:16px;border:1px solid #e3ebf0;border-radius:14px;background:#fbfdfe;color:var(--stage-ink);text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+.mh-stage-action:hover{transform:translateY(-2px);border-color:#9bd5d5;box-shadow:0 10px 24px rgba(15,50,65,.07);color:var(--stage-ink)}
+.mh-stage-action-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#e8f7f7;color:var(--stage-accent);font-size:.9rem}
+.mh-stage-action-copy{min-width:0}.mh-stage-action strong{display:block;margin:2px 0 6px;font-size:.84rem;font-weight:850;line-height:1.4}
+.mh-stage-action small{display:block;color:var(--stage-muted);font-size:.75rem;line-height:1.55}
+.mh-stage-action-arrow{position:absolute;right:13px;bottom:12px;color:var(--stage-accent);font-size:.75rem}
+.mh-stage-aside-card{background:linear-gradient(145deg,#f3fbfa,#f8fbfd);border-color:#d6eae8}
+.mh-stage-aside-card h2{font-size:1rem}
+.mh-stage-aside-list{display:grid;gap:12px;margin:17px 0 0;padding:0;list-style:none}
+.mh-stage-aside-list li{display:flex;align-items:flex-start;gap:10px;color:#53697c;font-size:.78rem;line-height:1.55}
+.mh-stage-aside-list i{margin-top:3px;color:#0b8a83}
+.mh-stage-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.mh-stage-back,.mh-stage-next{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid #d5e0e8;border-radius:10px;color:#087f8c;text-decoration:none;font-size:.78rem;font-weight:800;background:#fff}
+.mh-stage-next{background:#087f8c;border-color:#087f8c;color:#fff}
+[data-theme="dark"] .mh-stage-page{--stage-ink:#e6eef5;--stage-muted:#a4b4c3;--stage-line:#2a3c50;color:#e6eef5}
+[data-theme="dark"] .mh-stage-progress,[data-theme="dark"] .mh-stage-main-card{background:#142235;border-color:#2a3c50}
+[data-theme="dark"] .mh-stage-progress a{color:#a4b4c3}
+[data-theme="dark"] .mh-stage-progress a.active{background:#153e49;color:#8ce5dc}
+[data-theme="dark"] .mh-stage-progress span{background:#1e3044;color:#a4b4c3}
+[data-theme="dark"] .mh-stage-progress a.active span{background:#087f8c;color:#fff}
+[data-theme="dark"] .mh-stage-main-card h2{color:#e6eef5}
+[data-theme="dark"] .mh-stage-action{background:#102033;border-color:#2a3c50;color:#e6eef5}
+[data-theme="dark"] .mh-stage-action:hover{color:#fff}
+[data-theme="dark"] .mh-stage-aside-card{background:linear-gradient(145deg,#12343a,#142235);border-color:#28545a}
+[data-theme="dark"] .mh-stage-aside-card h2{color:#e6eef5}
+[data-theme="dark"] .mh-stage-aside-list li{color:#b4c3d0}
+[data-theme="dark"] .mh-stage-back{background:#142235;border-color:#33485e;color:#8ce5dc}
+@media(max-width:1000px){.mh-stage-layout{grid-template-columns:1fr}.mh-stage-progress small{display:none}.mh-stage-progress a{justify-content:center}}
+@media(max-width:650px){.mh-stage-page{padding:10px 2px 36px}.mh-stage-hero{padding:25px 21px;border-radius:20px}.mh-stage-progress{gap:3px;padding:9px}.mh-stage-progress a{padding:5px}.mh-stage-progress span{width:26px;height:26px;flex-basis:26px}.mh-stage-actions{grid-template-columns:1fr}.mh-stage-main-card,.mh-stage-aside-card{padding:18px}.mh-stage-footer{align-items:stretch;flex-direction:column}.mh-stage-back,.mh-stage-next{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.mh-stage-action,.mh-stage-progress a{transition:none}.mh-stage-action:hover{transform:none}}
 </style>
 <main class="mh-stage-page">
-  <header class="mh-stage-head">
-    <div class="mh-stage-index">Stage {{ stage.number }} of 07</div>
+  <nav class="mh-stage-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-th-large"></i> Workspace</a><i class="fas fa-chevron-right"></i><span>Stage {{ stage.number }}</span></nav>
+
+  <header class="mh-stage-hero">
+    <div class="mh-stage-overline"><span>{{ stage.number }}</span> Material lifecycle · Stage 0{{ stage.number }}</div>
     <h1>{{ stage.title }}</h1>
     <p>{{ stage.subtitle }}</p>
+    <div class="mh-stage-hero-meta">
+      <span class="mh-stage-meta-chip"><i class="fas fa-user-tag"></i> {{ stage.owner }}</span>
+      <span class="mh-stage-meta-chip"><i class="fas fa-bullseye"></i> {{ stage.outcome }}</span>
+    </div>
   </header>
-  <section class="mh-stage-purpose">
-    <h2>What happens in this stage?</h2>
-    <p>{{ stage.purpose }}</p>
-  </section>
-  <section class="mh-stage-actions" aria-label="Stage actions">
-    {% for action in stage.actions %}
-    <a class="mh-stage-action" href="{{ url_for(action.endpoint) }}">
-      <strong>{{ action.label }} →</strong>
-      <span>{{ action.description }}</span>
+
+  <nav class="mh-stage-progress" aria-label="Navigate material lifecycle">
+    {% for item in all_stages %}
+    <a href="{{ url_for('role_workspace.stage_dashboard', stage_slug=item.slug) }}" class="{% if item.slug == stage.slug %}active{% endif %}" {% if item.slug == stage.slug %}aria-current="step"{% endif %}>
+      <span>{{ item.number }}</span><small>{{ item.short_title }}</small>
     </a>
     {% endfor %}
-  </section>
-  <a class="mh-stage-back" href="{{ url_for('role_workspace.my_workspace') }}">← Back to all seven stages</a>
+  </nav>
+
+  <div class="mh-stage-layout">
+    <section class="mh-stage-main-card">
+      <div class="mh-stage-card-kicker"><i class="fas fa-layer-group"></i> Operational workspace</div>
+      <h2>Work tools &amp; actions</h2>
+      <p>{{ stage.purpose }}</p>
+      <div class="mh-stage-actions" aria-label="Stage actions">
+        {% for action in stage.actions %}
+        <a class="mh-stage-action" href="{{ url_for(action.endpoint) }}">
+          <span class="mh-stage-action-icon"><i class="{{ action.icon|default('fas fa-arrow-up-right-from-square') }}" aria-hidden="true"></i></span>
+          <span class="mh-stage-action-copy"><strong>{{ action.label }}</strong><small>{{ action.description }}</small></span>
+          <i class="fas fa-arrow-right mh-stage-action-arrow" aria-hidden="true"></i>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    <aside class="mh-stage-aside-card">
+      <div class="mh-stage-card-kicker"><i class="fas fa-compass"></i> Stage objective</div>
+      <h2>{{ stage.outcome }}</h2>
+      <p>Keep this stage moving with clear ownership, complete records and timely hand-offs to the next team.</p>
+      <ul class="mh-stage-aside-list">
+        {% for tip in stage.checkpoints %}
+        <li><i class="fas fa-check-circle"></i><span>{{ tip }}</span></li>
+        {% endfor %}
+      </ul>
+    </aside>
+  </div>
+
+  <div class="mh-stage-footer">
+    <a class="mh-stage-back" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-arrow-left"></i> All workspaces</a>
+    {% if next_stage %}
+    <a class="mh-stage-next" href="{{ url_for('role_workspace.stage_dashboard', stage_slug=next_stage.slug) }}">Next: {{ next_stage.short_title }} <i class="fas fa-arrow-right"></i></a>
+    {% endif %}
+  </div>
 </main>
 {% endblock %}
