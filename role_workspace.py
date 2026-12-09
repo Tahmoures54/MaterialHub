@@ -21,20 +21,6 @@ ROLE_ALIASES = {
     "supplier": "supplier", "supply manager": "supply_manager", "supply_manager": "supply_manager", "vendor": "supplier",
 }
 
-WORKSPACE_TEMPLATES = {
-    "admin": "workspaces/admin.html",
-    "company_admin": "workspaces/project_manager.html",
-    "project_manager": "workspaces/project_manager.html",
-    "engineering": "workspaces/engineering.html",
-    "procurement": "workspaces/procurement.html",
-    "warehouse": "workspaces/warehouse.html",
-    "delivery": "workspaces/delivery.html",
-    "quality": "workspaces/quality.html",
-    "supplier": "workspaces/supplier.html",
-    "supply_manager": "workspaces/supplier.html",
-}
-
-
 def normalize_role(value):
     key = str(getattr(value, "value", value) or "").strip().lower().replace("-", " ").replace("_", " ")
     return ROLE_ALIASES.get(key, "project_manager")
@@ -236,7 +222,6 @@ STAGE_DASHBOARDS = {
         "subtitle": "Translate project engineering requirements into a clear, traceable demand.",
         "purpose": "Prepare the material scope and supporting information before formal requisition and procurement.",
         "actions": [
-            {"label": "Open Engineering / Project Workspace", "endpoint": "project_dashboard.dashboard", "description": "Review project setup and assigned responsibilities."},
             {"label": "Open Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Continue from demand preparation to an MR."},
         ],
         "template": "dashboard/stages/engineering_demand.html",
@@ -322,19 +307,8 @@ def stage_dashboard(stage_slug):
 @role_workspace_bp.get("/<role>")
 @login_required
 def role(role):
-    requested = normalize_role(role)
-    actual = user_role()
-    if requested != actual and actual != "admin":
-        requested = actual
-    setup = None
-    if requested in ("company_admin", "supply_manager") and not getattr(current_user, "is_admin", False):
-        setup = company_setup_snapshot()
-    return render_template(
-        WORKSPACE_TEMPLATES[requested],
-        workspace_role=requested,
-        workspace_kpis=workspace_kpis(requested),
-        company_setup=setup,
-    )
+    """Legacy role-dashboard URLs now resolve to the single seven-stage hub."""
+    return redirect(url_for("role_workspace.my_workspace"))
 
 
 @role_workspace_bp.get("/api/kpis")
