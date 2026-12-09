@@ -1,25 +1,40 @@
-"""Tests for the authenticated seven-stage workspace entry point."""
-from models import AccessLevel, User
+"""Tests for the seven-stage hub and Company Admin-only team tools."""
+from models import AccessLevel, User, CompanyRegistry
 from extensions import db
 
 
-def _sign_in(client, app):
+def _sign_in(client, app, *, company_admin=False):
     with app.app_context():
+        registry = None
+        if company_admin:
+            registry = CompanyRegistry(
+                company_name="Workspace Test Co",
+                normalized_name="workspace test co",
+                company_type="execution_company",
+            )
+            db.session.add(registry)
+            db.session.flush()
         user = User(
             company_name="Workspace Test Co",
-            company_email="workspace-test@example.com",
+            company_id=registry.id if registry else None,
+            company_email="workspace-admin@example.com" if company_admin else "workspace-test@example.com",
             full_name="Workspace Tester",
             company_address="1 Test Road",
             country="US",
             access_level=AccessLevel.project_manager,
+            is_company_admin=company_admin,
         )
         db.session.add(user)
+        db.session.flush()
+        if registry:
+            registry.admin_user_id = user.id
         db.session.commit()
         user_id = str(user.id)
     with client.session_transaction() as session:
         session["_user_id"] = user_id
         session["_fresh"] = True
         session["auth_version"] = 0
+    return user_id
 
 
 def test_workspace_hub_requires_authentication(client):
@@ -42,6 +57,7 @@ def test_workspace_hub_shows_seven_stages(client, app):
         "Warehouse &amp; Issue",
     ):
         assert title in html
+    assert "mh-sidebar" not in html
 
 
 def test_each_stage_has_an_independent_dashboard(client, app):
@@ -60,8 +76,59 @@ def test_each_stage_has_an_independent_dashboard(client, app):
         assert response.status_code == 200, slug
     assert client.get("/workspace/stages/not-a-stage").status_code == 404
 
-def test_legacy_dashboard_url_redirects_to_workspace_hub(client, app):
+
+def test_company_admin_sees_team_management_and_can_open_it(client, app):
+    _sign_in(client, app, company_admin=True)
+    hub = client.get("/workspace/")
+    assert hub.status_code == 200
+    assert "Manage company team" in hub.get_data(as_text=True)
+    response = client.get("/project_dashboard/team")
+    assert response.status_code == 200
+    assert "Company Team & Administration" in response.get_data(as_text=True)
+
+
+def test_non_admin_cannot_open_company_team_tools(client, app):
     _sign_in(client, app)
-    response = client.get("/dashboard", follow_redirects=False)
+    response = client.get("/project_dashboard/team")
+    assert response.status_code == 403
+    hub = client.get("/workspace/")
+    assert "Manage company team" not in hub.get_data(as_text=True)
+
+
+def test_legacy_dashboard_urls_do_not_render_the_old_dashboard(client, app):
+    _sign_in(client, app)
+    for path in ("/dashboard", "/project_dashboard/dashboard", "/workspace/engineering"):
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 302
+        assert response.headers["Location"].endswith("/workspace/")
+
+
+def test_company_admin_legacy_dashboard_redirects_to_team_page(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.get("/project_dashboard/dashboard", follow_redirects=False)
     assert response.status_code == 302
-    assert response.headers["Location"].endswith("/workspace/")
+    assert response.headers["Location"].endswith("/project_dashboard/team")
+
+
+def test_company_admin_can_add_a_tenant_scoped_team_member(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.post(
+        "/project_dashboard/team",
+        data={
+            "new_full_name": "Engineering Colleague",
+            "new_email": "engineer-added@example.com",
+            "new_phone": "",
+            "new_access_level": "engineering",
+            "add_user": "1",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("Cache-Control") == "no-store"
+    with app.app_context():
+        member = User.query.filter_by(company_email="engineer-added@example.com").one()
+        company = CompanyRegistry.query.filter_by(normalized_name="workspace test co").one()
+        assert member.company_id == company.id
+        assert member.is_company_admin is False
+        assert member.is_admin is False
+        assert member.totp_confirmed is True
+        assert member.access_level == AccessLevel.engineering

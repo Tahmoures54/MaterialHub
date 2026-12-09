@@ -1,22 +1,9 @@
 /**
  * MaterialHub Workspace UX helpers
- * - Active sidebar highlighting
  * - Dark mode toggle
  * - Button loading states
  */
 (function () {
-  function highlightActiveNav() {
-    const path = window.location.pathname.replace(/\/$/, '') || '/';
-    document.querySelectorAll('.mh-nav a').forEach(function (link) {
-      const href = (link.getAttribute('href') || '').replace(/\/$/, '') || '/';
-      if (href === path || (href !== '/' && path.indexOf(href) === 0)) {
-        link.classList.add('active');
-      } else {
-        link.classList.remove('active');
-      }
-    });
-  }
-
   function initDarkMode() {
     const stored = localStorage.getItem('mh-theme');
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -64,7 +51,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    highlightActiveNav();
     initDarkMode();
     initLoadingButtons();
   });
