@@ -84,7 +84,7 @@ def test_company_admin_sees_team_management_and_can_open_it(client, app):
     assert "Manage company team" in hub.get_data(as_text=True)
     response = client.get("/project_dashboard/team")
     assert response.status_code == 200
-    assert "Company Team &amp; Administration" in response.get_data(as_text=True)
+    assert "Company Team & Administration" in response.get_data(as_text=True)
 
 
 def test_non_admin_cannot_open_company_team_tools(client, app):
