@@ -48,7 +48,7 @@ STAGE_DASHBOARDS = {
         "purpose": "Find standard materials, review technical attributes and add items to your company library. Consistent coding reduces duplicate descriptions and makes every downstream transaction easier to trace.",
         "checkpoints": ["Search the shared material library before creating a new item.", "Verify descriptions, units and technical attributes.", "Keep company-specific codes aligned with the common catalogue."],
         "actions": [
-            {"label": "Open Material Catalogue", "endpoint": "material_master.catalog", "description": "Browse, search and manage coded materials.", "icon": "fas fa-boxes-stacked"},
+            {"label": "Open Material Catalogue", "endpoint": "material_master.catalog", "description": "Browse, search and manage coded materials.", "icon": "fas fa-cubes"},
         ],
         "template": "dashboard/stages/material_coding.html",
     },
@@ -72,7 +72,7 @@ STAGE_DASHBOARDS = {
         "purpose": "Keep quantities, required dates, priorities and approval status visible to the responsible teams. The MR is the controlled hand-off from engineering demand into sourcing and purchasing.",
         "checkpoints": ["Validate quantities, units and required-on-site dates.", "Attach the relevant technical documents and references.", "Track review and approval status before procurement."],
         "actions": [
-            {"label": "Manage Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Open the MR register and requisition workflow.", "icon": "fas fa-list-check"},
+            {"label": "Manage Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Open the MR register and requisition workflow.", "icon": "fas fa-tasks"},
         ],
         "template": "dashboard/stages/material_requisition.html",
     },
@@ -91,7 +91,7 @@ STAGE_DASHBOARDS = {
         "template": "dashboard/stages/technical_review_po.html",
     },
     "delivery": {
-        "number": "05", "short_title": "Delivery", "icon": "fas fa-truck-fast", "accent": "#168a78",
+        "number": "05", "short_title": "Delivery", "icon": "fas fa-truck", "accent": "#168a78",
         "owner": "Procurement & Logistics", "outcome": "Visible shipment status and delivery dates",
         "title": "Delivery",
         "subtitle": "Track dispatches, shipments, expected dates and delivery exceptions from supplier to site.",
@@ -113,7 +113,7 @@ STAGE_DASHBOARDS = {
         "checkpoints": ["Match received quantities against delivery documents.", "Record inspection results and supporting evidence.", "Isolate rejected or non-conforming material."],
         "actions": [
             {"label": "Goods Receiving", "endpoint": "warehouse.warehouse_operations", "description": "Open receiving and goods-receipt operations.", "icon": "fas fa-dolly"},
-            {"label": "Quality Control", "endpoint": "quality_control.quality_control", "description": "Review inspections and quality records.", "icon": "fas fa-shield-check"},
+            {"label": "Quality Control", "endpoint": "quality_control.quality_control", "description": "Review inspections and quality records.", "icon": "fas fa-shield-alt"},
         ],
         "template": "dashboard/stages/receiving_qc.html",
     },
@@ -125,8 +125,8 @@ STAGE_DASHBOARDS = {
         "purpose": "Maintain an accurate inventory balance and record every receipt, location change, transfer and issue. Preserve traceability from received material to the team or work package that consumes it.",
         "checkpoints": ["Keep stock locations and available balances current.", "Record transfers and issues against the correct project need.", "Retain a traceable movement history for every material."],
         "actions": [
-            {"label": "Warehouse Operations", "endpoint": "warehouse.warehouse_operations", "description": "Receive, locate, transfer and issue materials.", "icon": "fas fa-boxes-stacked"},
-            {"label": "Warehouse Reports", "endpoint": "warehouse.warehouse_reports", "description": "Review stock and warehouse activity reports.", "icon": "fas fa-chart-column"},
+            {"label": "Warehouse Operations", "endpoint": "warehouse.warehouse_operations", "description": "Receive, locate, transfer and issue materials.", "icon": "fas fa-cubes"},
+            {"label": "Warehouse Reports", "endpoint": "warehouse.warehouse_reports", "description": "Review stock and warehouse activity reports.", "icon": "fas fa-chart-bar"},
         ],
         "template": "dashboard/stages/warehouse_issue.html",
     },
