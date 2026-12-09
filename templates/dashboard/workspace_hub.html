@@ -2,54 +2,125 @@
 {% block title %}Workspace | MaterialHub{% endblock %}
 {% block content %}
 <style>
-.mh-hub{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,34px) 14px 48px}
-.mh-hub-hero{padding:clamp(22px,4vw,36px);border-radius:20px;background:linear-gradient(125deg,#0f766e,#155e75);color:#fff;margin-bottom:22px}
-.mh-hub-hero h1{margin:0 0 8px;font-size:clamp(1.55rem,4vw,2.1rem);letter-spacing:-.03em}
-.mh-hub-hero p{margin:0;max-width:720px;color:rgba(255,255,255,.86);line-height:1.65}
-.mh-hub-kicker{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#a5f3fc;margin-bottom:9px}
-.mh-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.mh-stage-card{display:flex;align-items:flex-start;gap:15px;min-width:0;padding:19px;border:1px solid #dce7ec;border-radius:16px;background:#fff;color:#0f172a;text-decoration:none;box-shadow:0 5px 18px rgba(15,23,42,.035);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
-.mh-stage-card:hover{transform:translateY(-2px);border-color:#67b8c5;box-shadow:0 12px 25px rgba(15,23,42,.08);color:#0f172a}
-.mh-stage-number{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e6f5f7;color:#0e7490;font-weight:850;font-size:.95rem}
-.mh-stage-copy{min-width:0}.mh-stage-copy strong{display:block;font-size:.98rem;margin:1px 0 6px}.mh-stage-copy span{display:block;color:#64748b;font-size:.82rem;line-height:1.55}
-.mh-stage-arrow{margin-left:auto;color:#0e7490;font-size:1.2rem;padding-top:7px}
-.mh-admin-card{margin-top:22px;padding:20px;border:1px solid #b9dce2;border-radius:16px;background:#f0fbfc;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.mh-admin-card h2{margin:0 0 6px;font-size:1.05rem;color:#0f172a}.mh-admin-card p{margin:0;color:#526579;font-size:.86rem;line-height:1.55}
-.mh-admin-link{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border-radius:10px;background:#0e7490;color:#fff;font-weight:750;text-decoration:none;white-space:nowrap}
-[data-theme="dark"] .mh-admin-card{background:#102a35;border-color:#285466}[data-theme="dark"] .mh-admin-card h2{color:#e2e8f0}[data-theme="dark"] .mh-admin-card p{color:#a7bacb}
-.mh-hub-foot{margin-top:18px;color:#64748b;font-size:.8rem;line-height:1.6}
-[data-theme="dark"] .mh-stage-card{background:#111c2c;border-color:#334155;color:#e2e8f0}
+.mh-hub{--hub-ink:#102033;--hub-muted:#66788b;--hub-line:#e2eaf0;--hub-teal:#087f8c;max-width:1380px;margin:0 auto;padding:clamp(16px,2.7vw,34px) clamp(8px,1.3vw,18px) 54px;color:var(--hub-ink)}
+.mh-hub-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,.7fr);gap:28px;align-items:center;padding:clamp(25px,4vw,48px);border-radius:26px;background:radial-gradient(circle at 82% 18%,rgba(45,212,191,.24),transparent 30%),linear-gradient(120deg,#0b2538 0%,#0d4656 58%,#087f8c 100%);color:#fff;box-shadow:0 20px 55px rgba(8,47,63,.18)}
+.mh-hub-hero:after{content:"";position:absolute;z-index:-1;width:340px;height:340px;right:-110px;bottom:-220px;border:1px solid rgba(255,255,255,.16);border-radius:50%;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 75px rgba(255,255,255,.025)}
+.mh-hub-eyebrow{display:flex;align-items:center;gap:9px;color:#a5f3e8;font-size:.72rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.mh-hub-eyebrow:before{content:"";width:24px;height:2px;background:#5eead4}
+.mh-hub-hero h1{margin:14px 0 10px;color:#fff;font-size:clamp(1.8rem,4vw,2.75rem);line-height:1.12;letter-spacing:-.045em;font-weight:800}
+.mh-hub-hero p{max-width:690px;margin:0;color:rgba(240,253,250,.82);font-size:.96rem;line-height:1.8}
+.mh-hub-hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.mh-hub-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 16px;border:1px solid rgba(255,255,255,.28);border-radius:11px;background:rgba(255,255,255,.09);color:#fff!important;font-size:.85rem;font-weight:750;text-decoration:none;transition:transform .18s,background .18s}
+.mh-hub-btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.17)}
+.mh-hub-btn.primary{background:#fff;border-color:#fff;color:#0c5260!important}
+.mh-hub-hero-art{justify-self:end;width:min(100%,290px);aspect-ratio:1.15;display:grid;place-items:center;position:relative}
+.mh-orbit{width:205px;height:205px;border:1px solid rgba(204,251,241,.3);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 49px rgba(255,255,255,.025)}
+.mh-orbit-core{width:116px;height:116px;border-radius:30px;display:grid;place-items:center;background:linear-gradient(145deg,#e0f2fe,#99f6e4);color:#075568;font-size:3rem;box-shadow:0 15px 40px rgba(0,0,0,.2);transform:rotate(-8deg)}
+.mh-orbit-dot{position:absolute;width:43px;height:43px;border-radius:14px;display:grid;place-items:center;background:#fff;color:#0e7490;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.mh-orbit-dot.one{top:12%;left:13%}.mh-orbit-dot.two{right:5%;top:40%}.mh-orbit-dot.three{bottom:8%;left:25%}
+.mh-hub-section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:34px 2px 16px}
+.mh-hub-section-head h2{margin:0;color:var(--hub-ink);font-size:1.28rem;font-weight:850;letter-spacing:-.025em}
+.mh-hub-section-head p{margin:5px 0 0;color:var(--hub-muted);font-size:.86rem}
+.mh-hub-section-note{font-size:.74rem;font-weight:750;color:#0e7490;background:#e8f7f7;border:1px solid #ccebea;border-radius:99px;padding:7px 11px;white-space:nowrap}
+.mh-stage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.mh-stage-card{--stage-accent:#0e8790;position:relative;display:flex;flex-direction:column;min-width:0;min-height:218px;padding:20px;border:1px solid var(--hub-line);border-radius:18px;background:linear-gradient(160deg,#fff 0%,#fbfdfe 100%);color:var(--hub-ink);text-decoration:none;box-shadow:0 5px 18px rgba(15,35,55,.035);transition:transform .2s,border-color .2s,box-shadow .2s}
+.mh-stage-card:before{content:"";position:absolute;top:0;left:20px;right:20px;height:3px;border-radius:0 0 8px 8px;background:var(--stage-accent);opacity:.85}
+.mh-stage-card:hover{transform:translateY(-4px);border-color:#9bd5d5;box-shadow:0 16px 32px rgba(15,50,65,.09);color:var(--hub-ink)}
+.mh-stage-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mh-stage-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:color-mix(in srgb,var(--stage-accent) 11%,white);color:var(--stage-accent);font-size:1.08rem}
+.mh-stage-number{color:#8a9aaa;font-size:.72rem;font-weight:850;letter-spacing:.12em}
+.mh-stage-card h3{margin:17px 0 7px;font-size:1rem;line-height:1.35;font-weight:850;letter-spacing:-.015em}
+.mh-stage-card p{margin:0;color:var(--hub-muted);font-size:.82rem;line-height:1.65}
+.mh-stage-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:18px;color:var(--stage-accent);font-size:.78rem;font-weight:800}
+.mh-stage-owner{color:#8a9aaa;font-size:.7rem;font-weight:650}
+.mh-stage-arrow{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#f0f7f8}
+.mh-hub-lower{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:16px;margin-top:20px}
+.mh-flow-card,.mh-admin-card{border:1px solid var(--hub-line);border-radius:18px;background:#fff;padding:22px}
+.mh-flow-card h3,.mh-admin-card h3{margin:0;color:var(--hub-ink);font-size:1rem;font-weight:850}
+.mh-flow-card>p,.mh-admin-card>p{margin:6px 0 17px;color:var(--hub-muted);font-size:.82rem;line-height:1.65}
+.mh-flow-steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:start}
+.mh-flow-step{text-align:center;min-width:0}
+.mh-flow-step span{display:grid;place-items:center;width:30px;height:30px;margin:0 auto 8px;border-radius:10px;background:#e8f7f7;color:#087f8c;font-size:.7rem;font-weight:900}
+.mh-flow-step small{display:block;color:#63788b;font-size:.64rem;line-height:1.4;font-weight:700}
+.mh-admin-card{background:linear-gradient(145deg,#f1fbfa,#f7fbff);border-color:#cfe9e6}
+.mh-admin-card-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#d9f3ef;color:#087f78;font-size:1.1rem;margin-bottom:14px}
+.mh-admin-link{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:#087f8c;color:#fff!important;font-size:.8rem;font-weight:800;text-decoration:none}
+.mh-hub-foot{margin:20px 2px 0;color:#8292a1;font-size:.75rem;line-height:1.6}
+[data-theme="dark"] .mh-hub{--hub-ink:#e6eef5;--hub-muted:#a4b4c3;--hub-line:#26384a;color:#e6eef5}
+[data-theme="dark"] .mh-hub-section-head h2{color:#e6eef5}
+[data-theme="dark"] .mh-stage-card,[data-theme="dark"] .mh-flow-card{background:linear-gradient(160deg,#142235,#101c2c);color:#e6eef5;border-color:#2a3c50}
 [data-theme="dark"] .mh-stage-card:hover{color:#fff}
-[data-theme="dark"] .mh-stage-copy span,[data-theme="dark"] .mh-hub-foot{color:#9fb0c3}
-[data-theme="dark"] .mh-stage-number{background:#123b49;color:#a5f3fc}
-@media(min-width:760px){.mh-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.mh-stage-grid{grid-template-columns:1fr}.mh-stage-card{padding:16px}.mh-stage-number{flex-basis:38px;height:38px}}
-@media(prefers-reduced-motion:reduce){.mh-stage-card{transition:none}.mh-stage-card:hover{transform:none}}
+[data-theme="dark"] .mh-stage-card h3,[data-theme="dark"] .mh-flow-card h3{color:#e6eef5}
+[data-theme="dark"] .mh-flow-step small{color:#a4b4c3}
+[data-theme="dark"] .mh-flow-step span{background:#153e49;color:#8ce5dc}
+[data-theme="dark"] .mh-admin-card{background:linear-gradient(145deg,#12343a,#142235);border-color:#28545a}
+[data-theme="dark"] .mh-admin-card h3{color:#e6eef5}
+[data-theme="dark"] .mh-admin-link{background:#0e8790}
+@media(max-width:1050px){.mh-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mh-hub-hero{grid-template-columns:minmax(0,1fr) 220px}.mh-hub-lower{grid-template-columns:1fr}}
+@media(max-width:650px){.mh-hub{padding:10px 2px 36px}.mh-hub-hero{grid-template-columns:1fr;padding:25px 21px;border-radius:20px}.mh-hub-hero-art{display:none}.mh-hub-hero h1{font-size:1.8rem}.mh-stage-grid{grid-template-columns:1fr;gap:11px}.mh-stage-card{min-height:0;padding:17px}.mh-stage-card h3{margin-top:13px}.mh-hub-section-head{align-items:flex-start;flex-direction:column;margin-top:27px}.mh-flow-card,.mh-admin-card{padding:18px}.mh-flow-steps{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:15px}.mh-flow-step small{font-size:.62rem}}
+@media(prefers-reduced-motion:reduce){.mh-stage-card,.mh-hub-btn{transition:none}.mh-stage-card:hover,.mh-hub-btn:hover{transform:none}}
 </style>
 <main class="mh-hub">
   <header class="mh-hub-hero">
-    <div class="mh-hub-kicker">Your workspace</div>
-    <h1>Welcome to MaterialHub{% if current_user.is_authenticated and current_user.full_name %}, {{ current_user.full_name|e }}{% endif %}</h1>
-    <p>Choose a stage to open its dedicated workspace. Follow materials from coding and engineering demand through purchasing, delivery, receiving and warehouse issue.</p>
+    <div>
+      <div class="mh-hub-eyebrow">Material operations command center</div>
+      <h1>Your project materials.<br>Under control.</h1>
+      <p>One connected workspace for engineering demand, procurement, supplier coordination, delivery, quality and warehouse operations. Select a stage to continue your work.</p>
+      <div class="mh-hub-hero-actions">
+        <a class="mh-hub-btn primary" href="#material-workflow"><i class="fas fa-th-large"></i> Explore workflow</a>
+        {% if current_user.is_company_admin %}
+        <a class="mh-hub-btn" href="{{ url_for('project_dashboard.dashboard') }}"><i class="fas fa-users-cog"></i> Company administration</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="mh-hub-hero-art" aria-hidden="true">
+      <div class="mh-orbit">
+        <div class="mh-orbit-core"><i class="fas fa-industry"></i></div>
+      </div>
+      <span class="mh-orbit-dot one"><i class="fas fa-cubes"></i></span>
+      <span class="mh-orbit-dot two"><i class="fas fa-truck"></i></span>
+      <span class="mh-orbit-dot three"><i class="fas fa-clipboard-check"></i></span>
+    </div>
   </header>
+
+  <div class="mh-hub-section-head" id="material-workflow">
+    <div><h2>Material lifecycle workspaces</h2><p>Seven connected stages. One traceable material journey.</p></div>
+    <span class="mh-hub-section-note"><i class="fas fa-shield-alt"></i> Role-based access</span>
+  </div>
+
   <section class="mh-stage-grid" aria-label="Seven material workflow stages">
     {% for item in stages %}
-    <a class="mh-stage-card" href="{{ url_for('role_workspace.stage_dashboard', stage_slug=item.slug) }}">
-      <span class="mh-stage-number">{{ item.number }}</span>
-      <span class="mh-stage-copy"><strong>{{ item.title }}</strong><span>{{ item.subtitle }}</span></span>
-      <span class="mh-stage-arrow" aria-hidden="true">→</span>
+    <a class="mh-stage-card" href="{{ url_for('role_workspace.stage_dashboard', stage_slug=item.slug) }}" style="--stage-accent:{{ item.accent }}">
+      <div class="mh-stage-top">
+        <span class="mh-stage-icon"><i class="{{ item.icon }}" aria-hidden="true"></i></span>
+        <span class="mh-stage-number">STAGE {{ item.number }}</span>
+      </div>
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.subtitle }}</p>
+      <div class="mh-stage-bottom"><span>Open workspace <i class="fas fa-arrow-right"></i></span><span class="mh-stage-owner">{{ item.owner }}</span></div>
     </a>
     {% endfor %}
   </section>
-  {% if current_user.is_company_admin %}
-  <section class="mh-admin-card" aria-label="Company administration">
-    <div>
-      <h2>Company administration</h2>
-      <p>Add colleagues, assign department responsibilities, review your team and manage company access.</p>
-    </div>
-    <a class="mh-admin-link" href="{{ url_for('project_dashboard.dashboard') }}"><i class="fas fa-users-cog"></i> Manage company team</a>
-  </section>
-  {% endif %}
-  <p class="mh-hub-foot">Access to each operation is governed by your account role and company permissions.</p>
+
+  <div class="mh-hub-lower">
+    <section class="mh-flow-card">
+      <h3>One connected material journey</h3>
+      <p>Information moves from the first material code to final warehouse issue, keeping every team aligned.</p>
+      <div class="mh-flow-steps" aria-label="Material workflow sequence">
+        {% for item in stages %}
+        <div class="mh-flow-step"><span>{{ item.number }}</span><small>{{ item.short_title }}</small></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% if current_user.is_company_admin %}
+    <section class="mh-admin-card">
+      <div class="mh-admin-card-icon"><i class="fas fa-user-shield"></i></div>
+      <h3>Company administration</h3>
+      <p>Bring your team into one controlled workspace. Add colleagues, assign operational roles and manage company access.</p>
+      <a class="mh-admin-link" href="{{ url_for('project_dashboard.dashboard') }}">Manage company team <i class="fas fa-arrow-right"></i></a>
+    </section>
+    {% endif %}
+  </div>
+  <p class="mh-hub-foot"><i class="fas fa-lock"></i> Workspace access and company data are protected by account roles and tenant-level permissions.</p>
 </main>
 {% endblock %}

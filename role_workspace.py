@@ -15,6 +15,7 @@ ROLE_ALIASES = {
     "supplier": "supplier", "supply manager": "supply_manager", "supply_manager": "supply_manager", "vendor": "supplier",
 }
 
+
 def normalize_role(value):
     key = str(getattr(value, "value", value) or "").strip().lower().replace("-", " ").replace("_", " ")
     return ROLE_ALIASES.get(key, "project_manager")
@@ -40,87 +41,122 @@ def user_role():
 
 STAGE_DASHBOARDS = {
     "material-coding": {
-        "number": "01", "title": "Material Coding System",
-        "subtitle": "Build and maintain a consistent, reusable material catalogue for your projects.",
-        "purpose": "Find standard materials, review technical attributes and add approved items to your company library.",
+        "number": "01", "short_title": "Coding", "icon": "fas fa-barcode", "accent": "#0e8790",
+        "owner": "Material Control", "outcome": "A trusted, reusable material catalogue",
+        "title": "Material Coding System",
+        "subtitle": "Establish one consistent material language across projects, engineering teams and suppliers.",
+        "purpose": "Find standard materials, review technical attributes and add items to your company library. Consistent coding reduces duplicate descriptions and makes every downstream transaction easier to trace.",
+        "checkpoints": ["Search the shared material library before creating a new item.", "Verify descriptions, units and technical attributes.", "Keep company-specific codes aligned with the common catalogue."],
         "actions": [
-            {"label": "Open Material Catalogue", "endpoint": "material_master.catalog", "description": "Browse and manage coded materials."},
+            {"label": "Open Material Catalogue", "endpoint": "material_master.catalog", "description": "Browse, search and manage coded materials.", "icon": "fas fa-cubes"},
         ],
         "template": "dashboard/stages/material_coding.html",
     },
     "engineering-demand": {
-        "number": "02", "title": "Engineering Demand",
-        "subtitle": "Translate project engineering requirements into a clear, traceable demand.",
-        "purpose": "Prepare the material scope and supporting information before formal requisition and procurement.",
+        "number": "02", "short_title": "Demand", "icon": "fas fa-drafting-compass", "accent": "#3976b9",
+        "owner": "Engineering", "outcome": "A clear, quantified project material demand",
+        "title": "Engineering Demand",
+        "subtitle": "Translate drawings, specifications and engineering scope into a structured material demand.",
+        "purpose": "Prepare the material scope and supporting information before formal requisition and procurement. Keep quantities, specifications, project references and required dates clear for downstream teams.",
+        "checkpoints": ["Reference the approved material code and technical specification.", "Record required quantities, units and need-by dates.", "Resolve scope gaps before formal requisition."],
         "actions": [
-            {"label": "Open Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Continue from demand preparation to an MR."},
+            {"label": "Open Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Continue from engineering demand to a formal MR.", "icon": "fas fa-file-alt"},
         ],
         "template": "dashboard/stages/engineering_demand.html",
     },
     "material-requisition": {
-        "number": "03", "title": "Material Requisition (MR)",
-        "subtitle": "Create, import, review and track formal material requisitions.",
-        "purpose": "Keep quantities, required dates, priorities and approval status visible to the responsible teams.",
+        "number": "03", "short_title": "MR", "icon": "fas fa-clipboard-list", "accent": "#6b69b4",
+        "owner": "Engineering & Materials", "outcome": "An approved, procurement-ready MR",
+        "title": "Material Requisition (MR)",
+        "subtitle": "Create, import, review and track formal material requisitions with clear accountability.",
+        "purpose": "Keep quantities, required dates, priorities and approval status visible to the responsible teams. The MR is the controlled hand-off from engineering demand into sourcing and purchasing.",
+        "checkpoints": ["Validate quantities, units and required-on-site dates.", "Attach the relevant technical documents and references.", "Track review and approval status before procurement."],
         "actions": [
-            {"label": "Manage Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Open the MR register and workflow."},
+            {"label": "Manage Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Open the MR register and requisition workflow.", "icon": "fas fa-tasks"},
         ],
         "template": "dashboard/stages/material_requisition.html",
     },
     "technical-review-po": {
-        "number": "04", "title": "Technical Review & Purchase Orders",
-        "subtitle": "Move approved demand through technical review, sourcing and purchase-order control.",
-        "purpose": "Coordinate tendering, supplier selection, purchase orders and procurement follow-up.",
+        "number": "04", "short_title": "Purchase", "icon": "fas fa-file-signature", "accent": "#b77932",
+        "owner": "Procurement", "outcome": "Technically aligned purchase commitments",
+        "title": "Technical Review & Purchase Orders",
+        "subtitle": "Move approved demand through technical review, supplier selection and purchase-order control.",
+        "purpose": "Coordinate technical clarifications, tendering, supplier selection and purchase orders. Maintain a traceable link between what the project needs and what has been commercially committed.",
+        "checkpoints": ["Close technical clarifications before award.", "Compare supplier offers against the approved scope.", "Track purchase-order quantities, dates and commitments."],
         "actions": [
-            {"label": "Purchase Orders", "endpoint": "purchase_order.purchase_order", "description": "Open the purchase-order workspace."},
-            {"label": "Tenders & Supplier Bids", "endpoint": "purchase_order.manage_tenders", "description": "Review sourcing events and supplier bids."},
-            {"label": "PO Register", "endpoint": "purchase_order.get_purchase_orders", "description": "Track issued and pending purchase orders."},
+            {"label": "Purchase Orders", "endpoint": "purchase_order.purchase_order", "description": "Open the purchase-order workspace.", "icon": "fas fa-file-invoice"},
+            {"label": "Tenders & Supplier Bids", "endpoint": "purchase_order.manage_tenders", "description": "Review sourcing events and supplier bids.", "icon": "fas fa-gavel"},
+            {"label": "PO Register", "endpoint": "purchase_order.get_purchase_orders", "description": "Track issued and pending purchase orders.", "icon": "fas fa-table-list"},
         ],
         "template": "dashboard/stages/technical_review_po.html",
     },
     "delivery": {
-        "number": "05", "title": "Delivery",
-        "subtitle": "Track dispatches, shipments, expected dates and delivery exceptions.",
-        "purpose": "Give procurement, logistics and the receiving team a shared view of material movement.",
+        "number": "05", "short_title": "Delivery", "icon": "fas fa-truck", "accent": "#168a78",
+        "owner": "Procurement & Logistics", "outcome": "Visible shipment status and delivery dates",
+        "title": "Delivery",
+        "subtitle": "Track dispatches, shipments, expected dates and delivery exceptions from supplier to site.",
+        "purpose": "Give procurement, logistics and the receiving team a shared view of material movement. Identify delays early and keep expected delivery dates aligned with project priorities.",
+        "checkpoints": ["Record dispatch and shipment references.", "Monitor expected dates and partial deliveries.", "Escalate shortages, delays and delivery exceptions."],
         "actions": [
-            {"label": "Delivery Overview", "endpoint": "delivery.delivery_order", "description": "Open the delivery workspace."},
-            {"label": "Track Deliveries", "endpoint": "delivery.get_deliveries", "description": "Review shipment records and status."},
-            {"label": "Record a Delivery", "endpoint": "delivery.create_delivery", "description": "Register a new delivery event."},
+            {"label": "Delivery Overview", "endpoint": "delivery.delivery_order", "description": "Open the delivery workspace.", "icon": "fas fa-route"},
+            {"label": "Track Deliveries", "endpoint": "delivery.get_deliveries", "description": "Review shipment records and status.", "icon": "fas fa-truck"},
+            {"label": "Record a Delivery", "endpoint": "delivery.create_delivery", "description": "Register a new delivery event.", "icon": "fas fa-plus-circle"},
         ],
         "template": "dashboard/stages/delivery.html",
     },
     "receiving-qc": {
-        "number": "06", "title": "Receiving & Quality Control",
+        "number": "06", "short_title": "Receive & QC", "icon": "fas fa-clipboard-check", "accent": "#3985a8",
+        "owner": "Warehouse & Quality", "outcome": "Verified receipts and inspection results",
+        "title": "Receiving & Quality Control",
         "subtitle": "Verify delivered quantities, record receipt documents and inspect material quality.",
-        "purpose": "Connect packing lists and goods receipts with inspection results and non-conformance handling.",
+        "purpose": "Connect packing lists and goods receipts with inspection results and non-conformance handling. Make accepted, rejected and pending-inspection quantities visible before stock is issued.",
+        "checkpoints": ["Match received quantities against delivery documents.", "Record inspection results and supporting evidence.", "Isolate rejected or non-conforming material."],
         "actions": [
-            {"label": "Goods Receiving", "endpoint": "warehouse.warehouse_operations", "description": "Open receiving and goods-receipt operations."},
-            {"label": "Quality Control", "endpoint": "quality_control.quality_control", "description": "Review inspections and quality records."},
+            {"label": "Goods Receiving", "endpoint": "warehouse.warehouse_operations", "description": "Open receiving and goods-receipt operations.", "icon": "fas fa-dolly"},
+            {"label": "Quality Control", "endpoint": "quality_control.quality_control", "description": "Review inspections and quality records.", "icon": "fas fa-shield-alt"},
         ],
         "template": "dashboard/stages/receiving_qc.html",
     },
     "warehouse-issue": {
-        "number": "07", "title": "Warehouse & Issue",
-        "subtitle": "Control available stock, storage locations, traceability and material issue.",
-        "purpose": "Maintain an accurate inventory balance and record every issue or transfer.",
+        "number": "07", "short_title": "Warehouse", "icon": "fas fa-warehouse", "accent": "#7a6ab1",
+        "owner": "Warehouse", "outcome": "Accurate stock balances and traceable issues",
+        "title": "Warehouse & Issue",
+        "subtitle": "Control available stock, storage locations, traceability and material issue to the project.",
+        "purpose": "Maintain an accurate inventory balance and record every receipt, location change, transfer and issue. Preserve traceability from received material to the team or work package that consumes it.",
+        "checkpoints": ["Keep stock locations and available balances current.", "Record transfers and issues against the correct project need.", "Retain a traceable movement history for every material."],
         "actions": [
-            {"label": "Warehouse Operations", "endpoint": "warehouse.warehouse_operations", "description": "Receive, locate, transfer and issue materials."},
-            {"label": "Warehouse Reports", "endpoint": "warehouse.warehouse_reports", "description": "Review stock and warehouse activity reports."},
+            {"label": "Warehouse Operations", "endpoint": "warehouse.warehouse_operations", "description": "Receive, locate, transfer and issue materials.", "icon": "fas fa-cubes"},
+            {"label": "Warehouse Reports", "endpoint": "warehouse.warehouse_reports", "description": "Review stock and warehouse activity reports.", "icon": "fas fa-chart-bar"},
         ],
         "template": "dashboard/stages/warehouse_issue.html",
     },
 }
 
 
+def _stage_navigation():
+    return [
+        {
+            "slug": slug,
+            "number": item["number"],
+            "short_title": item["short_title"],
+            "title": item["title"],
+            "subtitle": item["subtitle"],
+            "icon": item["icon"],
+            "accent": item["accent"],
+            "owner": item["owner"],
+        }
+        for slug, item in STAGE_DASHBOARDS.items()
+    ]
+
+
 @role_workspace_bp.get("/")
 @login_required
 def my_workspace():
-    """A simple, seven-stage entry point shown after every successful sign-in."""
+    """A polished, seven-stage command center shown after every successful sign-in."""
+    stages = _stage_navigation()
     return render_template(
         "dashboard/workspace_hub.html",
-        stages=[
-            {"slug": slug, "number": item["number"], "title": item["title"], "subtitle": item["subtitle"]}
-            for slug, item in STAGE_DASHBOARDS.items()
-        ],
+        stages=stages,
         workspace_role=user_role(),
     )
 
@@ -128,11 +164,21 @@ def my_workspace():
 @role_workspace_bp.get("/stages/<stage_slug>")
 @login_required
 def stage_dashboard(stage_slug):
-    """Render one of the seven independent, authenticated stage dashboards."""
-    stage = STAGE_DASHBOARDS.get(stage_slug)
-    if stage is None:
+    """Render one of the seven independent, authenticated operational dashboards."""
+    stage_data = STAGE_DASHBOARDS.get(stage_slug)
+    if stage_data is None:
         abort(404)
-    return render_template(stage["template"], stage=stage)
+
+    stages = _stage_navigation()
+    stage_index = next(index for index, item in enumerate(stages) if item["slug"] == stage_slug)
+    stage = dict(stage_data)
+    stage["slug"] = stage_slug
+    return render_template(
+        stage["template"],
+        stage=stage,
+        all_stages=stages,
+        next_stage=stages[stage_index + 1] if stage_index + 1 < len(stages) else None,
+    )
 
 
 @role_workspace_bp.get("/<role>")
