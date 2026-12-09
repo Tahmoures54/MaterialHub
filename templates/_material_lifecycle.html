@@ -3,97 +3,184 @@
   <header class="mh-lifecycle-header">
     <span class="mh-lifecycle-eyebrow">{% if lifecycle_is_fa %}مدل مرجع چرخه متریال{% else %}THE CANONICAL MATERIAL FLOW{% endif %}</span>
     <h2 id="mh-lifecycle-title">{% if lifecycle_is_fa %}یک مسیر متریال؛ هفت مرحله پیوسته{% else %}One material journey. Seven connected stages.{% endif %}</h2>
-    <p>{% if lifecycle_is_fa %}این تنها مدل رسمی چرخه متریال در MaterialHub است. نمونه‌ها ممکن است فقط بخشی از تراکنش‌ها یا نقاط کنترل را نمایش دهند؛ نه چرخه‌ای با تعداد مراحل متفاوت.{% else %}This is MaterialHub's single lifecycle model. Examples may highlight selected transactions or control points, but they do not define a different stage count.{% endif %}</p>
+    <p>{% if lifecycle_is_fa %}این تنها مدل رسمی چرخه متریال در MaterialHub است. هر مرحله، سابقه و اطلاعات مرحله قبل را دریافت می‌کند و آن را برای اقدام بعدی کامل می‌سازد.{% else %}MaterialHub's single, connected lifecycle. Each handoff carries the material's identity, history and decisions forward—so every team works from one traceable record.{% endif %}</p>
   </header>
-  <div class="mh-lifecycle-motion" aria-label="{% if lifecycle_is_fa %}نمای متحرک مسیر هفت مرحله‌ای کالا{% else %}Animated seven-stage material journey{% endif %}">
-    <div class="mh-lifecycle-motion-copy">
-      <span class="mh-lifecycle-motion-kicker">{% if lifecycle_is_fa %}مسیر یک کالا در MaterialHub{% else %}FOLLOW ONE MATERIAL{% endif %}</span>
-      <strong>{% if lifecycle_is_fa %}از تعریف کالا تا تحویل به سایت{% else %}From material identity to site issue{% endif %}</strong>
-      <p>{% if lifecycle_is_fa %}مراحل را به‌ترتیب ببینید؛ هر مرحله اطلاعات مرحله قبل را کامل می‌کند.{% else %}Watch one material move through each handoff, with its record carried forward at every stage.{% endif %}</p>
+
+  <div class="mh-flow-animation" data-lifecycle-motion>
+    <div class="mh-flow-intro">
+      <span class="mh-flow-kicker">{% if lifecycle_is_fa %}ردیابی یک کالا در تمام مسیر{% else %}FOLLOW ONE MATERIAL{% endif %}</span>
+      <h3>{% if lifecycle_is_fa %}از هویت کالا تا تحویل به سایت{% else %}From material identity to site issue{% endif %}</h3>
+      <p>{% if lifecycle_is_fa %}حرکت یک کالا را در هفت مرحله دنبال کنید؛ ببینید هر واحد چه کاری انجام می‌دهد و چه چیزی به مرحله بعد تحویل می‌دهد.{% else %}Watch one material move through all seven stages. See who takes action, what they do, and what record is handed to the next team.{% endif %}</p>
     </div>
-    <div class="mh-lifecycle-motion-track" aria-hidden="true">
-      <span class="mh-lifecycle-motion-line"></span>
-      <span class="mh-lifecycle-motion-progress"></span>
-      <span class="mh-lifecycle-motion-token"><i class="fas fa-box"></i></span>
-      <span class="mh-lifecycle-motion-stop"><b>01</b><small>{% if lifecycle_is_fa %}کدینگ{% else %}Code{% endif %}</small></span>
-      <span class="mh-lifecycle-motion-stop"><b>02</b><small>{% if lifecycle_is_fa %}نیاز{% else %}Demand{% endif %}</small></span>
-      <span class="mh-lifecycle-motion-stop"><b>03</b><small>{% if lifecycle_is_fa %}درخواست{% else %}MR{% endif %}</small></span>
-      <span class="mh-lifecycle-motion-stop"><b>04</b><small>{% if lifecycle_is_fa %}خرید{% else %}PO{% endif %}</small></span>
-      <span class="mh-lifecycle-motion-stop"><b>05</b><small>{% if lifecycle_is_fa %}حمل{% else %}Delivery{% endif %}</small></span>
-      <span class="mh-lifecycle-motion-stop"><b>06</b><small>{% if lifecycle_is_fa %}کنترل{% else %}QC{% endif %}</small></span>
-      <span class="mh-lifecycle-motion-stop"><b>07</b><small>{% if lifecycle_is_fa %}انبار{% else %}Issue{% endif %}</small></span>
+
+    <div class="mh-flow-route" role="group" aria-label="{% if lifecycle_is_fa %}هفت مرحله چرخه متریال؛ برای مشاهده جزئیات هر مرحله انتخاب کنید{% else %}Seven material lifecycle stages. Select a stage to see its handoff.{% endif %}">
+      <div class="mh-flow-rail" aria-hidden="true"><span class="mh-flow-rail-fill"></span></div>
+      <span class="mh-flow-parcel" aria-hidden="true"><i class="fas fa-box"></i></span>
+      <button class="mh-flow-stop is-active" type="button" aria-pressed="true" data-step="0"><span class="mh-flow-number">01</span><span class="mh-flow-short">{% if lifecycle_is_fa %}کدینگ{% else %}Code{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="1"><span class="mh-flow-number">02</span><span class="mh-flow-short">{% if lifecycle_is_fa %}نیاز{% else %}Demand{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="2"><span class="mh-flow-number">03</span><span class="mh-flow-short">{% if lifecycle_is_fa %}درخواست MR{% else %}MR{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="3"><span class="mh-flow-number">04</span><span class="mh-flow-short">{% if lifecycle_is_fa %}خرید PO{% else %}PO{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="4"><span class="mh-flow-number">05</span><span class="mh-flow-short">{% if lifecycle_is_fa %}حمل{% else %}Delivery{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="5"><span class="mh-flow-number">06</span><span class="mh-flow-short">{% if lifecycle_is_fa %}کنترل QC{% else %}QC{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="6"><span class="mh-flow-number">07</span><span class="mh-flow-short">{% if lifecycle_is_fa %}تحویل سایت{% else %}Site Issue{% endif %}</span></button>
     </div>
+
+    <article class="mh-flow-detail" aria-live="polite" aria-atomic="true">
+      <div class="mh-flow-detail-top">
+        <span class="mh-flow-detail-index">01 / 07</span>
+        <span class="mh-flow-detail-role">{% if lifecycle_is_fa %}مسئول اصلی: مدیر شرکت / متولی کدینگ{% else %}LEAD ROLE · COMPANY ADMIN / MATERIAL DATA OWNER{% endif %}</span>
+      </div>
+      <h4 class="mh-flow-detail-title">{% if lifecycle_is_fa %}سیستم کدینگ متریال{% else %}Material Coding System{% endif %}</h4>
+      <p class="mh-flow-detail-copy">{% if lifecycle_is_fa %}برای هر کالا یک شناسه استاندارد، یکتا و قابل جست‌وجو ایجاد یا از کتابخانه کدینگ انتخاب می‌شود. شرح و مشخصات پایه ثبت می‌شود تا مهندسی، تدارکات، کنترل کیفیت و انبار در تمام مراحل درباره یک کالای واحد صحبت کنند.{% else %}Create or select a standard, searchable material identity in the shared coding library. Record its description and core attributes so Engineering, Procurement, Quality and Warehouse all refer to the same item throughout its journey.{% endif %}</p>
+      <div class="mh-flow-handoff"><span class="mh-flow-handoff-label">{% if lifecycle_is_fa %}خروجی و تحویل به مرحله بعد{% else %}HANDOFF TO THE NEXT STAGE{% endif %}</span><strong class="mh-flow-handoff-copy">{% if lifecycle_is_fa %}کد کالا و مشخصات پایه معتبر برای تعریف نیاز مهندسی{% else %}A verified material code and baseline specification, ready for Engineering to define the project need.{% endif %}</strong></div>
+      <div class="mh-flow-controls">
+        <button type="button" class="mh-flow-prev" disabled>{% if lifecycle_is_fa %}مرحله قبل{% else %}Previous{% endif %}</button>
+        <span class="mh-flow-auto-label">{% if lifecycle_is_fa %}نمایش خودکار مراحل{% else %}AUTO-PLAY{% endif %}</span>
+        <button type="button" class="mh-flow-next">{% if lifecycle_is_fa %}مرحله بعد{% else %}Next stage{% endif %} <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+      </div>
+    </article>
+    <p class="mh-flow-footnote">{% if lifecycle_is_fa %}این موشن گراف، مسئولیت‌های معمول هر واحد را نشان می‌دهد؛ سطح دسترسی و گردش تأیید نهایی بر اساس ساختار سازمانی هر شرکت تنظیم می‌شود.{% else %}This animation illustrates typical team responsibilities. Actual permissions and approval routes are configured for each company's organization.{% endif %}</p>
   </div>
-  <style>
-    .mh-lifecycle-motion{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,1.8fr);gap:1.35rem;align-items:center;margin:1.35rem 0 1.15rem;padding:1.15rem 1.25rem;border:1px solid #ccebf0;border-radius:15px;background:linear-gradient(110deg,#f0fdff 0%,#fff 72%);overflow:hidden}
-    .mh-lifecycle-motion-copy{min-width:0}.mh-lifecycle-motion-kicker{display:block;margin-bottom:.35rem;color:#0e7490;font-size:.66rem;font-weight:900;letter-spacing:.09em}
-    .mh-lifecycle-motion-copy strong{display:block;color:#0f3345;font-size:.98rem;font-weight:850;line-height:1.35}
-    .mh-lifecycle-motion-copy p{margin:.35rem 0 0;color:#64748b;font-size:.76rem;line-height:1.55}
-    .mh-lifecycle-motion-track{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;min-height:74px;isolation:isolate}
-    .mh-lifecycle-motion-line,.mh-lifecycle-motion-progress{position:absolute;z-index:-1;top:21px;left:7.14%;right:7.14%;height:3px;border-radius:9px;background:#d5e8ed}
-    .mh-lifecycle-motion-progress{right:auto;width:0;background:#0891b2;transition:width .65s ease}
-    .mh-lifecycle-motion-stop{display:flex;align-items:center;flex-direction:column;gap:.38rem;min-width:0;color:#64748b;text-align:center}
-    .mh-lifecycle-motion-stop b{display:grid;place-items:center;width:34px;height:34px;border:2px solid #cbdde3;border-radius:50%;background:#fff;color:#64748b;font-size:.66rem;font-weight:900;transition:all .35s ease}
-    .mh-lifecycle-motion-stop small{font-size:.64rem;font-weight:750;white-space:nowrap}
-    .mh-lifecycle-motion-stop.is-active b{border-color:#0891b2;background:#e0f7fa;color:#0e7490;box-shadow:0 0 0 5px rgba(8,145,178,.12);transform:scale(1.08)}
-    .mh-lifecycle-motion-stop.is-active small{color:#0e7490}
-    .mh-lifecycle-motion-token{position:absolute;z-index:2;top:12px;left:0;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#0e7490;color:#fff;font-size:.58rem;box-shadow:0 2px 8px rgba(8,47,73,.25);transform:translateX(-50%);transition:left .65s cubic-bezier(.2,.8,.2,1)}
-    .mh-lifecycle-stage{transition:border-color .35s ease,background .35s ease,box-shadow .35s ease}
-    .mh-lifecycle-stage.is-active{border-color:#67c9d8!important;background:linear-gradient(145deg,#f0fdff,#fff)!important;box-shadow:0 7px 20px rgba(8,145,178,.11)!important}
-    @media(max-width:760px){.mh-lifecycle-motion{grid-template-columns:1fr;gap:.9rem}.mh-lifecycle-motion-copy p{max-width:560px}}
-    @media(max-width:480px){.mh-lifecycle-motion{padding:.95rem .7rem}.mh-lifecycle-motion-track{min-height:68px}.mh-lifecycle-motion-line,.mh-lifecycle-motion-progress{top:18px}.mh-lifecycle-motion-stop b{width:29px;height:29px;font-size:.6rem}.mh-lifecycle-motion-stop small{font-size:.56rem}.mh-lifecycle-motion-token{top:10px;width:17px;height:17px;font-size:.52rem}}
-    @media(prefers-reduced-motion:reduce){.mh-lifecycle-motion-stop b,.mh-lifecycle-motion-progress,.mh-lifecycle-motion-token,.mh-lifecycle-stage{transition:none!important}}
-  </style>
-  <ol class="mh-lifecycle-grid">
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">01</span><div><h3>{% if lifecycle_is_fa %}کدگذاری متریال{% else %}Material Coding System{% endif %}</h3><p>{% if lifecycle_is_fa %}برای هر کالا، شناسه‌ای استاندارد، یکتا و قابل جست‌وجو تعریف کنید.{% else %}Define a consistent, searchable identity for every material.{% endif %}</p></div></li>
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">02</span><div><h3>{% if lifecycle_is_fa %}نیاز مهندسی{% else %}Engineering Demand{% endif %}</h3><p>{% if lifecycle_is_fa %}مشخصات، مقدار، پروژه و تاریخ موردنیاز را روشن کنید.{% else %}Establish the project scope, specification, quantity and required date.{% endif %}</p></div></li>
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">03</span><div><h3>{% if lifecycle_is_fa %}درخواست متریال (MR){% else %}Material Requisition (MR){% endif %}</h3><p>{% if lifecycle_is_fa %}نیاز پروژه را در قالب درخواست رسمی ثبت و پیگیری کنید.{% else %}Record and track the formal project requirement.{% endif %}</p></div></li>
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">04</span><div><h3>{% if lifecycle_is_fa %}بررسی فنی و سفارش خرید{% else %}Technical Review & Purchase Order{% endif %}</h3><p>{% if lifecycle_is_fa %}انطباق فنی را بررسی و تصمیم تأمین را به سفارش خرید متصل کنید.{% else %}Review technical compliance and convert the sourcing decision into a purchase order.{% endif %}</p></div></li>
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">05</span><div><h3>{% if lifecycle_is_fa %}حمل و تحویل{% else %}Delivery{% endif %}</h3><p>{% if lifecycle_is_fa %}تعهد تأمین‌کننده و محموله ورودی را تا رسیدن پیگیری کنید.{% else %}Track supplier commitments and inbound shipments.{% endif %}</p></div></li>
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">06</span><div><h3>{% if lifecycle_is_fa %}دریافت و کنترل کیفیت (QC){% else %}Receiving & Quality Control (QC){% endif %}</h3><p>{% if lifecycle_is_fa %}مقدار، وضعیت، هویت کالا و مدارک بازرسی لازم را کنترل کنید.{% else %}Verify quantity, condition, identity and required inspection evidence.{% endif %}</p></div></li>
-    <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">07</span><div><h3>{% if lifecycle_is_fa %}انبار و تحویل به محل اجرا{% else %}Warehouse & Issue to Site{% endif %}</h3><p>{% if lifecycle_is_fa %}موجودی پذیرفته‌شده، محل نگهداری و خروج کنترل‌شده به سایت را ثبت کنید.{% else %}Record accepted stock, its location and controlled issue to site teams.{% endif %}</p></div></li>
-  </ol>
 </section>
+
+{% raw %}
+<style>
+  #material-lifecycle{--mh-flow:#087f98;--mh-flow-ink:#123747;--mh-flow-muted:#607782}
+  #material-lifecycle .mh-flow-animation{position:relative;margin:1.5rem 0 0;padding:clamp(1rem,2.4vw,2rem);border:1px solid #cce8ed;border-radius:22px;background:radial-gradient(ellipse at 85% 0%,#e8faff 0,transparent 45%),linear-gradient(145deg,#f8fdfe,#fff 68%);overflow:hidden}
+  #material-lifecycle .mh-flow-intro{text-align:center;max-width:760px;margin:0 auto 1.7rem}
+  #material-lifecycle .mh-flow-kicker{display:inline-block;color:#087f98;font-size:.7rem;font-weight:900;letter-spacing:.14em}
+  #material-lifecycle .mh-flow-intro h3{margin:.35rem 0;color:var(--mh-flow-ink);font-size:clamp(1.2rem,2.2vw,1.7rem);font-weight:850}
+  #material-lifecycle .mh-flow-intro p{margin:0;color:var(--mh-flow-muted);font-size:.9rem;line-height:1.8}
+  #material-lifecycle .mh-flow-route{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;align-items:start;max-width:1050px;margin:0 auto 1.5rem;padding:.3rem 0 .6rem}
+  #material-lifecycle .mh-flow-rail{position:absolute;top:24px;left:7.14%;right:7.14%;height:4px;border-radius:8px;background:#d8e9ed;overflow:hidden}
+  #material-lifecycle .mh-flow-rail-fill{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#22b7c8,#087f98);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  #material-lifecycle .mh-flow-parcel{position:absolute;z-index:2;top:11px;left:7.14%;display:grid;place-items:center;width:27px;height:27px;border:3px solid #fff;border-radius:50%;background:#087f98;color:white;font-size:.65rem;box-shadow:0 2px 10px #087f9840;transform:translateX(-50%);transition:left .7s cubic-bezier(.2,.8,.2,1)}
+  #material-lifecycle .mh-flow-stop{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:.55rem;min-width:0;padding:0 .1rem;border:0;background:transparent;color:#607782;cursor:pointer;font:inherit}
+  #material-lifecycle .mh-flow-number{display:grid;place-items:center;width:48px;height:48px;border:2px solid #cbdde2;border-radius:50%;background:#fff;color:#607782;font-size:.78rem;font-weight:900;transition:all .3s ease}
+  #material-lifecycle .mh-flow-short{font-size:.75rem;font-weight:800;text-align:center;white-space:normal;line-height:1.35}
+  #material-lifecycle .mh-flow-stop.is-active .mh-flow-number{border-color:#087f98;background:#e4f9fc;color:#076b80;box-shadow:0 0 0 6px #0e9ab31a;transform:scale(1.08)}
+  #material-lifecycle .mh-flow-stop.is-active .mh-flow-short{color:#087f98}
+  #material-lifecycle .mh-flow-stop:focus-visible,#material-lifecycle .mh-flow-controls button:focus-visible{outline:3px solid #f59e0b;outline-offset:4px;border-radius:8px}
+  #material-lifecycle .mh-flow-detail{max-width:920px;margin:0 auto;padding:clamp(1rem,2.5vw,1.7rem);border:1px solid #d5e9ed;border-radius:17px;background:#fff;box-shadow:0 12px 35px #0b52600d;animation:mhFlowReveal .4s ease both}
+  #material-lifecycle .mh-flow-detail-top{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
+  #material-lifecycle .mh-flow-detail-index{color:#087f98;font-size:.72rem;font-weight:950;letter-spacing:.08em}
+  #material-lifecycle .mh-flow-detail-role{padding:.35rem .65rem;border-radius:30px;background:#eaf8fa;color:#176477;font-size:.68rem;font-weight:850}
+  #material-lifecycle .mh-flow-detail h4{margin:.85rem 0 .45rem;color:var(--mh-flow-ink);font-size:1.15rem;font-weight:900}
+  #material-lifecycle .mh-flow-detail-copy{margin:0;color:#526b76;font-size:.91rem;line-height:1.95}
+  #material-lifecycle .mh-flow-handoff{display:grid;gap:.25rem;margin-top:1rem;padding:.8rem 1rem;border-inline-start:4px solid #11a1b5;border-radius:8px;background:#f1fafb}
+  #material-lifecycle .mh-flow-handoff-label{color:#087f98;font-size:.65rem;font-weight:950;letter-spacing:.08em}
+  #material-lifecycle .mh-flow-handoff strong{color:#244b59;font-size:.84rem;line-height:1.7;font-weight:750}
+  #material-lifecycle .mh-flow-controls{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:1.15rem}
+  #material-lifecycle .mh-flow-controls button{min-height:38px;padding:.45rem .85rem;border:1px solid #cbdde2;border-radius:9px;background:#fff;color:#285261;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+  #material-lifecycle .mh-flow-controls .mh-flow-next{border-color:#087f98;background:#087f98;color:#fff}
+  #material-lifecycle .mh-flow-controls button:disabled{opacity:.35;cursor:not-allowed}
+  #material-lifecycle .mh-flow-auto-label{color:#81949c;font-size:.63rem;font-weight:850;letter-spacing:.1em}
+  #material-lifecycle .mh-flow-footnote{max-width:920px;margin:.9rem auto 0;color:#71858d;font-size:.72rem;line-height:1.7;text-align:center}
+  @keyframes mhFlowReveal{from{opacity:.45;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+  @media(max-width:700px){#material-lifecycle .mh-flow-route{gap:0}#material-lifecycle .mh-flow-number{width:38px;height:38px;font-size:.68rem}#material-lifecycle .mh-flow-rail{top:19px}#material-lifecycle .mh-flow-parcel{top:7px;width:23px;height:23px}#material-lifecycle .mh-flow-short{font-size:.65rem}#material-lifecycle .mh-flow-intro{margin-bottom:1.2rem}}
+  @media(max-width:430px){#material-lifecycle .mh-flow-animation{padding:.9rem .55rem}#material-lifecycle .mh-flow-route{margin-inline:-.1rem}#material-lifecycle .mh-flow-number{width:31px;height:31px;border-width:1.5px;font-size:.6rem}#material-lifecycle .mh-flow-rail{top:15px}#material-lifecycle .mh-flow-parcel{top:4px;width:20px;height:20px;font-size:.52rem}#material-lifecycle .mh-flow-short{font-size:.56rem;letter-spacing:-.02em}#material-lifecycle .mh-flow-stop{gap:.42rem}#material-lifecycle .mh-flow-controls button{padding:.4rem .55rem;font-size:.7rem}}
+  @media(prefers-reduced-motion:reduce){#material-lifecycle .mh-flow-rail-fill,#material-lifecycle .mh-flow-parcel,#material-lifecycle .mh-flow-number{transition:none!important}#material-lifecycle .mh-flow-detail{animation:none!important}}
+  #material-lifecycle[dir="rtl"] .mh-flow-rail-fill{margin-left:auto}
+</style>
+
 <script>
 (function(){
-  const root=document.getElementById('material-lifecycle');
-  if(!root || root.dataset.motionReady==='1') return;
-  root.dataset.motionReady='1';
-  const stops=Array.from(root.querySelectorAll('.mh-lifecycle-motion-stop'));
-  const stages=Array.from(root.querySelectorAll('.mh-lifecycle-stage'));
-  const progress=root.querySelector('.mh-lifecycle-motion-progress');
-  const token=root.querySelector('.mh-lifecycle-motion-token');
-  const track=root.querySelector('.mh-lifecycle-motion-track');
-  if(stops.length!==7 || stages.length!==7 || !progress || !token || !track) return;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const root=document.querySelector('#material-lifecycle [data-lifecycle-motion]');
+  if(!root || root.dataset.ready==='1') return;
+  root.dataset.ready='1';
+  const fa=root.closest('#material-lifecycle').dir==='rtl';
+  const stops=Array.from(root.querySelectorAll('.mh-flow-stop'));
+  const detail=root.querySelector('.mh-flow-detail');
+  const index=detail.querySelector('.mh-flow-detail-index');
+  const role=detail.querySelector('.mh-flow-detail-role');
+  const title=detail.querySelector('.mh-flow-detail-title');
+  const copy=detail.querySelector('.mh-flow-detail-copy');
+  const handoff=detail.querySelector('.mh-flow-handoff-copy');
+  const fill=root.querySelector('.mh-flow-rail-fill');
+  const parcel=root.querySelector('.mh-flow-parcel');
+  const previous=root.querySelector('.mh-flow-prev');
+  const next=root.querySelector('.mh-flow-next');
+  const stages=[
+    {
+      title:['Material Coding System','سیستم کدینگ متریال'],
+      role:['LEAD ROLE · COMPANY ADMIN / MATERIAL DATA OWNER','مسئول اصلی: مدیر شرکت / متولی کدینگ'],
+      copy:['Create or select a standard, searchable material identity in the shared coding library. Record its description and core attributes so Engineering, Procurement, Quality and Warehouse all refer to the same item throughout its journey.','برای هر کالا یک شناسه استاندارد، یکتا و قابل جست‌وجو ایجاد یا از کتابخانه کدینگ انتخاب می‌شود. شرح و مشخصات پایه ثبت می‌شود تا مهندسی، تدارکات، کنترل کیفیت و انبار در تمام مراحل درباره یک کالای واحد صحبت کنند.'],
+      handoff:['A verified material code and baseline specification, ready for Engineering to define the project need.','کد کالا و مشخصات پایه معتبر برای تعریف نیاز مهندسی']
+    },
+    {
+      title:['Engineering Demand','تعریف نیاز توسط مهندسی'],
+      role:['LEAD ROLE · ENGINEERING','مسئول اصلی: واحد مهندسی'],
+      copy:['Engineering identifies the project requirement from drawings, specifications and the execution plan. The engineer selects the material code and records the technical specification, required quantity, project or work package, installation location, priority and required-on-site date.','مهندسی بر اساس نقشه‌ها، مشخصات فنی و برنامه اجرا نیاز پروژه را تعریف می‌کند. مهندس کد کالا را انتخاب کرده و مشخصات فنی، مقدار موردنیاز، پروژه یا بسته کاری، محل نصب یا مصرف، اولویت و تاریخ نیاز در سایت را ثبت می‌کند.'],
+      handoff:['A clearly defined and quantified engineering demand, ready to be submitted as a formal Material Requisition.','نیاز فنی و مقداریِ مشخص و مستند برای ثبت درخواست رسمی متریال']
+    },
+    {
+      title:['Material Requisition (MR)','درخواست متریال (MR)'],
+      role:['CREATED BY · ENGINEERING  |  NEXT · PROCUREMENT','ثبت‌کننده: مهندسی | اقدام بعدی: تدارکات'],
+      copy:['Engineering creates and submits the formal MR using the approved demand details. The request groups required items, quantities, need dates and supporting documents in one traceable record. Procurement receives the MR, checks its completeness and returns any clarification request through the same workflow.','مهندسی بر مبنای نیاز تعریف‌شده، درخواست رسمی متریال (MR) را ثبت و ارسال می‌کند. اقلام، مقادیر، تاریخ‌های نیاز و مدارک پشتیبان در یک سابقه قابل‌ردیابی جمع می‌شوند. تدارکات کامل‌بودن درخواست را بررسی می‌کند و در صورت نیاز، پرسش یا درخواست اصلاح را از همان مسیر به مهندسی بازمی‌گرداند.'],
+      handoff:['An approved or procurement-ready MR with clear quantities, specifications, required dates and supporting documents.','درخواست MR کامل و قابل اقدام، همراه با مقادیر، مشخصات، تاریخ نیاز و مدارک لازم']
+    },
+    {
+      title:['Technical Review & Purchase Order','بررسی فنی و سفارش خرید (PO)'],
+      role:['LEAD · PROCUREMENT  |  TECHNICAL REVIEW · ENGINEERING','مسئول اصلی: تدارکات | بررسی فنی: مهندسی'],
+      copy:['Procurement checks stock, sourcing options, supplier quotations, lead times and commercial terms. Engineering evaluates technical compliance and clarifies deviations. Once the supplier and terms are selected and the required approvals are complete, Procurement issues the Purchase Order (PO) and links it to the originating MR.','تدارکات موجودی، روش‌های تأمین، پیشنهاد قیمت تأمین‌کنندگان، زمان ساخت یا تحویل و شرایط تجاری را بررسی می‌کند. مهندسی انطباق فنی پیشنهادها و مغایرت‌ها را ارزیابی می‌کند. پس از انتخاب تأمین‌کننده و تکمیل تأییدهای لازم، تدارکات سفارش خرید (PO) را صادر و به MR اولیه متصل می‌کند.'],
+      handoff:['A traceable PO linked to the MR, with supplier, ordered quantity, price, delivery schedule and agreed terms.','سفارش خرید متصل به MR، شامل تأمین‌کننده، مقدار سفارش، قیمت، برنامه تحویل و شرایط توافق‌شده']
+    },
+    {
+      title:['Delivery','حمل و تحویل'],
+      role:['EXECUTION · SUPPLIER  |  TRACKING · PROCUREMENT / LOGISTICS','اجرا: تأمین‌کننده | پیگیری: تدارکات و لجستیک'],
+      copy:['The supplier confirms the PO, prepares the material and dispatches it against the agreed schedule. Procurement and Logistics track promised and actual dispatch dates, shipment references, delivery documents, quantities in transit, expected arrival and any partial delivery, shortage or delay.','تأمین‌کننده سفارش خرید را تأیید کرده، کالا را آماده و طبق برنامه توافق‌شده ارسال می‌کند. تدارکات و لجستیک تاریخ‌های تعهدشده و واقعی ارسال، شماره محموله، اسناد حمل، مقدار در راه، زمان تقریبی رسیدن و هرگونه تحویل جزئی، کسری یا تأخیر را ثبت و پیگیری می‌کنند.'],
+      handoff:['An expected or arrived shipment with its PO reference, dispatch documents and declared quantities.','محموله مورد انتظار یا رسیده، همراه با مرجع PO، اسناد ارسال و مقادیر اعلام‌شده']
+    },
+    {
+      title:['Receiving & Quality Control (QC)','دریافت و کنترل کیفیت (QC)'],
+      role:['LEAD · QUALITY CONTROL  |  RECEIPT RECORD · WAREHOUSE','مسئول اصلی: کنترل کیفیت | ثبت رسید: انبار'],
+      copy:['At receipt, Warehouse records the delivered quantity and matches it to the PO and shipment documents. QC verifies identity, specification, condition, certificates and required inspection results, then records accepted, rejected or quarantined quantities. Any discrepancy or non-conformance is documented and kept traceable until disposition.','هنگام ورود محموله، انبار مقدار تحویلی را ثبت و با PO و اسناد حمل تطبیق می‌دهد. واحد QC هویت کالا، انطباق با مشخصات، وضعیت ظاهری، گواهی‌ها و نتایج بازرسی لازم را بررسی و مقدار پذیرفته‌شده، مردود یا قرنطینه‌شده را ثبت می‌کند. هر مغایرت یا عدم انطباق مستندسازی می‌شود و تا تعیین تکلیف قابل‌ردیابی باقی می‌ماند.'],
+      handoff:['Inspection disposition and accepted quantities, released for controlled warehouse storage.','نتیجه بازرسی و مقدار تأییدشده برای ورود کنترل‌شده به موجودی انبار']
+    },
+    {
+      title:['Warehouse & Issue to Site','انبار و تحویل به محل اجرا'],
+      role:['LEAD ROLE · WAREHOUSE  |  RECEIVER · SITE / REQUESTING TEAM','مسئول اصلی: انبار | تحویل‌گیرنده: سایت / واحد درخواست‌کننده'],
+      copy:['Warehouse posts accepted quantities to stock, assigns the storage location and maintains batch or serial traceability where required. Against an authorized site request, the storekeeper issues the material, records the quantity, date and receiving team, and updates the remaining balance—closing the loop from engineering demand to material at the point of use.','انبار مقدار تأییدشده را وارد موجودی کرده، محل نگهداری را مشخص می‌کند و در صورت نیاز ردیابی بچ یا سریال را حفظ می‌کند. در برابر درخواست مجاز سایت، انباردار کالا را تحویل داده و مقدار، تاریخ و واحد تحویل‌گیرنده را ثبت می‌کند و موجودی باقیمانده را به‌روزرسانی می‌کند؛ به این ترتیب مسیر نیاز مهندسی تا رسیدن کالا به محل مصرف کامل می‌شود.'],
+      handoff:['A recorded site issue with recipient, quantity and date—plus an up-to-date stock balance and full material history.','رسید تحویل به سایت با نام تحویل‌گیرنده، مقدار و تاریخ؛ همراه با موجودی به‌روز و سابقه کامل کالا']
+    }
+  ];
   let active=0,timer=null,paused=false;
-  function showStep(next){
-    active=(next+7)%7;
-    stops.forEach((stop,i)=>stop.classList.toggle('is-active',i===active));
-    stages.forEach((stage,i)=>{
-      stage.classList.toggle('is-active',i===active);
-      if(i===active) stage.setAttribute('aria-current','step');
-      else stage.removeAttribute('aria-current');
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function render(n){
+    active=Math.max(0,Math.min(6,n));
+    stops.forEach((button,i)=>{
+      const selected=i===active;
+      button.classList.toggle('is-active',selected);
+      button.setAttribute('aria-pressed',selected?'true':'false');
     });
-    const first=stops[0].getBoundingClientRect();
-    const current=stops[active].getBoundingClientRect();
-    const rail=track.getBoundingClientRect();
-    const center=current.left+current.width/2-rail.left;
-    token.style.left=(center/rail.width*100)+'%';
-    const start=first.left+first.width/2-rail.left;
-    progress.style.left=(Math.min(start,center)/rail.width*100)+'%';
-    progress.style.width=(Math.abs(center-start)/rail.width*100)+'%';
+    const stage=stages[active],lang=fa?1:0;
+    index.textContent=String(active+1).padStart(2,'0')+' / 07';
+    role.textContent=stage.role[lang];
+    title.textContent=stage.title[lang];
+    copy.textContent=stage.copy[lang];
+    handoff.textContent=stage.handoff[lang];
+    fill.style.width=(active/6*100)+'%';
+    if(fa){parcel.style.left='auto';parcel.style.right=(7.14+(active/6*85.72))+'%';}
+    else{parcel.style.right='auto';parcel.style.left=(7.14+(active/6*85.72))+'%';}
+    previous.disabled=active===0;
+    next.disabled=active===6;
+    detail.classList.remove('mh-flow-refresh');
+    void detail.offsetWidth;
+    detail.classList.add('mh-flow-refresh');
   }
   function stop(){if(timer){clearInterval(timer);timer=null;}}
-  function start(){stop();if(!paused&&!reduced.matches) timer=window.setInterval(()=>showStep(active+1),2600);}
+  function play(){stop();if(!paused&&!reduced.matches&&!document.hidden)timer=window.setInterval(()=>render(active===6?0:active+1),4200);}
+  stops.forEach(button=>button.addEventListener('click',()=>{paused=true;stop();render(Number(button.dataset.step));}));
+  previous.addEventListener('click',()=>{paused=true;stop();render(active-1);});
+  next.addEventListener('click',()=>{paused=true;stop();render(active+1);});
   root.addEventListener('mouseenter',()=>{paused=true;stop();});
-  root.addEventListener('mouseleave',()=>{paused=false;start();});
+  root.addEventListener('mouseleave',()=>{paused=false;play();});
   root.addEventListener('focusin',()=>{paused=true;stop();});
-  root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget)){paused=false;start();}});
-  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
-  if(reduced.addEventListener) reduced.addEventListener('change',()=>reduced.matches?stop():start());
-  window.addEventListener('resize',()=>showStep(active),{passive:true});
-  showStep(0);
-  start();
+  root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget)){paused=false;play();}});
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():play());
+  if(reduced.addEventListener)reduced.addEventListener('change',()=>reduced.matches?stop():play());
+  render(0);
+  play();
 })();
 </script>
+{% endraw %}

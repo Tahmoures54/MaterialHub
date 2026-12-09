@@ -119,9 +119,10 @@ def test_public_pages_share_one_canonical_seven_stage_lifecycle(client):
             "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
         ),
         "/help/user-guide/fa": (
-            "کدگذاری متریال", "نیاز مهندسی", "درخواست متریال (MR)",
-            "بررسی فنی و سفارش خرید", "حمل و تحویل",
-            "دریافت و کنترل کیفیت (QC)", "انبار و تحویل به محل اجرا",
+            "سیستم کدینگ متریال", "تعریف نیاز توسط مهندسی",
+            "درخواست متریال (MR)", "بررسی فنی و سفارش خرید (PO)",
+            "حمل و تحویل", "دریافت و کنترل کیفیت (QC)",
+            "انبار و تحویل به محل اجرا",
         ),
     }
     for path, stage_names in pages.items():
@@ -129,13 +130,17 @@ def test_public_pages_share_one_canonical_seven_stage_lifecycle(client):
         assert response.status_code == 200, path
         page = response.get_data(as_text=True)
         assert 'id="material-lifecycle"' in page, path
-        assert page.count('class="mh-lifecycle-stage"') == 7, path
+        # The lifecycle is now a single interactive motion graphic: seven
+        # selectable stops replace the former seven static stage cards.
+        assert page.count('class="mh-flow-stop') == 7, path
+        for step in range(7):
+            assert f'data-step="{step}"' in page, (path, step)
         for stage_name in stage_names:
             assert stage_name in page, (path, stage_name)
 
     homepage = client.get("/").get_data(as_text=True)
-    assert homepage.count('class="mh-lifecycle-stage"') == 7
-    assert 'aria-label="Seven-stage sample material lifecycle"' not in homepage
+    assert homepage.count('class="mh-flow-stop') == 7
+    assert 'data-lifecycle-motion' in homepage
     assert 'class="lp-step"' not in homepage
 
 
