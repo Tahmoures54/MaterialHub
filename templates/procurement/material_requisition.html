@@ -1,5 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
+<style>
+.mr-inline-material{margin-top:14px;padding-top:12px;border-top:1px solid var(--mh-border,#e3eaf0)}
+.mr-inline-material-toggle{display:inline-flex;align-items:center;gap:8px;padding:7px 0;border:0;background:transparent;color:#087f8c;font-size:.82rem;font-weight:800}
+.mr-inline-material-panel{margin-top:10px;padding:15px;border:1px solid #cfe7e5;border-radius:12px;background:#f5fbfa}
+.mr-inline-material-panel[hidden]{display:none!important}
+.mr-inline-material-heading{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.mr-inline-material-heading strong{color:#173b43;font-size:.85rem;font-weight:850}
+.mr-inline-material-heading span{color:#607b7c;font-size:.75rem}
+.mr-inline-material-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.mr-inline-material-footer [role="status"]{color:#64748b;font-size:.75rem;line-height:1.45}
+@media(max-width:600px){.mr-inline-material-panel{padding:12px}.mr-inline-material-footer{align-items:stretch;flex-direction:column}.mr-inline-material-footer .mh-btn{width:100%}}
+[data-theme="dark"] .mr-inline-material-panel{background:#142c35;border-color:#31565a}
+[data-theme="dark"] .mr-inline-material-heading strong{color:#e5f4f2}
+[data-theme="dark"] .mr-inline-material-heading span,[data-theme="dark"] .mr-inline-material-footer [role="status"]{color:#a8c3c4}
+</style>
 <div class="mh-page material-requisition-container">
     <div class="mh-page-header">
         <div>
@@ -890,7 +905,7 @@
                         .text(material.material_code+' — '+material.material_name);
                     $('#mrItemCode').append(option).val(material.material_code);
                     $('#mrDescription').val(material.description||material.material_name);
-                    $('#mrUnit').val(material.unit||'EA');
+                    $('#mrUnit').val(({EA:'Nos',M:'Meters',KG:'Kilograms',TON:'Tonnes',L:'Litres',SET:'Sets'})[material.unit]||'Other');
                     message.text('Added and selected: '+material.material_code);
                     $('#newMrMaterialName,#newMrMaterialDescription,#newMrMaterialStandard').val('');
                     $('#newMrMaterialPanel').prop('hidden',true);
@@ -905,7 +920,7 @@
                             .text(duplicate.material_code+' — '+duplicate.material_name);
                         $('#mrItemCode').append(option).val(duplicate.material_code);
                         $('#mrDescription').val(duplicate.description||duplicate.material_name);
-                        $('#mrUnit').val(duplicate.unit||'EA');
+                        $('#mrUnit').val(({EA:'Nos',M:'Meters',KG:'Kilograms',TON:'Tonnes',L:'Litres',SET:'Sets'})[duplicate.unit]||'Other');
                         message.text('This material already exists. The existing item has been selected.');
                     }else{
                         message.text(detail.error||'Could not add this material. Please try again.');
