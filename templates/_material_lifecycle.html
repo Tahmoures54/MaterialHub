@@ -25,6 +25,18 @@
       <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="6"><span class="mh-flow-number">07</span><span class="mh-flow-short">{% if lifecycle_is_fa %}تحویل سایت{% else %}Site Issue{% endif %}</span></button>
     </div>
 
+    <div class="mh-quality-thread" role="group" aria-label="Continuous quality assurance controls">
+      <div class="mh-quality-thread-heading"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>CONTINUOUS QUALITY ASSURANCE</span><small>Risk-based QC controls across the full material journey</small></div>
+      <ol>
+        <li><b>01</b><span>Material specification</span></li>
+        <li><b>02</b><span>MR quality review</span></li>
+        <li><b>03</b><span>Pre-PO supplier / ITP review</span></li>
+        <li><b>04</b><span>Source inspection / FAT</span></li>
+        <li><b>05</b><span>Receiving inspection</span></li>
+        <li><b>06</b><span>Release to warehouse &amp; site</span></li>
+      </ol>
+    </div>
+
     <article class="mh-flow-detail" aria-live="polite" aria-atomic="true">
       <div class="mh-flow-detail-top">
         <span class="mh-flow-detail-index">01 / 07</span>
@@ -61,6 +73,15 @@
   #material-lifecycle .mh-flow-stop.is-active .mh-flow-number{border-color:#087f98;background:#e4f9fc;color:#076b80;box-shadow:0 0 0 6px #0e9ab31a;transform:scale(1.08)}
   #material-lifecycle .mh-flow-stop.is-active .mh-flow-short{color:#087f98}
   #material-lifecycle .mh-flow-stop:focus-visible,#material-lifecycle .mh-flow-controls button:focus-visible{outline:3px solid #f59e0b;outline-offset:4px;border-radius:8px}
+  #material-lifecycle .mh-quality-thread{max-width:1050px;margin:-.1rem auto 1.35rem;padding:1rem 1.1rem;border:1px solid #b9e1e2;border-radius:14px;background:linear-gradient(110deg,#effbfa,#f8fcff)}
+  #material-lifecycle .mh-quality-thread-heading{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;color:#087f8c;font-size:.7rem;font-weight:950;letter-spacing:.09em}
+  #material-lifecycle .mh-quality-thread-heading small{margin-left:auto;color:#607782;font-size:.68rem;font-weight:650;letter-spacing:0}
+  #material-lifecycle .mh-quality-thread ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.45rem;margin:.8rem 0 0;padding:0;list-style:none}
+  #material-lifecycle .mh-quality-thread li{display:grid;gap:.28rem;padding:.55rem .6rem;border-left:2px solid #18a2a8;border-radius:0 8px 8px 0;background:#fff;color:#365a66;font-size:.69rem;font-weight:750;line-height:1.45}
+  #material-lifecycle .mh-quality-thread li b{color:#087f98;font-size:.65rem}
+  #material-lifecycle[dir="rtl"] .mh-quality-thread li{border-left:0;border-right:2px solid #18a2a8;border-radius:8px 0 0 8px}
+  @media(max-width:700px){#material-lifecycle .mh-quality-thread ol{grid-template-columns:repeat(3,minmax(0,1fr))}#material-lifecycle .mh-quality-thread-heading small{width:100%;margin-left:0}}
+  @media(max-width:430px){#material-lifecycle .mh-quality-thread{padding:.8rem .65rem}#material-lifecycle .mh-quality-thread ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #material-lifecycle .mh-flow-detail{max-width:920px;margin:0 auto;padding:clamp(1rem,2.5vw,1.7rem);border:1px solid #d5e9ed;border-radius:17px;background:#fff;box-shadow:0 12px 35px #0b52600d;animation:mhFlowReveal .4s ease both}
   #material-lifecycle .mh-flow-detail-top{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
   #material-lifecycle .mh-flow-detail-index{color:#087f98;font-size:.72rem;font-weight:950;letter-spacing:.08em}
