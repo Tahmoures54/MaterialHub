@@ -91,6 +91,16 @@ def api_create_material_requisitions():
             mr = MaterialRequisition.from_dict(row, current_user.company_name, user_id=current_user.id)
             mr.added_by = current_user.full_name
             mr.edited_by = current_user.full_name
+            if material.inspection_required or material.certificate_required:
+                mr.quality_status = 'pending'
+                requirements = []
+                if material.inspection_required:
+                    requirements.append('QC inspection plan and acceptance criteria')
+                if material.certificate_required:
+                    requirements.append('Required material certificates and traceability documents')
+                if material.heat_control:
+                    requirements.append('Heat number and material test report traceability')
+                mr.quality_requirements = '; '.join(requirements)
             mr.created_at = datetime.datetime.utcnow()
             db.session.add(mr)
             new_mrs.append(mr)
