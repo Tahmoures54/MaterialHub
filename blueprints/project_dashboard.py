@@ -62,7 +62,7 @@ def dashboard():
             if company is None or company.admin_user_id != current_user.id:
                 abort(403)
             try:
-                totp_secret/ = pyotp.random_base32()
+                totp_secret = pyotp.random_base32()
                 totp_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(
                     name=add_user_form.new_email.data,
                     issuer_name="MaterialHub"
