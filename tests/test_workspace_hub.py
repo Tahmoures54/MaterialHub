@@ -1,4 +1,4 @@
-"""Tests for the seven-stage hub and Company Admin-only team tools."""
+"""Tests for the role-focused workspace and Company Admin onboarding."""
 from models import AccessLevel, User, CompanyRegistry
 from extensions import db
 
@@ -47,7 +47,7 @@ def test_workspace_hub_is_a_simple_action_center(client, app):
     response = client.get("/workspace/")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert "What would you like to do today?" in html
+    assert "Welcome, Workspace Tester" in html
     assert "Your work" in html
     assert "Material Requisitions" in html
     assert "Purchase Orders" in html
