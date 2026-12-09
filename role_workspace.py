@@ -1,13 +1,7 @@
-from flask import Blueprint, render_template, redirect, url_for, jsonify, abort
+from flask import Blueprint, render_template, redirect, url_for, abort
 from flask_login import current_user, login_required
-from datetime import date
 
-from models import (
-    MaterialRequisition, PurchaseOrder, SupplierMaterial, Delivery,
-    WarehouseInventory, QualityControl, Tender, User, Project, AccessLevel,
-    ApprovalStatus, PurchaseOrderStatus, DeliveryStatus, InspectionStatus,
-    WorkflowStatus, Bid, TenderStatus, CompanyRegistry,
-)
+from models import User, Project, MaterialRequisition, PurchaseOrder, WarehouseInventory, CompanyRegistry
 
 role_workspace_bp = Blueprint("role_workspace", __name__, url_prefix="/workspace")
 
@@ -20,6 +14,7 @@ ROLE_ALIASES = {
     "quality": "quality", "qc": "quality", "qa": "quality",
     "supplier": "supplier", "supply manager": "supply_manager", "supply_manager": "supply_manager", "vendor": "supplier",
 }
+
 
 def normalize_role(value):
     key = str(getattr(value, "value", value) or "").strip().lower().replace("-", " ").replace("_", " ")
@@ -92,120 +87,6 @@ def company_setup_snapshot():
     }
 
 
-def workspace_kpis(role):
-    today = date.today()
-    total_mrs = _safe_count(lambda: _company_query(MaterialRequisition).count())
-    pending_mrs = _safe_count(lambda: _company_query(MaterialRequisition).filter(
-        MaterialRequisition.status == ApprovalStatus.pending).count())
-    overdue_mrs = _safe_count(lambda: _company_query(MaterialRequisition).filter(
-        MaterialRequisition.required_date < today,
-        MaterialRequisition.status != ApprovalStatus.rejected).count())
-    open_pos = _safe_count(lambda: _company_query(PurchaseOrder).filter(
-        PurchaseOrder.status.in_([PurchaseOrderStatus.pending, PurchaseOrderStatus.issued])).count())
-    delayed_deliveries = _safe_count(lambda: _company_query(Delivery).filter(
-        Delivery.status == DeliveryStatus.delayed).count())
-    in_transit_deliveries = _safe_count(lambda: _company_query(Delivery).filter(
-        Delivery.status == DeliveryStatus.in_transit).count())
-    pending_receipts = _safe_count(lambda: _company_query(Delivery).filter(
-        Delivery.status == DeliveryStatus.delivered).count())
-    inventory_lines = _safe_count(lambda: _company_query(WarehouseInventory).count())
-    pending_qc = _safe_count(lambda: _company_query(QualityControl).filter(
-        QualityControl.status == InspectionStatus.pending).count())
-    failed_qc = _safe_count(lambda: _company_query(QualityControl).filter(
-        QualityControl.status == InspectionStatus.failed).count())
-    open_tenders = _safe_count(lambda: _company_query(Tender).filter(
-        Tender.status == TenderStatus.open).count())
-    supplier_query = User.query.filter_by(access_level=AccessLevel.supplier)
-    user_query = User.query
-    if not getattr(current_user, "is_admin", False):
-        supplier_query = supplier_query.filter(User.company_id == current_user.company_id)
-        user_query = user_query.filter(User.company_id == current_user.company_id)
-    suppliers = _safe_count(lambda: supplier_query.count())
-    users = _safe_count(lambda: user_query.count())
-    pending_warehouse = _safe_count(lambda: _company_query(WarehouseInventory).filter(
-        WarehouseInventory.workflow_status == WorkflowStatus.warehouse).count())
-
-    # Supplier-centric metrics (ownership by supplier_id / user_id, not company_name)
-    supplier_materials = _safe_count(lambda: SupplierMaterial.query.filter_by(
-        user_id=current_user.id).count())
-    supplier_open_pos = _safe_count(lambda: PurchaseOrder.query.filter(
-        PurchaseOrder.supplier_id == current_user.id,
-        PurchaseOrder.status.in_([PurchaseOrderStatus.pending, PurchaseOrderStatus.issued]),
-    ).count())
-    supplier_open_tenders = _safe_count(lambda: Tender.query.filter_by(
-        status=TenderStatus.open).count())
-    supplier_bids = _safe_count(lambda: Bid.query.filter_by(
-        supplier_id=current_user.id).count())
-    supplier_deliveries = _safe_count(lambda: Delivery.query.join(
-        PurchaseOrder, Delivery.order_id == PurchaseOrder.id
-    ).filter(PurchaseOrder.supplier_id == current_user.id).count())
-
-    mapping = {
-        "company_admin": [
-            ("Company Users", users),
-            ("Suppliers", suppliers),
-            ("Open Purchase Orders", open_pos),
-            ("Pending Inspections", pending_qc),
-        ],
-        "project_manager": [
-            ("Pending Approvals", pending_mrs),
-            ("Overdue Requisitions", overdue_mrs),
-            ("Open Purchase Orders", open_pos),
-            ("Delayed Deliveries", delayed_deliveries),
-        ],
-        "engineering": [
-            ("Pending MR Reviews", pending_mrs),
-            ("Overdue Need Dates", overdue_mrs),
-            ("Total Material Requisitions", total_mrs),
-            ("Company Projects", _safe_count(lambda: _company_query(Project).count())),
-        ],
-        "procurement": [
-            ("Pending Requisitions", pending_mrs),
-            ("Open Purchase Orders", open_pos),
-            ("RFQs / Tenders", open_tenders),
-            ("Delayed Deliveries", delayed_deliveries),
-        ],
-        "delivery": [
-            ("In Transit", in_transit_deliveries),
-            ("Delayed Deliveries", delayed_deliveries),
-            ("Open Purchase Orders", open_pos),
-            ("Delivery Records", _safe_count(lambda: _company_query(Delivery).count())),
-        ],
-        "warehouse": [
-            ("Inventory Records", inventory_lines),
-            ("Delivered Shipments", pending_receipts),
-            ("Awaiting Warehouse Processing", pending_warehouse),
-            ("Pending Inspections", pending_qc),
-        ],
-        "quality": [
-            ("Pending Inspections", pending_qc),
-            ("Failed Inspections", failed_qc),
-            ("Delayed Deliveries", delayed_deliveries),
-            ("Inventory Records", inventory_lines),
-        ],
-        "supplier": [
-            ("Listed Materials", supplier_materials),
-            ("Open Tenders", supplier_open_tenders),
-            ("Assigned POs", supplier_open_pos),
-            ("My Bids", supplier_bids),
-        ],
-        "supply_manager": [
-            ("Listed Materials", supplier_materials),
-            ("Open Tenders", supplier_open_tenders),
-            ("Assigned POs", supplier_open_pos),
-            ("My Bids", supplier_bids),
-        ],
-        "admin": [
-            ("Users", users),
-            ("Suppliers", suppliers),
-            ("Open Purchase Orders", open_pos),
-            ("Pending Inspections", pending_qc),
-        ],
-    }
-    # supplier_deliveries reserved for future KPI expansion
-    _ = supplier_deliveries
-    return [{"label": label, "value": value} for label, value in mapping.get(role, mapping["project_manager"])]
-
 
 STAGE_DASHBOARDS = {
     "material-coding": {
@@ -222,8 +103,7 @@ STAGE_DASHBOARDS = {
         "subtitle": "Translate project engineering requirements into a clear, traceable demand.",
         "purpose": "Prepare the material scope and supporting information before formal requisition and procurement.",
         "actions": [
-            {"label": "Open Engineering / Project Workspace", "endpoint": "project_dashboard.dashboard", "description": "Review project setup and assigned responsibilities."},
-            {"label": "Open Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Continue from demand preparation to an MR."},
+            {"label": "Open Engineering Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Prepare, import and track engineering material demand."},
         ],
         "template": "dashboard/stages/engineering_demand.html",
     },
@@ -321,10 +201,3 @@ def team_management():
 def role(role):
     """Retire the old role dashboards; all authenticated users enter the stage hub."""
     return redirect(url_for("role_workspace.my_workspace"))
-
-
-@role_workspace_bp.get("/api/kpis")
-@login_required
-def api_kpis():
-    role = user_role()
-    return jsonify({"role": role, "kpis": workspace_kpis(role)})
