@@ -81,8 +81,8 @@
     const center=current.left+current.width/2-rail.left;
     token.style.left=(center/rail.width*100)+'%';
     const start=first.left+first.width/2-rail.left;
-    progress.style.left=(start/rail.width*100)+'%';
-    progress.style.width=Math.max(0,(center-start)/rail.width*100)+'%';
+    progress.style.left=(Math.min(start,center)/rail.width*100)+'%';
+    progress.style.width=(Math.abs(center-start)/rail.width*100)+'%';
   }
   function stop(){if(timer){clearInterval(timer);timer=null;}}
   function start(){stop();if(!paused&&!reduced.matches) timer=window.setInterval(()=>showStep(active+1),2600);}
