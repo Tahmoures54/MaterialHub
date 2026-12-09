@@ -79,7 +79,7 @@ def dashboard():
                     access_level=AccessLevel[add_user_form.new_access_level.data],
                     totp_secret=User.encrypt_totp_secret(totp_secret),
                     qr_code_base64=None,
-                    totp_confirmed=False,
+                    totp_confirmed=True,
                     is_admin=False,
                     is_company_admin=False,
                     store_name=None,
