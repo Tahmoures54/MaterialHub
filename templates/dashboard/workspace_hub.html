@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Workspace | MaterialHub{% endblock %}
+{% block content %}
+<style>
+.mh-hub{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,34px) 14px 48px}
+.mh-hub-hero{padding:clamp(22px,4vw,36px);border-radius:20px;background:linear-gradient(125deg,#0f766e,#155e75);color:#fff;margin-bottom:22px}
+.mh-hub-hero h1{margin:0 0 8px;font-size:clamp(1.55rem,4vw,2.1rem);letter-spacing:-.03em}
+.mh-hub-hero p{margin:0;max-width:720px;color:rgba(255,255,255,.86);line-height:1.65}
+.mh-hub-kicker{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#a5f3fc;margin-bottom:9px}
+.mh-stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.mh-stage-card{display:flex;align-items:flex-start;gap:15px;min-width:0;padding:19px;border:1px solid #dce7ec;border-radius:16px;background:#fff;color:#0f172a;text-decoration:none;box-shadow:0 5px 18px rgba(15,23,42,.035);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.mh-stage-card:hover{transform:translateY(-2px);border-color:#67b8c5;box-shadow:0 12px 25px rgba(15,23,42,.08);color:#0f172a}
+.mh-stage-number{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e6f5f7;color:#0e7490;font-weight:850;font-size:.95rem}
+.mh-stage-copy{min-width:0}.mh-stage-copy strong{display:block;font-size:.98rem;margin:1px 0 6px}.mh-stage-copy span{display:block;color:#64748b;font-size:.82rem;line-height:1.55}
+.mh-stage-arrow{margin-left:auto;color:#0e7490;font-size:1.2rem;padding-top:7px}
+.mh-hub-foot{margin-top:18px;color:#64748b;font-size:.8rem;line-height:1.6}
+[data-theme="dark"] .mh-stage-card{background:#111c2c;border-color:#334155;color:#e2e8f0}
+[data-theme="dark"] .mh-stage-card:hover{color:#fff}
+[data-theme="dark"] .mh-stage-copy span,[data-theme="dark"] .mh-hub-foot{color:#9fb0c3}
+[data-theme="dark"] .mh-stage-number{background:#123b49;color:#a5f3fc}
+@media(min-width:760px){.mh-stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.mh-stage-grid{grid-template-columns:1fr}.mh-stage-card{padding:16px}.mh-stage-number{flex-basis:38px;height:38px}}
+@media(prefers-reduced-motion:reduce){.mh-stage-card{transition:none}.mh-stage-card:hover{transform:none}}
+</style>
+<main class="mh-hub">
+  <header class="mh-hub-hero">
+    <div class="mh-hub-kicker">Your workspace</div>
+    <h1>Welcome to MaterialHub{% if current_user.is_authenticated and current_user.full_name %}, {{ current_user.full_name|e }}{% endif %}</h1>
+    <p>Choose a stage to open its dedicated workspace. Follow materials from coding and engineering demand through purchasing, delivery, receiving and warehouse issue.</p>
+  </header>
+  <section class="mh-stage-grid" aria-label="Seven material workflow stages">
+    {% for item in stages %}
+    <a class="mh-stage-card" href="{{ url_for('role_workspace.stage_dashboard', stage_slug=item.slug) }}">
+      <span class="mh-stage-number">{{ item.number }}</span>
+      <span class="mh-stage-copy"><strong>{{ item.title }}</strong><span>{{ item.subtitle }}</span></span>
+      <span class="mh-stage-arrow" aria-hidden="true">→</span>
+    </a>
+    {% endfor %}
+  </section>
+  <p class="mh-hub-foot">Your access to individual operations is still governed by your account role and company permissions.</p>
+</main>
+{% endblock %}

@@ -370,7 +370,8 @@ def create_app(config_name=None):
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        return redirect(url_for('control_center.dashboard'))
+        # Keep the legacy dashboard URL aligned with the new seven-stage entry point.
+        return redirect(url_for('role_workspace.my_workspace'))
 
     @app.route('/getting-started')
     def getting_started_alias():

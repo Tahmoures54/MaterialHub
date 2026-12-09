@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ stage.title }} | MaterialHub{% endblock %}
+{% block content %}
+<style>
+.mh-stage-page{max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,34px) 14px 48px}
+.mh-stage-head{padding:clamp(22px,4vw,34px);border-radius:18px;background:linear-gradient(125deg,#0f766e,#155e75);color:#fff}
+.mh-stage-index{font-size:.74rem;letter-spacing:.12em;font-weight:800;color:#a5f3fc;text-transform:uppercase}
+.mh-stage-head h1{margin:9px 0 8px;font-size:clamp(1.5rem,4vw,2rem);letter-spacing:-.03em}
+.mh-stage-head p{margin:0;max-width:760px;line-height:1.65;color:rgba(255,255,255,.88)}
+.mh-stage-purpose{margin:18px 0;padding:19px 21px;border:1px solid #dce7ec;border-radius:15px;background:#fff}
+.mh-stage-purpose h2{margin:0 0 7px;font-size:1rem;color:#0f172a}
+.mh-stage-purpose p{margin:0;color:#64748b;line-height:1.65;font-size:.88rem}
+.mh-stage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mh-stage-action{display:block;padding:18px;border:1px solid #dce7ec;border-radius:15px;background:#fff;text-decoration:none;color:#0f172a}
+.mh-stage-action:hover{border-color:#67b8c5;box-shadow:0 8px 20px rgba(15,23,42,.06);color:#0f172a}
+.mh-stage-action strong{display:block;margin-bottom:6px}
+.mh-stage-action span{display:block;color:#64748b;font-size:.82rem;line-height:1.5}
+.mh-stage-back{display:inline-flex;margin-top:20px;padding:10px 14px;border:1px solid #cbd5e1;border-radius:10px;color:#0e7490;text-decoration:none;font-weight:700;font-size:.84rem}
+[data-theme="dark"] .mh-stage-purpose,[data-theme="dark"] .mh-stage-action{background:#111c2c;border-color:#334155;color:#e2e8f0}
+[data-theme="dark"] .mh-stage-purpose h2{color:#e2e8f0}
+[data-theme="dark"] .mh-stage-purpose p,[data-theme="dark"] .mh-stage-action span{color:#9fb0c3}
+@media(max-width:600px){.mh-stage-actions{grid-template-columns:1fr}}
+</style>
+<main class="mh-stage-page">
+  <header class="mh-stage-head">
+    <div class="mh-stage-index">Stage {{ stage.number }} of 07</div>
+    <h1>{{ stage.title }}</h1>
+    <p>{{ stage.subtitle }}</p>
+  </header>
+  <section class="mh-stage-purpose">
+    <h2>What happens in this stage?</h2>
+    <p>{{ stage.purpose }}</p>
+  </section>
+  <section class="mh-stage-actions" aria-label="Stage actions">
+    {% for action in stage.actions %}
+    <a class="mh-stage-action" href="{{ url_for(action.endpoint) }}">
+      <strong>{{ action.label }} →</strong>
+      <span>{{ action.description }}</span>
+    </a>
+    {% endfor %}
+  </section>
+  <a class="mh-stage-back" href="{{ url_for('role_workspace.my_workspace') }}">← Back to all seven stages</a>
+</main>
+{% endblock %}

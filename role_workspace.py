@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, jsonify
+from flask import Blueprint, render_template, redirect, url_for, jsonify, abort
 from flask_login import current_user, login_required
 from datetime import date
 
@@ -221,18 +221,102 @@ def workspace_kpis(role):
     return [{"label": label, "value": value} for label, value in mapping.get(role, mapping["project_manager"])]
 
 
+STAGE_DASHBOARDS = {
+    "material-coding": {
+        "number": "01", "title": "Material Coding System",
+        "subtitle": "Build and maintain a consistent, reusable material catalogue for your projects.",
+        "purpose": "Find standard materials, review technical attributes and add approved items to your company library.",
+        "actions": [
+            {"label": "Open Material Catalogue", "endpoint": "material_master.catalog", "description": "Browse and manage coded materials."},
+        ],
+        "template": "dashboard/stages/material_coding.html",
+    },
+    "engineering-demand": {
+        "number": "02", "title": "Engineering Demand",
+        "subtitle": "Translate project engineering requirements into a clear, traceable demand.",
+        "purpose": "Prepare the material scope and supporting information before formal requisition and procurement.",
+        "actions": [
+            {"label": "Open Engineering / Project Workspace", "endpoint": "project_dashboard.dashboard", "description": "Review project setup and assigned responsibilities."},
+            {"label": "Open Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Continue from demand preparation to an MR."},
+        ],
+        "template": "dashboard/stages/engineering_demand.html",
+    },
+    "material-requisition": {
+        "number": "03", "title": "Material Requisition (MR)",
+        "subtitle": "Create, import, review and track formal material requisitions.",
+        "purpose": "Keep quantities, required dates, priorities and approval status visible to the responsible teams.",
+        "actions": [
+            {"label": "Manage Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Open the MR register and workflow."},
+        ],
+        "template": "dashboard/stages/material_requisition.html",
+    },
+    "technical-review-po": {
+        "number": "04", "title": "Technical Review & Purchase Orders",
+        "subtitle": "Move approved demand through technical review, sourcing and purchase-order control.",
+        "purpose": "Coordinate tendering, supplier selection, purchase orders and procurement follow-up.",
+        "actions": [
+            {"label": "Purchase Orders", "endpoint": "purchase_order.purchase_order", "description": "Open the purchase-order workspace."},
+            {"label": "Tenders & Supplier Bids", "endpoint": "purchase_order.manage_tenders", "description": "Review sourcing events and supplier bids."},
+            {"label": "PO Register", "endpoint": "purchase_order.get_purchase_orders", "description": "Track issued and pending purchase orders."},
+        ],
+        "template": "dashboard/stages/technical_review_po.html",
+    },
+    "delivery": {
+        "number": "05", "title": "Delivery",
+        "subtitle": "Track dispatches, shipments, expected dates and delivery exceptions.",
+        "purpose": "Give procurement, logistics and the receiving team a shared view of material movement.",
+        "actions": [
+            {"label": "Delivery Overview", "endpoint": "delivery.delivery_order", "description": "Open the delivery workspace."},
+            {"label": "Track Deliveries", "endpoint": "delivery.get_deliveries", "description": "Review shipment records and status."},
+            {"label": "Record a Delivery", "endpoint": "delivery.create_delivery", "description": "Register a new delivery event."},
+        ],
+        "template": "dashboard/stages/delivery.html",
+    },
+    "receiving-qc": {
+        "number": "06", "title": "Receiving & Quality Control",
+        "subtitle": "Verify delivered quantities, record receipt documents and inspect material quality.",
+        "purpose": "Connect packing lists and goods receipts with inspection results and non-conformance handling.",
+        "actions": [
+            {"label": "Goods Receiving", "endpoint": "warehouse.warehouse_operations", "description": "Open receiving and goods-receipt operations."},
+            {"label": "Quality Control", "endpoint": "quality_control.quality_control", "description": "Review inspections and quality records."},
+        ],
+        "template": "dashboard/stages/receiving_qc.html",
+    },
+    "warehouse-issue": {
+        "number": "07", "title": "Warehouse & Issue",
+        "subtitle": "Control available stock, storage locations, traceability and material issue.",
+        "purpose": "Maintain an accurate inventory balance and record every issue or transfer.",
+        "actions": [
+            {"label": "Warehouse Operations", "endpoint": "warehouse.warehouse_operations", "description": "Receive, locate, transfer and issue materials."},
+            {"label": "Warehouse Reports", "endpoint": "warehouse.warehouse_reports", "description": "Review stock and warehouse activity reports."},
+        ],
+        "template": "dashboard/stages/warehouse_issue.html",
+    },
+}
+
+
 @role_workspace_bp.get("/")
 @login_required
 def my_workspace():
-    role = user_role()
-    # Guide the explicitly assigned Company Admin to team setup before the main workspace.
-    if role in ("company_admin", "supply_manager") and not getattr(current_user, "is_admin", False):
-        team_count = _safe_count(lambda: User.query.filter_by(
-            company_name=current_user.company_name
-        ).count())
-        if team_count <= 1:
-            return redirect(url_for("project_dashboard.dashboard"))
-    return redirect(url_for("role_workspace.role", role=role))
+    """A simple, seven-stage entry point shown after every successful sign-in."""
+    return render_template(
+        "dashboard/workspace_hub.html",
+        stages=[
+            {"slug": slug, "number": item["number"], "title": item["title"], "subtitle": item["subtitle"]}
+            for slug, item in STAGE_DASHBOARDS.items()
+        ],
+        workspace_role=user_role(),
+    )
+
+
+@role_workspace_bp.get("/stages/<stage_slug>")
+@login_required
+def stage_dashboard(stage_slug):
+    """Render one of the seven independent, authenticated stage dashboards."""
+    stage = STAGE_DASHBOARDS.get(stage_slug)
+    if stage is None:
+        abort(404)
+    return render_template(stage["template"], stage=stage)
 
 
 @role_workspace_bp.get("/<role>")
