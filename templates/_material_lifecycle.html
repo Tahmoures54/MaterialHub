@@ -5,6 +5,45 @@
     <h2 id="mh-lifecycle-title">{% if lifecycle_is_fa %}یک مسیر متریال؛ هفت مرحله پیوسته{% else %}One material journey. Seven connected stages.{% endif %}</h2>
     <p>{% if lifecycle_is_fa %}این تنها مدل رسمی چرخه متریال در MaterialHub است. نمونه‌ها ممکن است فقط بخشی از تراکنش‌ها یا نقاط کنترل را نمایش دهند؛ نه چرخه‌ای با تعداد مراحل متفاوت.{% else %}This is MaterialHub's single lifecycle model. Examples may highlight selected transactions or control points, but they do not define a different stage count.{% endif %}</p>
   </header>
+  <div class="mh-lifecycle-motion" aria-label="{% if lifecycle_is_fa %}نمای متحرک مسیر هفت مرحله‌ای کالا{% else %}Animated seven-stage material journey{% endif %}">
+    <div class="mh-lifecycle-motion-copy">
+      <span class="mh-lifecycle-motion-kicker">{% if lifecycle_is_fa %}مسیر یک کالا در MaterialHub{% else %}FOLLOW ONE MATERIAL{% endif %}</span>
+      <strong>{% if lifecycle_is_fa %}از تعریف کالا تا تحویل به سایت{% else %}From material identity to site issue{% endif %}</strong>
+      <p>{% if lifecycle_is_fa %}مراحل را به‌ترتیب ببینید؛ هر مرحله اطلاعات مرحله قبل را کامل می‌کند.{% else %}Watch one material move through each handoff, with its record carried forward at every stage.{% endif %}</p>
+    </div>
+    <div class="mh-lifecycle-motion-track" aria-hidden="true">
+      <span class="mh-lifecycle-motion-line"></span>
+      <span class="mh-lifecycle-motion-progress"></span>
+      <span class="mh-lifecycle-motion-token"><i class="fas fa-box"></i></span>
+      <span class="mh-lifecycle-motion-stop"><b>01</b><small>{% if lifecycle_is_fa %}کدینگ{% else %}Code{% endif %}</small></span>
+      <span class="mh-lifecycle-motion-stop"><b>02</b><small>{% if lifecycle_is_fa %}نیاز{% else %}Demand{% endif %}</small></span>
+      <span class="mh-lifecycle-motion-stop"><b>03</b><small>{% if lifecycle_is_fa %}درخواست{% else %}MR{% endif %}</small></span>
+      <span class="mh-lifecycle-motion-stop"><b>04</b><small>{% if lifecycle_is_fa %}خرید{% else %}PO{% endif %}</small></span>
+      <span class="mh-lifecycle-motion-stop"><b>05</b><small>{% if lifecycle_is_fa %}حمل{% else %}Delivery{% endif %}</small></span>
+      <span class="mh-lifecycle-motion-stop"><b>06</b><small>{% if lifecycle_is_fa %}کنترل{% else %}QC{% endif %}</small></span>
+      <span class="mh-lifecycle-motion-stop"><b>07</b><small>{% if lifecycle_is_fa %}انبار{% else %}Issue{% endif %}</small></span>
+    </div>
+  </div>
+  <style>
+    .mh-lifecycle-motion{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,1.8fr);gap:1.35rem;align-items:center;margin:1.35rem 0 1.15rem;padding:1.15rem 1.25rem;border:1px solid #ccebf0;border-radius:15px;background:linear-gradient(110deg,#f0fdff 0%,#fff 72%);overflow:hidden}
+    .mh-lifecycle-motion-copy{min-width:0}.mh-lifecycle-motion-kicker{display:block;margin-bottom:.35rem;color:#0e7490;font-size:.66rem;font-weight:900;letter-spacing:.09em}
+    .mh-lifecycle-motion-copy strong{display:block;color:#0f3345;font-size:.98rem;font-weight:850;line-height:1.35}
+    .mh-lifecycle-motion-copy p{margin:.35rem 0 0;color:#64748b;font-size:.76rem;line-height:1.55}
+    .mh-lifecycle-motion-track{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;min-height:74px;isolation:isolate}
+    .mh-lifecycle-motion-line,.mh-lifecycle-motion-progress{position:absolute;z-index:-1;top:21px;left:7.14%;right:7.14%;height:3px;border-radius:9px;background:#d5e8ed}
+    .mh-lifecycle-motion-progress{right:auto;width:0;background:#0891b2;transition:width .65s ease}
+    .mh-lifecycle-motion-stop{display:flex;align-items:center;flex-direction:column;gap:.38rem;min-width:0;color:#64748b;text-align:center}
+    .mh-lifecycle-motion-stop b{display:grid;place-items:center;width:34px;height:34px;border:2px solid #cbdde3;border-radius:50%;background:#fff;color:#64748b;font-size:.66rem;font-weight:900;transition:all .35s ease}
+    .mh-lifecycle-motion-stop small{font-size:.64rem;font-weight:750;white-space:nowrap}
+    .mh-lifecycle-motion-stop.is-active b{border-color:#0891b2;background:#e0f7fa;color:#0e7490;box-shadow:0 0 0 5px rgba(8,145,178,.12);transform:scale(1.08)}
+    .mh-lifecycle-motion-stop.is-active small{color:#0e7490}
+    .mh-lifecycle-motion-token{position:absolute;z-index:2;top:-2px;left:0;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#0e7490;color:#fff;font-size:.58rem;box-shadow:0 2px 8px rgba(8,47,73,.25);transform:translateX(-50%);transition:left .65s cubic-bezier(.2,.8,.2,1)}
+    .mh-lifecycle-stage{transition:border-color .35s ease,background .35s ease,box-shadow .35s ease}
+    .mh-lifecycle-stage.is-active{border-color:#67c9d8!important;background:linear-gradient(145deg,#f0fdff,#fff)!important;box-shadow:0 7px 20px rgba(8,145,178,.11)!important}
+    @media(max-width:760px){.mh-lifecycle-motion{grid-template-columns:1fr;gap:.9rem}.mh-lifecycle-motion-copy p{max-width:560px}}
+    @media(max-width:480px){.mh-lifecycle-motion{padding:.95rem .7rem}.mh-lifecycle-motion-track{min-height:68px}.mh-lifecycle-motion-line,.mh-lifecycle-motion-progress{top:18px}.mh-lifecycle-motion-stop b{width:29px;height:29px;font-size:.6rem}.mh-lifecycle-motion-stop small{font-size:.56rem}.mh-lifecycle-motion-token{top:-1px;width:17px;height:17px;font-size:.52rem}}
+    @media(prefers-reduced-motion:reduce){.mh-lifecycle-motion-stop b,.mh-lifecycle-motion-progress,.mh-lifecycle-motion-token,.mh-lifecycle-stage{transition:none!important}}
+  </style>
   <ol class="mh-lifecycle-grid">
     <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">01</span><div><h3>{% if lifecycle_is_fa %}کدگذاری متریال{% else %}Material Coding System{% endif %}</h3><p>{% if lifecycle_is_fa %}برای هر کالا، شناسه‌ای استاندارد، یکتا و قابل جست‌وجو تعریف کنید.{% else %}Define a consistent, searchable identity for every material.{% endif %}</p></div></li>
     <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">02</span><div><h3>{% if lifecycle_is_fa %}نیاز مهندسی{% else %}Engineering Demand{% endif %}</h3><p>{% if lifecycle_is_fa %}مشخصات، مقدار، پروژه و تاریخ موردنیاز را روشن کنید.{% else %}Establish the project scope, specification, quantity and required date.{% endif %}</p></div></li>
@@ -15,3 +54,46 @@
     <li class="mh-lifecycle-stage"><span class="mh-lifecycle-number">07</span><div><h3>{% if lifecycle_is_fa %}انبار و تحویل به محل اجرا{% else %}Warehouse & Issue to Site{% endif %}</h3><p>{% if lifecycle_is_fa %}موجودی پذیرفته‌شده، محل نگهداری و خروج کنترل‌شده به سایت را ثبت کنید.{% else %}Record accepted stock, its location and controlled issue to site teams.{% endif %}</p></div></li>
   </ol>
 </section>
+<script>
+(function(){
+  const root=document.getElementById('material-lifecycle');
+  if(!root || root.dataset.motionReady==='1') return;
+  root.dataset.motionReady='1';
+  const stops=Array.from(root.querySelectorAll('.mh-lifecycle-motion-stop'));
+  const stages=Array.from(root.querySelectorAll('.mh-lifecycle-stage'));
+  const progress=root.querySelector('.mh-lifecycle-motion-progress');
+  const token=root.querySelector('.mh-lifecycle-motion-token');
+  const track=root.querySelector('.mh-lifecycle-motion-track');
+  if(stops.length!==7 || stages.length!==7 || !progress || !token || !track) return;
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let active=0,timer=null,paused=false;
+  function showStep(next){
+    active=(next+7)%7;
+    stops.forEach((stop,i)=>stop.classList.toggle('is-active',i===active));
+    stages.forEach((stage,i)=>{
+      stage.classList.toggle('is-active',i===active);
+      if(i===active) stage.setAttribute('aria-current','step');
+      else stage.removeAttribute('aria-current');
+    });
+    const first=stops[0].getBoundingClientRect();
+    const current=stops[active].getBoundingClientRect();
+    const rail=track.getBoundingClientRect();
+    const center=current.left+current.width/2-rail.left;
+    token.style.left=(center/rail.width*100)+'%';
+    const start=first.left+first.width/2-rail.left;
+    progress.style.left=(start/rail.width*100)+'%';
+    progress.style.width=Math.max(0,(center-start)/rail.width*100)+'%';
+  }
+  function stop(){if(timer){clearInterval(timer);timer=null;}}
+  function start(){stop();if(!paused&&!reduced.matches) timer=window.setInterval(()=>showStep(active+1),2600);}
+  root.addEventListener('mouseenter',()=>{paused=true;stop();});
+  root.addEventListener('mouseleave',()=>{paused=false;start();});
+  root.addEventListener('focusin',()=>{paused=true;stop();});
+  root.addEventListener('focusout',event=>{if(!root.contains(event.relatedTarget)){paused=false;start();}});
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  if(reduced.addEventListener) reduced.addEventListener('change',()=>reduced.matches?stop():start());
+  window.addEventListener('resize',()=>showStep(active),{passive:true});
+  showStep(0);
+  start();
+})();
+</script>
