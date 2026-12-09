@@ -119,9 +119,10 @@ def test_public_pages_share_one_canonical_seven_stage_lifecycle(client):
             "Delivery", "Receiving & Quality Control (QC)", "Warehouse & Issue to Site",
         ),
         "/help/user-guide/fa": (
-            "کدگذاری متریال", "نیاز مهندسی", "درخواست متریال (MR)",
-            "بررسی فنی و سفارش خرید", "حمل و تحویل",
-            "دریافت و کنترل کیفیت (QC)", "انبار و تحویل به محل اجرا",
+            "سیستم کدینگ متریال", "تعریف نیاز توسط مهندسی",
+            "درخواست متریال (MR)", "بررسی فنی و سفارش خرید (PO)",
+            "حمل و تحویل", "دریافت و کنترل کیفیت (QC)",
+            "انبار و تحویل به محل اجرا",
         ),
     }
     for path, stage_names in pages.items():
