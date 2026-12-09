@@ -130,4 +130,5 @@ def test_company_admin_can_add_a_tenant_scoped_team_member(client, app):
         assert member.company_id == company.id
         assert member.is_company_admin is False
         assert member.is_admin is False
+        assert member.totp_confirmed is True
         assert member.access_level == AccessLevel.engineering
