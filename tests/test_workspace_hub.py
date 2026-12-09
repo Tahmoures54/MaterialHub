@@ -59,3 +59,9 @@ def test_each_stage_has_an_independent_dashboard(client, app):
         response = client.get(f"/workspace/stages/{slug}")
         assert response.status_code == 200, slug
     assert client.get("/workspace/stages/not-a-stage").status_code == 404
+
+def test_legacy_dashboard_url_redirects_to_workspace_hub(client, app):
+    _sign_in(client, app)
+    response = client.get("/dashboard", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/workspace/")
