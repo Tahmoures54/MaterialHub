@@ -216,6 +216,26 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
     assert repeat.get_json()["inventory"]["available_qty"] == 8
     assert repeat.get_json()["inventory"]["quarantine_qty"] == 0
 
+    # A later failed re-inspection must revoke the previous release and quarantine stock again.
+    csrf = _csrf(client, app)
+    failed_again = client.patch(
+        f"/quality_control/api/receipt-inspections/{receipt['lines'][0]['id']}",
+        json={"csrf_token": csrf, "status": "failed", "remarks": "Re-inspection failed"},
+    )
+    assert failed_again.status_code == 200, failed_again.get_json()
+    assert failed_again.get_json()["inventory"]["available_qty"] == 0
+    assert failed_again.get_json()["inventory"]["quarantine_qty"] == 8
+
+    _authenticate_session(client, quality)
+    csrf = _csrf(client, app)
+    restored = client.patch(
+        f"/quality_control/api/receipt-inspections/{receipt['lines'][0]['id']}",
+        json={"csrf_token": csrf, "status": "passed", "remarks": "Re-inspection accepted"},
+    )
+    assert restored.status_code == 200, restored.get_json()
+    assert restored.get_json()["inventory"]["available_qty"] == 8
+    assert restored.get_json()["inventory"]["quarantine_qty"] == 0
+
     _authenticate_session(client, warehouse)
     assert client.get("/warehouse/api/inventory").status_code == 200
     assert client.get("/warehouse/api/transactions").status_code == 200
