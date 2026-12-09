@@ -43,13 +43,15 @@
 </style>
 <div class="mh-team-page">
   <section class="mh-team-hero">
-    <div class="mh-team-eyebrow">Company setup · Step 1 of 2</div>
-    <h1>Build your team before work begins</h1>
-    <p>Start by adding the people who will run your material supply process. Assign each person a department role; MaterialHub will take them directly to the workspace for that role when they sign in.</p>
+    <div class="mh-team-eyebrow">Company administration · Team & access</div>
+    <h1>Manage your company team</h1>
+    <p>Add colleagues, assign operational roles and maintain access to your company workspace. Each member is directed to the shared seven-stage workflow when signing in.</p>
     <div class="mh-team-steps">
-      <span class="mh-team-step active">1 · Team and responsibilities</span>
-      <span class="mh-team-step">2 · Start material requests</span>
+      <span class="mh-team-step active">Team members</span>
+      <span class="mh-team-step">Department roles</span>
+      <span class="mh-team-step">Administrator transfer</span>
     </div>
+    <a class="mh-team-button secondary" style="margin-top:16px" href="{{ url_for('role_workspace.my_workspace') }}">← Back to workspace</a>
   </section>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -167,7 +169,7 @@
             </select>
             <button type="submit" onclick="return confirm('Transfer workspace administration? You will lose administrator access immediately.')">Transfer administration</button>
           </form>
-          <a class="mh-team-button" href="{{ url_for('role_workspace.role', role='project_manager') }}">Continue to company dashboard →</a>
+          <a class="mh-team-button" href="{{ url_for('role_workspace.my_workspace') }}">Return to workspace hub →</a>
         </div>
       {% else %}
         <div class="mh-team-note" style="margin-top:18px">Add at least one colleague to activate your company's operational workflow. You can add the remaining roles later.</div>
