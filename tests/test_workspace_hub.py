@@ -81,3 +81,23 @@ def test_company_admin_sees_company_team_entry(client, app):
 def test_non_admin_cannot_open_company_team_management(client, app):
     _sign_in(client, app)
     assert client.get("/workspace/team").status_code == 403
+
+
+
+def test_authenticated_shell_has_no_legacy_sidebar(client, app):
+    _sign_in(client, app)
+    response = client.get("/workspace/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "mh-sidebar" not in html
+    assert "mh-menu" not in html
+
+
+def test_company_admin_can_open_team_management(client, app):
+    with app.app_context():
+        user = User.query.filter_by(company_email="workspace-test@example.com").first()
+        user.is_company_admin = True
+        db.session.commit()
+    response = client.get("/workspace/team", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/project_dashboard/dashboard")
