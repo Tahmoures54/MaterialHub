@@ -77,3 +77,30 @@ def test_material_code_lookup_and_quick_add_live_inside_mr_wizard():
     assert "url:'/api/material-master'" in requisition
     assert "Material Coding System" not in workspace
     assert "STAGE 01" not in workspace
+
+
+def test_quality_assurance_is_a_control_thread_across_all_seven_stages():
+    source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
+    stage_base = (ROOT / "templates" / "dashboard" / "stage_base.html").read_text(encoding="utf-8")
+    lifecycle = (ROOT / "templates" / "_material_lifecycle.html").read_text(encoding="utf-8")
+    for checkpoint in [
+        "Set material criticality", "acceptance criteria", "pre-purchase QC",
+        "source surveillance", "receiving inspection", "quarantined",
+    ]:
+        assert checkpoint.lower() in source.lower()
+    assert "stage.quality_checkpoint" in stage_base
+    assert "CONTINUOUS QUALITY ASSURANCE" in lifecycle
+    assert "Pre-purchase QC Reviews" in source
+
+
+def test_pre_purchase_qc_gate_is_enforced_before_tender_and_po():
+    source = (ROOT / "blueprints" / "purchase_order.py").read_text(encoding="utf-8")
+    qc = (ROOT / "blueprints" / "quality_control.py").read_text(encoding="utf-8")
+    model = (ROOT / "models.py").read_text(encoding="utf-8")
+    migration = (ROOT / "migrations" / "versions" / "20261209_0024_pre_purchase_quality_review.py").read_text(encoding="utf-8")
+    assert "quality_status in ('not_required', 'passed')" in source
+    assert "QC review must pass before a purchase order can be issued." in source
+    assert "/api/material-requisitions/<int:mr_id>/review" in qc
+    assert "tenant_query(MaterialRequisition)" in qc
+    assert "quality_reviewed_at" in model
+    assert "quality_status" in migration
