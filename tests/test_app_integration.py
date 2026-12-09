@@ -72,11 +72,11 @@ def test_workspace_requires_login(client):
     assert response.status_code in (302, 401)
 
 
-def test_unknown_workspace_role_is_normalized():
+def test_legacy_role_dashboard_route_is_retained_only_as_a_redirect():
     app = create_app("testing")
     rules = {rule.rule for rule in app.url_map.iter_rules()}
     assert "/workspace/<role>" in rules
-    assert "/workspace/api/kpis" in rules
+    assert "/workspace/api/kpis" not in rules
     assert "/material_requisitions/" in rules or "/material_requisitions" in rules
     assert "/purchase_order/" in rules or "/purchase_order" in rules
 
