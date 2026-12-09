@@ -34,7 +34,7 @@
   <header class="mh-team-head">
     <div>
       <h1>Company Team & Administration</h1>
-      <p>Invite colleagues, assign operational roles and control access to your company's workspace.</p>
+      <p>Add colleagues, assign operational roles and control access to your company's workspace.</p>
     </div>
     <a class="mh-team-back" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-arrow-left"></i> Back to seven stages</a>
   </header>
@@ -123,7 +123,7 @@
         </table>
       </div>
     </section>
-    <section class="mh-team-card" style="margin-top:16px">
+    <section class="mh-team-card" style="margin-top:16px;grid-column:1 / -1">
       <h2>Company governance</h2>
       <p class="mh-team-muted">Transfer administration only when another trusted colleague is ready to take responsibility. Company closure requests are reviewed separately by MaterialHub.</p>
       <form class="mh-team-inline" method="POST" action="{{ url_for('project_dashboard.transfer_company_admin') }}">
