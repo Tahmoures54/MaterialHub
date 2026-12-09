@@ -105,29 +105,6 @@
     .lp-start-cta{animation:none!important;transition:none!important;background-image:none!important}
     .lp-start-cta::before{animation:none!important;display:none!important}
   }
-  .lp-capabilities { margin:2rem 0 2.25rem; }
-  .lp-capabilities .lp-section-head { max-width:720px;margin-bottom:1.5rem; }
-  .lp-capabilities .lp-section-head h2 { font-size:clamp(1.55rem,3vw,2rem);letter-spacing:-.035em;margin-bottom:.55rem; }
-  .lp-capabilities .lp-section-head p { max-width:650px;line-height:1.7; }
-  .lp-cap-group + .lp-cap-group { margin-top:1.45rem; }
-  .lp-cap-group-title { display:flex;align-items:center;gap:.65rem;margin:0 0 .75rem;color:#334155;font-size:.78rem;font-weight:800;letter-spacing:.055em;text-transform:uppercase; }
-  .lp-cap-group-title:after { content:"";height:1px;flex:1;background:linear-gradient(90deg,#CBD5E1,transparent); }
-  .lp-cap-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem; }
-  .lp-cap { position:relative;min-height:154px;display:flex;flex-direction:column;align-items:flex-start;gap:.75rem;background:linear-gradient(155deg,#fff 0%,#F8FCFD 100%);border:1px solid #DCE7EC;border-radius:16px;padding:1.15rem 1.15rem 1.05rem;text-decoration:none;box-shadow:0 3px 12px rgba(15,23,42,.035);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease; }
-  .lp-cap:before { content:"";position:absolute;inset:0 auto 0 0;width:3px;border-radius:16px 0 0 16px;background:#0891B2;opacity:0;transition:opacity .2s; }
-  .lp-cap:hover { transform:translateY(-4px);border-color:#67D7E8;box-shadow:0 14px 28px rgba(8,47,73,.09); }
-  .lp-cap:hover:before { opacity:1; }
-  .lp-cap-icon { width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:linear-gradient(145deg,#E0F7FA,#F0FDFF);border:1px solid #CFFAFE;color:#0E7490;display:grid;place-items:center;font-size:1.08rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.9); }
-  .lp-cap > div { width:100%; }
-  .lp-cap strong { display:block;color:#0F172A;font-size:.94rem;font-weight:800;margin-bottom:.35rem; }
-  .lp-cap p { margin:0;color:#64748B;font-size:.78rem;line-height:1.6; }
-  .lp-cap-arrow { position:absolute;right:1rem;top:1.2rem;color:#0E7490;font-size:1.05rem;font-weight:800;opacity:.65;transition:transform .2s,opacity .2s; }
-  .lp-cap:hover .lp-cap-arrow { opacity:1;transform:translateX(3px); }
-  .lp-cap-support .lp-cap { min-height:138px;background:#F8FAFC;border-style:dashed; }
-  .lp-cap-support .lp-cap-icon { background:#EFF6FF;border-color:#DBEAFE;color:#2563EB; }
-  .lp-cap:focus-visible { outline:3px solid rgba(8,145,178,.3);outline-offset:3px; }
-  @media(max-width:900px){.lp-cap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:600px){.lp-cap-grid{grid-template-columns:1fr}.lp-cap{min-height:0;padding:1rem}.lp-cap-support .lp-cap{min-height:0}}
   .lp-control { display:grid;grid-template-columns:1.05fr .95fr;gap:1.5rem;background:linear-gradient(145deg,#F0FDFF,#FFFFFF);border:1px solid #CFFAFE;border-radius:16px;padding:1.5rem; }
   .lp-kicker { display:inline-block;color:#0E7490;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5rem; }
   .lp-control h2 { margin:0 0 .5rem;font-size:1.35rem;color:#0F172A; }
@@ -276,34 +253,6 @@
       <div class="lp-sample-total"><strong>1,500 m</strong><span>Total required / ordered</span></div>
     </div>
     <p class="lp-sample-note"><i class="fas fa-info-circle"></i> Illustrative data only — not live customer or project records. Outstanding to warehouse means required quantity minus accepted receipts; it includes both in-transit and not-yet-dispatched material. Here: 420 m = 200 m + 220 m.</p>
-  </section>
-
-  <section class="lp-section lp-capabilities" aria-labelledby="lp-capabilities-title">
-    <div class="lp-section-head">
-      <span class="lp-kicker">Beyond the seven-stage lifecycle</span>
-      <h2 id="lp-capabilities-title">Connected operational modules</h2>
-      <p>One connected workspace for the teams moving materials forward — with clear handoffs, reliable records and visibility from engineering demand to site readiness.</p>
-    </div>
-
-    <div class="lp-cap-group">
-      <h3 class="lp-cap-group-title">Core operations</h3>
-      <div class="lp-cap-grid">
-        <a class="lp-cap" href="{{ url_for('material_requisitions.material_requisitions') }}"><span class="lp-cap-icon"><i class="fas fa-clipboard-list"></i></span><div><strong>Material Requisitions</strong><p>Capture project demand, quantities, required dates, priorities and technical requirements.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-        <a class="lp-cap" href="{{ url_for('purchase_order.purchase_order') }}"><span class="lp-cap-icon"><i class="fas fa-file-invoice-dollar"></i></span><div><strong>Procurement</strong><p>Turn approved demand into purchasing actions and purchase orders, linked to the original request.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-        <a class="lp-cap" href="{{ url_for('delivery.delivery_order') }}"><span class="lp-cap-icon"><i class="fas fa-truck"></i></span><div><strong>Delivery Control</strong><p>Follow inbound shipments, delivery references and expected dates before they affect site work.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-        <a class="lp-cap" href="{{ url_for('warehouse.warehouse_operations') }}"><span class="lp-cap-icon"><i class="fas fa-warehouse"></i></span><div><strong>Warehouse Operations</strong><p>Record receipts, issues, returns and transfers through controlled inventory transactions.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-        <a class="lp-cap" href="{{ url_for('quality_control.quality_control') }}"><span class="lp-cap-icon"><i class="fas fa-shield-alt"></i></span><div><strong>Quality Control & Inspection</strong><p>Check technical compliance before purchase, coordinate source inspection and verify receipts before stock release.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-      </div>
-    </div>
-
-    <div class="lp-cap-group lp-cap-support">
-      <h3 class="lp-cap-group-title">Visibility & productivity tools</h3>
-      <div class="lp-cap-grid">
-        <a class="lp-cap" href="{{ url_for('intelligence.dashboard') }}"><span class="lp-cap-icon"><i class="fas fa-brain"></i></span><div><strong>Material Intelligence</strong><p>Turn operational data into readiness insights, risk signals and practical next actions.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-        <a class="lp-cap" href="{{ url_for('intelligence.traceability') }}"><span class="lp-cap-icon"><i class="fas fa-qrcode"></i></span><div><strong>Material Traceability</strong><p>Follow each material identity across requisitions, purchase orders, deliveries, projects and stock.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-        <a class="lp-cap" href="{{ url_for('intelligence.excel_import') }}"><span class="lp-cap-icon"><i class="fas fa-file-excel"></i></span><div><strong>Excel Import</strong><p>Bring structured project data into MaterialHub and reduce repetitive manual entry.</p></div><span class="lp-cap-arrow" aria-hidden="true">→</span></a>
-      </div>
-    </div>
   </section>
 
   <section class="lp-section">
