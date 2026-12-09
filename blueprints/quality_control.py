@@ -161,3 +161,15 @@ def review_material_requisition_quality(mr_id):
         db.session.rollback()
         logger.exception('Pre-purchase quality review failed')
         return jsonify({'error': 'Failed to update quality review'}), 500
+
+
+@quality_control_bp.route('/material-requisition-reviews')
+@login_required
+def material_requisition_reviews():
+    """Queue of tenant-scoped MR quality reviews awaiting QC disposition."""
+    if current_user.access_level not in (AccessLevel.quality, AccessLevel.project_manager) and not current_user.is_admin:
+        return jsonify({'error': 'Forbidden'}), 403
+    rows = tenant_query(MaterialRequisition).filter(
+        MaterialRequisition.quality_status.in_(('pending', 'failed'))
+    ).order_by(MaterialRequisition.created_at.asc()).limit(200).all()
+    return render_template('quality/material_requisition_reviews.html', requisitions=rows)
