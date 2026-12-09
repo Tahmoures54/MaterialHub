@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
+from flask import Blueprint, render_template, redirect, url_for, flash, request, abort, make_response
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 from models import db, User, AccessLevel, CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent
@@ -26,8 +26,8 @@ def _can_manage_company_team():
 def _same_company(user):
     tenant_id = getattr(current_user, "company_id", None)
     user_tenant_id = getattr(user, "company_id", None)
-    if tenant_id is not None and user_tenant_id is not None:
-        return tenant_id == user_tenant_id
+    if tenant_id is not None:
+        return user_tenant_id == tenant_id
     return user.company_name == current_user.company_name
 
 def generate_qr_code(totp_uri):
@@ -116,14 +116,19 @@ def dashboard():
                 flash('An unexpected error occurred. Please try again.', 'danger')
 
     company_team = tenant_query(User).order_by(User.id.asc()).all()
-    return render_template(
+    response = make_response(render_template(
         'dashboard/company_team.html',
         add_user_form=add_user_form,
         company_team=company_team,
         team_role_choices=add_user_form.new_access_level.choices,
         qr_code=qr_code,
         current_year=datetime.now().year,
-    )
+    ))
+    if qr_code:
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+    return response
 
 
 @project_dashboard_bp.route('/dashboard', methods=['GET'])
