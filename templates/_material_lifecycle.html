@@ -159,7 +159,8 @@
     copy.textContent=stage.copy[lang];
     handoff.textContent=stage.handoff[lang];
     fill.style.width=(active/6*100)+'%';
-    parcel.style.left=(7.14+(active/6*85.72))+'%';
+    if(fa){parcel.style.left='auto';parcel.style.right=(7.14+(active/6*85.72))+'%';}
+    else{parcel.style.right='auto';parcel.style.left=(7.14+(active/6*85.72))+'%';}
     previous.disabled=active===0;
     next.disabled=active===6;
     detail.classList.remove('mh-flow-refresh');
