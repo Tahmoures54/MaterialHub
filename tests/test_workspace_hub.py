@@ -65,3 +65,19 @@ def test_legacy_dashboard_url_redirects_to_workspace_hub(client, app):
     response = client.get("/dashboard", follow_redirects=False)
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/workspace/")
+
+
+
+def test_company_admin_sees_company_team_entry(client, app):
+    with app.app_context():
+        user = User.query.filter_by(company_email="workspace-test@example.com").first()
+        user.is_company_admin = True
+        db.session.commit()
+    response = client.get("/workspace/")
+    assert response.status_code == 200
+    assert b"Manage team &amp; access" in response.data or b"Manage team & access" in response.data
+
+
+def test_non_admin_cannot_open_company_team_management(client, app):
+    _sign_in(client, app)
+    assert client.get("/workspace/team").status_code == 403
