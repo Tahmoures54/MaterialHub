@@ -97,6 +97,7 @@ def dashboard():
                 )
                 flash("Team member added. Share the one-time authenticator QR code with them securely.", "success")
             except IntegrityError as exc:
+                qr_code = None
                 db.session.rollback()
                 logger.warning("Failed to add team member (%s)", type(exc).__name__)
                 if 'company_email' in str(exc).lower():
@@ -106,10 +107,12 @@ def dashboard():
                 else:
                     flash('A database error occurred. Please try again.', 'danger')
             except ValueError as exc:
+                qr_code = None
                 db.session.rollback()
                 logger.warning("Team member validation failed (%s)", type(exc).__name__)
                 flash(f"Invalid input: {exc}", 'danger')
             except Exception:
+                qr_code = None
                 db.session.rollback()
                 logger.exception("Unexpected error adding a team member")
                 flash('An unexpected error occurred. Please try again.', 'danger')
