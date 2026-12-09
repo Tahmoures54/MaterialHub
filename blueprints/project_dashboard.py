@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 from models import db, User, AccessLevel, CompanyRegistry, CompanyDeletionRequest, CompanyAdminAuditEvent
@@ -16,8 +16,11 @@ logger = logging.getLogger(__name__)
 
 
 def _can_manage_company_team():
-    """Only the explicitly assigned tenant administrator manages its team."""
-    return bool(getattr(current_user, "is_company_admin", False))
+    """Only the registry-assigned administrator can manage this tenant\x27s team."""
+    if not getattr(current_user, "is_company_admin", False) or not current_user.company_id:
+        return False
+    company = CompanyRegistry.query.filter_by(id=current_user.company_id).first()
+    return bool(company and company.admin_user_id == current_user.id)
 
 
 def _same_company(user):
@@ -39,103 +42,100 @@ def generate_qr_code(totp_uri):
     buffered.close()
     return qr_code
 
-@project_dashboard_bp.route('/dashboard', methods=['GET', 'POST'])
+@project_dashboard_bp.route('/team', methods=['GET', 'POST'])
 @login_required
 def dashboard():
-    """Render the project dashboard and handle team management."""
+    """Company Admin's focused team and access-management page."""
     if not _can_manage_company_team():
-        flash('Company administrator access is required.', 'danger')
-        return redirect(url_for('auth.home'))
+        abort(403)
 
     add_user_form = AddUserForm()
     qr_code = None
-    totp_secret = None
 
-    # Fetch company team
-    company_team = tenant_query(User).order_by(User.id.asc()).all()
-    role_names = {u.access_level.value for u in company_team}
-    has_project_manager = 'project_manager' in role_names
-    required_roles = {'engineering', 'purchase', 'delivery', 'quality', 'warehouse'}
-    covered_roles = required_roles.intersection(role_names)
-    team_ready = bool(covered_roles)
+    if request.method == 'POST':
+        if 'add_user' not in request.form or not add_user_form.validate_on_submit():
+            for field, errors in add_user_form.errors.items():
+                for error in errors:
+                    flash(f"Error in {field}: {error}", 'danger')
+        else:
+            try:
+                company = CompanyRegistry.query.filter_by(id=current_user.company_id).first()
+                if company is None or company.admin_user_id != current_user.id:
+                    abort(403)
 
-    if request.method == 'POST' and 'add_user' in request.form and add_user_form.validate_on_submit():
-        try:
-            totp_secret = pyotp.random_base32()
-            totp_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(
-                name=add_user_form.new_email.data,
-                issuer_name="MaterialHub"
-            )
-            qr_code = generate_qr_code(totp_uri)
-            new_user = User(
-                full_name=add_user_form.new_full_name.data,
-                company_email=add_user_form.new_email.data,
-                company_phone=add_user_form.new_phone.data,
-                company_name=current_user.company_name,
-                company_address=current_user.company_address,
-                country=current_user.country,
-                access_level=AccessLevel[add_user_form.new_access_level.data],
-                totp_secret=User.encrypt_totp_secret(totp_secret),
-                qr_code_base64=None,
-                totp_confirmed=False,
-                is_admin=False,
-                is_company_admin=False,
-                store_name=None,
-                project_id=None,
-                trial_started_at=current_user.trial_started_at,
-                trial_ends_at=current_user.trial_ends_at,
-                subscription_plan=current_user.subscription_plan,
-                subscription_status=current_user.subscription_status,
-            )
-            db.session.add(new_user)
-            db.session.commit()
-            logger.info("Team member created (user_id=%s, role=%s, by_user_id=%s)", new_user.id, new_user.access_level.value, current_user.id)
-            company_team.append(new_user)
-            flash("Team member added. Share the one-time authenticator QR code with them securely.", "success")
-        except IntegrityError as e:
-            db.session.rollback()
-            logger.warning(f"Failed to add team member: {str(e)} (IP: {request.remote_addr})")
-            if 'company_email' in str(e).lower():
-                flash('This email is already registered.', 'danger')
-            elif 'company_phone' in str(e).lower():
-                flash('This phone number is already in use.', 'danger')
-            else:
-                flash('A database error occurred. Please try again.', 'danger')
-        except ValueError as e:
-            db.session.rollback()
-            logger.warning(f"Validation error adding team member: {str(e)} (IP: {request.remote_addr})")
-            flash(f"Invalid input: {str(e)}", 'danger')
-        except Exception as e:
-            db.session.rollback()
-            logger.error(f"Error adding team member: {str(e)} (IP: {request.remote_addr})")
-            flash('An unexpected error occurred. Please try again.', 'danger')
+                totp_secret = pyotp.random_base32()
+                totp_uri = pyotp.totp.TOTP(totp_secret).provisioning_uri(
+                    name=add_user_form.new_email.data,
+                    issuer_name="MaterialHub"
+                )
+                qr_code = generate_qr_code(totp_uri)
+                new_user = User(
+                    full_name=add_user_form.new_full_name.data.strip(),
+                    company_email=add_user_form.new_email.data.strip().lower(),
+                    company_phone=add_user_form.new_phone.data or None,
+                    company_name=current_user.company_name,
+                    company_id=current_user.company_id,
+                    company_address=current_user.company_address,
+                    country=current_user.country,
+                    access_level=AccessLevel[add_user_form.new_access_level.data],
+                    totp_secret=User.encrypt_totp_secret(totp_secret),
+                    qr_code_base64=None,
+                    totp_confirmed=False,
+                    is_admin=False,
+                    is_company_admin=False,
+                    store_name=None,
+                    project_id=None,
+                    trial_started_at=current_user.trial_started_at,
+                    trial_ends_at=current_user.trial_ends_at,
+                    subscription_plan=current_user.subscription_plan,
+                    subscription_status=current_user.subscription_status,
+                )
+                db.session.add(new_user)
+                db.session.commit()
+                logger.info(
+                    "Team member created (user_id=%s, role=%s, company_id=%s, by_user_id=%s)",
+                    new_user.id, new_user.access_level.value, current_user.company_id, current_user.id
+                )
+                flash("Team member added. Share the one-time authenticator QR code with them securely.", "success")
+            except IntegrityError as exc:
+                db.session.rollback()
+                logger.warning("Failed to add team member (%s)", type(exc).__name__)
+                if 'company_email' in str(exc).lower():
+                    flash('This email is already registered.', 'danger')
+                elif 'company_phone' in str(exc).lower():
+                    flash('This phone number is already in use.', 'danger')
+                else:
+                    flash('A database error occurred. Please try again.', 'danger')
+            except ValueError as exc:
+                db.session.rollback()
+                logger.warning("Team member validation failed (%s)", type(exc).__name__)
+                flash(f"Invalid input: {exc}", 'danger')
+            except Exception:
+                db.session.rollback()
+                logger.exception("Unexpected error adding a team member")
+                flash('An unexpected error occurred. Please try again.', 'danger')
 
     company_team = tenant_query(User).order_by(User.id.asc()).all()
     return render_template(
-        'dashboard/project_dashboard.html',
+        'dashboard/company_team.html',
         add_user_form=add_user_form,
         company_team=company_team,
-        has_project_manager=has_project_manager,
-        has_all_managers=team_ready,
-        covered_roles=covered_roles,
-        required_roles=required_roles,
-        team_role_choices=[
-            (AccessLevel.engineering.value, 'Engineering'),
-            (AccessLevel.purchase.value, 'Procurement & Purchasing'),
-            (AccessLevel.delivery.value, 'Logistics & Delivery'),
-            (AccessLevel.quality.value, 'Quality Control'),
-            (AccessLevel.warehouse.value, 'Warehouse & Inventory'),
-        ],
+        team_role_choices=add_user_form.new_access_level.choices,
         qr_code=qr_code,
-        totp_secret=totp_secret,
-        administrator_label=(
-            "Supply Manager"
-            if CompanyRegistry.query.filter_by(id=current_user.company_id).first()
-            and CompanyRegistry.query.filter_by(id=current_user.company_id).first().company_type == "supplier"
-            else "Company Admin"
-        ),
-        current_year=datetime.now().year
+        current_year=datetime.now().year,
     )
+
+
+@project_dashboard_bp.route('/dashboard', methods=['GET'])
+@login_required
+def legacy_dashboard():
+    """Retire the old complex dashboard URL without breaking saved bookmarks."""
+    destination = (
+        url_for('project_dashboard.dashboard')
+        if _can_manage_company_team()
+        else url_for('role_workspace.my_workspace')
+    )
+    return redirect(destination)
 
 @project_dashboard_bp.route('/edit_user', methods=['POST'])
 @login_required
