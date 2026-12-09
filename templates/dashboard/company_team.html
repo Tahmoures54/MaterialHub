@@ -123,6 +123,31 @@
         </table>
       </div>
     </section>
+    <section class="mh-team-card" style="margin-top:16px">
+      <h2>Company governance</h2>
+      <p class="mh-team-muted">Transfer administration only when another trusted colleague is ready to take responsibility. Company closure requests are reviewed separately by MaterialHub.</p>
+      <form class="mh-team-inline" method="POST" action="{{ url_for('project_dashboard.transfer_company_admin') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="user_id" aria-label="New Company Admin" required>
+          <option value="">Select a new Company Admin</option>
+          {% for member in company_team %}
+            {% if member.id != current_user.id and not member.is_company_admin %}
+              <option value="{{ member.id }}">{{ member.full_name }} — {{ member.access_level.value|replace('_',' ')|title }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+        <button class="mh-team-btn secondary" type="submit" onclick="return confirm('Transfer Company Admin authority to the selected member?');">Transfer admin</button>
+      </form>
+      <form method="POST" action="{{ url_for('project_dashboard.request_company_deletion') }}" style="margin-top:18px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mh-team-field">
+          <label for="company-deletion-reason">Request company closure (optional reason)</label>
+          <input id="company-deletion-reason" type="text" name="reason" maxlength="2000" placeholder="Reason for the request">
+        </div>
+        <button class="mh-team-btn danger" type="submit" onclick="return confirm('Send a company closure request to MaterialHub for review? No company data will be deleted now.');">Request company closure</button>
+      </form>
+    </section>
+
   </div>
 </main>
 {% endblock %}
