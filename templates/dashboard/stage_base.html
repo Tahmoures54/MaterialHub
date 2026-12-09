@@ -61,7 +61,7 @@
   <nav class="mh-stage-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-th-large"></i> Workspace</a><i class="fas fa-chevron-right"></i><span>Stage {{ stage.number }}</span></nav>
 
   <header class="mh-stage-hero">
-    <div class="mh-stage-overline"><span>{{ stage.number }}</span> Material lifecycle · Stage 0{{ stage.number }}</div>
+    <div class="mh-stage-overline"><span>{{ stage.number }}</span> Material lifecycle · Stage {{ stage.number }} of 07</div>
     <h1>{{ stage.title }}</h1>
     <p>{{ stage.subtitle }}</p>
     <div class="mh-stage-hero-meta">
@@ -86,7 +86,7 @@
       <div class="mh-stage-actions" aria-label="Stage actions">
         {% for action in stage.actions %}
         <a class="mh-stage-action" href="{{ url_for(action.endpoint) }}">
-          <span class="mh-stage-action-icon"><i class="{{ action.icon|default('fas fa-arrow-up-right-from-square') }}" aria-hidden="true"></i></span>
+          <span class="mh-stage-action-icon"><i class="{{ action.icon|default('fas fa-external-link-alt') }}" aria-hidden="true"></i></span>
           <span class="mh-stage-action-copy"><strong>{{ action.label }}</strong><small>{{ action.description }}</small></span>
           <i class="fas fa-arrow-right mh-stage-action-arrow" aria-hidden="true"></i>
         </a>
