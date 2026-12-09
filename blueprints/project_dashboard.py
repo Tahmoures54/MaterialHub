@@ -72,6 +72,7 @@ def dashboard():
                 company_email=add_user_form.new_email.data,
                 company_phone=add_user_form.new_phone.data,
                 company_name=current_user.company_name,
+                company_id=current_user.company_id,
                 company_address=current_user.company_address,
                 country=current_user.country,
                 access_level=AccessLevel[add_user_form.new_access_level.data],
