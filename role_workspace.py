@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, abort
 from flask_login import current_user, login_required
-from models import CompanyRegistry
+from models import CompanyRegistry, User
+from utils import tenant_query
 
 
 role_workspace_bp = Blueprint("role_workspace", __name__, url_prefix="/workspace")
@@ -225,11 +226,15 @@ def my_workspace():
         "supply_manager": "Supplier Admin",
         "admin": "Platform Admin",
     }
+    is_company_admin = bool(getattr(current_user, "is_company_admin", False))
+    company_team_count = tenant_query(User).count() if is_company_admin else 0
     return render_template(
         "dashboard/workspace_hub.html",
         workspace_role=role_name,
         workspace_role_label=role_labels.get(role_name, "Project Team"),
         workspace_actions=_workspace_actions(role_name),
+        is_company_admin=is_company_admin,
+        company_team_count=company_team_count,
     )
 
 
