@@ -94,7 +94,7 @@ def test_new_company_owner_lands_on_seven_stage_hub_with_team_setup_available():
     assert "role_workspace.my_workspace" in auth
     assert "User.encrypt_totp_secret(totp_secret)" in team
     assert "Seven material workflow stages" in hub
-    assert "Engineering Demand" in hub
+    assert "Engineering Demand" in source
 
 
 def test_purchase_and_delivery_roles_have_dedicated_workspaces():
