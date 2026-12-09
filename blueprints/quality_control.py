@@ -111,6 +111,10 @@ def update_receipt_inspection(receipt_line_id):
             if result == 'passed' and previous_status != 'passed':
                 inventory.quarantine_qty = max(0.0, float(inventory.quarantine_qty or 0) - qty)
                 inventory.available_qty = float(inventory.available_qty or 0) + qty
+            elif result in ('failed', 'pending') and previous_status == 'passed':
+                # Reversing a prior acceptance must remove stock from available inventory.
+                inventory.available_qty = max(0.0, float(inventory.available_qty or 0) - qty)
+                inventory.quarantine_qty = float(inventory.quarantine_qty or 0) + qty
             elif result == 'failed':
                 # Failed material remains quarantined until a controlled disposition.
                 inventory.quarantine_qty = float(inventory.quarantine_qty or 0)
