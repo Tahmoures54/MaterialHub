@@ -13,6 +13,10 @@
 .mh-stage-number{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e6f5f7;color:#0e7490;font-weight:850;font-size:.95rem}
 .mh-stage-copy{min-width:0}.mh-stage-copy strong{display:block;font-size:.98rem;margin:1px 0 6px}.mh-stage-copy span{display:block;color:#64748b;font-size:.82rem;line-height:1.55}
 .mh-stage-arrow{margin-left:auto;color:#0e7490;font-size:1.2rem;padding-top:7px}
+.mh-admin-card{margin-top:22px;padding:20px;border:1px solid #b9dce2;border-radius:16px;background:#f0fbfc;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.mh-admin-card h2{margin:0 0 6px;font-size:1.05rem;color:#0f172a}.mh-admin-card p{margin:0;color:#526579;font-size:.86rem;line-height:1.55}
+.mh-admin-link{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border-radius:10px;background:#0e7490;color:#fff;font-weight:750;text-decoration:none;white-space:nowrap}
+[data-theme="dark"] .mh-admin-card{background:#102a35;border-color:#285466}[data-theme="dark"] .mh-admin-card h2{color:#e2e8f0}[data-theme="dark"] .mh-admin-card p{color:#a7bacb}
 .mh-hub-foot{margin-top:18px;color:#64748b;font-size:.8rem;line-height:1.6}
 [data-theme="dark"] .mh-stage-card{background:#111c2c;border-color:#334155;color:#e2e8f0}
 [data-theme="dark"] .mh-stage-card:hover{color:#fff}
@@ -37,6 +41,15 @@
     </a>
     {% endfor %}
   </section>
-  <p class="mh-hub-foot">Your access to individual operations is still governed by your account role and company permissions.</p>
+  {% if workspace_role == 'company_admin' %}
+  <section class="mh-admin-card" aria-label="Company administration">
+    <div>
+      <h2>Company administration</h2>
+      <p>Invite colleagues, assign department responsibilities, review your team and manage company access.</p>
+    </div>
+    <a class="mh-admin-link" href="{{ url_for('project_dashboard.dashboard') }}"><i class="fas fa-users-cog"></i> Manage company team</a>
+  </section>
+  {% endif %}
+  <p class="mh-hub-foot">Access to each operation is governed by your account role and company permissions.</p>
 </main>
 {% endblock %}
