@@ -130,6 +130,28 @@
                                 <option value="Other">Other</option>
                             </select></label>
                         </div>
+                        <div class="mr-inline-material">
+                            <button type="button" class="mr-inline-material-toggle" id="toggleNewMrMaterial" aria-expanded="false" aria-controls="newMrMaterialPanel">
+                                <i class="fas fa-plus-circle" aria-hidden="true"></i> Can't find the material? Add it here
+                            </button>
+                            <div class="mr-inline-material-panel" id="newMrMaterialPanel" hidden>
+                                <div class="mr-inline-material-heading">
+                                    <strong>Add a material to your company library</strong>
+                                    <span>MaterialHub will generate the item code automatically.</span>
+                                </div>
+                                <div class="mr-wizard-fields two">
+                                    <label class="mr-wizard-field"><span>Material Name <em>*</em></span><input id="newMrMaterialName" class="mh-input" maxlength="200" placeholder="e.g. Carbon Steel Pipe"></label>
+                                    <label class="mr-wizard-field"><span>Material Family <em>*</em></span><select id="newMrMaterialFamily" class="mh-select"><option>Pipe</option><option>Valve</option><option>Fitting</option><option>Flange</option><option>Bolt</option><option>Gasket</option><option>Cable</option><option>Instrument</option><option>Electrical</option><option>Equipment</option><option>Steel</option><option>Consumable</option><option>Safety</option><option>Other</option></select></label>
+                                    <label class="mr-wizard-field"><span>Description <em>*</em></span><input id="newMrMaterialDescription" class="mh-input" maxlength="500" placeholder="Basic technical description"></label>
+                                    <label class="mr-wizard-field"><span>Unit <em>*</em></span><select id="newMrMaterialUnit" class="mh-select"><option value="EA">Each (EA)</option><option value="M">Meter (M)</option><option value="KG">Kilogram (KG)</option><option value="TON">Tonne (TON)</option><option value="L">Litre (L)</option><option value="SET">Set (SET)</option></select></label>
+                                    <label class="mr-wizard-field"><span>Standard / Specification <small>Optional</small></span><input id="newMrMaterialStandard" class="mh-input" maxlength="100" placeholder="e.g. ASTM A106"></label>
+                                </div>
+                                <div class="mr-inline-material-footer">
+                                    <span id="newMrMaterialMessage" role="status" aria-live="polite"></span>
+                                    <button type="button" class="mh-btn mh-btn-primary" id="saveNewMrMaterial"><i class="fas fa-check" aria-hidden="true"></i> Add to library & select</button>
+                                </div>
+                            </div>
+                        </div>
                     </section>
                     <section class="mr-wizard-step-panel" data-panel="3">
                         <div class="mr-wizard-intro"><div class="mr-wizard-icon"><i class="fas fa-calendar-check"></i></div><div><h4>How much and when?</h4><p>Set quantity, unit and required date. Vendor and remarks are optional.</p></div></div>
@@ -827,6 +849,71 @@
                     sel.html('<option value="">Select Material Master item</option>'+rows.map(x=>'<option value="'+escapeHtml(x.material_code)+'" data-id="'+escapeHtml(x.id)+'" data-desc="'+escapeHtml(x.description||x.material_name)+'" data-unit="'+escapeHtml(x.unit||'EA')+'">'+escapeHtml(x.material_code)+' — '+escapeHtml(x.material_name)+'</option>').join(''));
                 }catch(e){sel.html('<option value="">Material Master unavailable</option>');}
             }
+
+            $('#toggleNewMrMaterial').on('click',function(){
+                const panel=$('#newMrMaterialPanel');
+                const opening=panel.prop('hidden');
+                panel.prop('hidden',!opening);
+                $(this).attr('aria-expanded',String(opening));
+                if(opening)$('#newMrMaterialName').trigger('focus');
+            });
+            $('#saveNewMrMaterial').on('click',async function(){
+                const name=$('#newMrMaterialName').val().trim();
+                const description=$('#newMrMaterialDescription').val().trim();
+                const message=$('#newMrMaterialMessage');
+                if(!name||!description){message.text('Enter a material name and description.');return;}
+                const button=$(this);
+                button.prop('disabled',true);
+                message.text('Adding material…');
+                try{
+                    const response=await $.ajax({
+                        url:'/api/material-master',
+                        type:'POST',
+                        contentType:'application/json',
+                        headers:{'X-CSRFToken':csrfToken},
+                        data:JSON.stringify({
+                            csrf_token:csrfToken,
+                            material_name:name,
+                            description:description,
+                            family:$('#newMrMaterialFamily').val(),
+                            unit:$('#newMrMaterialUnit').val(),
+                            discipline:$('#mrDiscipline').val()||null,
+                            standard:$('#newMrMaterialStandard').val().trim()||null
+                        })
+                    });
+                    const material=response.material;
+                    const option=$('<option>')
+                        .val(material.material_code)
+                        .attr('data-id',material.id)
+                        .attr('data-desc',material.description||material.material_name)
+                        .attr('data-unit',material.unit||'EA')
+                        .text(material.material_code+' — '+material.material_name);
+                    $('#mrItemCode').append(option).val(material.material_code);
+                    $('#mrDescription').val(material.description||material.material_name);
+                    $('#mrUnit').val(material.unit||'EA');
+                    message.text('Added and selected: '+material.material_code);
+                    $('#newMrMaterialName,#newMrMaterialDescription,#newMrMaterialStandard').val('');
+                    $('#newMrMaterialPanel').prop('hidden',true);
+                    $('#toggleNewMrMaterial').attr('aria-expanded','false');
+                }catch(error){
+                    const detail=error.responseJSON||{};
+                    const duplicate=detail.duplicate;
+                    if(error.status===409&&duplicate){
+                        const option=$('<option>').val(duplicate.material_code).attr('data-id',duplicate.id)
+                            .attr('data-desc',duplicate.description||duplicate.material_name)
+                            .attr('data-unit',duplicate.unit||'EA')
+                            .text(duplicate.material_code+' — '+duplicate.material_name);
+                        $('#mrItemCode').append(option).val(duplicate.material_code);
+                        $('#mrDescription').val(duplicate.description||duplicate.material_name);
+                        $('#mrUnit').val(duplicate.unit||'EA');
+                        message.text('This material already exists. The existing item has been selected.');
+                    }else{
+                        message.text(detail.error||'Could not add this material. Please try again.');
+                    }
+                }finally{
+                    button.prop('disabled',false);
+                }
+            });
             function wizardReset(){
                 simpleMrItems=[];mrWizardStep=1;
                 $('#mrSubject,#mrProjectNo,#mrItemCode,#mrDescription,#mrVendor,#mrRemarks').val('');
