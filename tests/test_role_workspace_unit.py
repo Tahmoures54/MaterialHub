@@ -82,18 +82,19 @@ def test_design_system_is_loaded():
 
 
 
-def test_new_company_owner_is_guided_to_team_setup():
+def test_new_company_owner_lands_on_seven_stage_hub_with_team_setup_available():
     source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
     auth = (ROOT / "blueprints" / "auth.py").read_text(encoding="utf-8")
     team = (ROOT / "blueprints" / "project_dashboard.py").read_text(encoding="utf-8")
-    template = (ROOT / "templates" / "dashboard" / "project_dashboard.html").read_text(encoding="utf-8")
-    assert "team_count <= 1" in source
+    hub = (ROOT / "templates" / "dashboard" / "workspace_hub.html").read_text(encoding="utf-8")
+    assert 'return render_template(' in source
+    assert '"dashboard/workspace_hub.html"' in source
     assert "project_dashboard.dashboard" in source
     assert "login_user(user)" in auth
     assert "role_workspace.my_workspace" in auth
     assert "User.encrypt_totp_secret(totp_secret)" in team
-    assert "project_dashboard.update_role" in template
-    assert "Add a team member" in template
+    assert "Seven material workflow stages" in hub
+    assert "Engineering Demand" in hub
 
 
 def test_purchase_and_delivery_roles_have_dedicated_workspaces():
