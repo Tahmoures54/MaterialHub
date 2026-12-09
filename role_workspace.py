@@ -47,7 +47,8 @@ STAGE_DASHBOARDS = {
         "title": "Material Coding System",
         "subtitle": "Establish one consistent material language across projects, engineering teams and suppliers.",
         "purpose": "Find standard materials, review technical attributes and add items to your company library. Consistent coding reduces duplicate descriptions and makes every downstream transaction easier to trace.",
-        "checkpoints": ["Search the shared material library before creating a new item.", "Verify descriptions, units and technical attributes.", "Keep company-specific codes aligned with the common catalogue."],
+        "checkpoints": ["Search the shared material library before creating a new item.", "Verify descriptions, units and technical attributes.", "Flag certificate, inspection, heat-number and traceability requirements in the material profile."],
+        "quality_checkpoint": "Set material criticality, applicable standards, required certificates, inspection level and traceability controls before the item is used in a project.",
         "actions": [
             {"label": "Open Material Catalogue", "endpoint": "material_master.catalog", "description": "Browse, search and manage coded materials.", "icon": "fas fa-cubes"},
         ],
@@ -59,7 +60,8 @@ STAGE_DASHBOARDS = {
         "title": "Engineering Demand",
         "subtitle": "Translate drawings, specifications and engineering scope into a structured material demand.",
         "purpose": "Prepare the material scope and supporting information before formal requisition and procurement. Keep quantities, specifications, project references and required dates clear for downstream teams.",
-        "checkpoints": ["Reference the approved material code and technical specification.", "Record required quantities, units and need-by dates.", "Resolve scope gaps before formal requisition."],
+        "checkpoints": ["Reference the approved material code and technical specification.", "Record required quantities, units and need-by dates.", "Define measurable acceptance criteria and identify tests or certificates required for this demand."],
+        "quality_checkpoint": "Engineering defines technical acceptance criteria; QC advises on inspection scope for critical or regulated materials.",
         "actions": [
             {"label": "Open Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Continue from engineering demand to a formal MR.", "icon": "fas fa-file-alt"},
         ],
@@ -71,7 +73,8 @@ STAGE_DASHBOARDS = {
         "title": "Material Requisition (MR)",
         "subtitle": "Create, import, review and track formal material requisitions with clear accountability.",
         "purpose": "Keep quantities, required dates, priorities and approval status visible to the responsible teams. The MR is the controlled hand-off from engineering demand into sourcing and purchasing.",
-        "checkpoints": ["Validate quantities, units and required-on-site dates.", "Attach the relevant technical documents and references.", "Track review and approval status before procurement."],
+        "checkpoints": ["Validate quantities, units and required-on-site dates.", "Attach the relevant technical documents and references.", "Capture inspection, test, certificate, MTC and traceability requirements in the MR."],
+        "quality_checkpoint": "When the material profile requires inspection or certificates, QC must review the MR requirements before the tender or PO can proceed.",
         "actions": [
             {"label": "Manage Material Requisitions", "endpoint": "material_requisitions.material_requisitions", "description": "Open the MR register and requisition workflow.", "icon": "fas fa-tasks"},
         ],
@@ -83,7 +86,8 @@ STAGE_DASHBOARDS = {
         "title": "Technical Review & Purchase Orders",
         "subtitle": "Move approved demand through technical review, supplier selection and purchase-order control.",
         "purpose": "Coordinate technical clarifications, tendering, supplier selection and purchase orders. Maintain a traceable link between what the project needs and what has been commercially committed.",
-        "checkpoints": ["Close technical clarifications before award.", "Compare supplier offers against the approved scope.", "Track purchase-order quantities, dates and commitments."],
+        "checkpoints": ["Close technical clarifications before award.", "Compare supplier offers against the approved scope.", "Confirm supplier quality capability, ITP, quality clauses, certificates and inspection/witness points before PO award."],
+        "quality_checkpoint": "QC reviews supplier quality capability, ITP, document submittals and source-inspection/FAT requirements before award. A pending or failed QC review blocks tendering and PO issue.",
         "actions": [
             {"label": "Purchase Orders", "endpoint": "purchase_order.purchase_order", "description": "Open the purchase-order workspace.", "icon": "fas fa-file-invoice"},
             {"label": "Tenders & Supplier Bids", "endpoint": "purchase_order.manage_tenders", "description": "Review sourcing events and supplier bids.", "icon": "fas fa-gavel"},
@@ -97,7 +101,8 @@ STAGE_DASHBOARDS = {
         "title": "Delivery",
         "subtitle": "Track dispatches, shipments, expected dates and delivery exceptions from supplier to site.",
         "purpose": "Give procurement, logistics and the receiving team a shared view of material movement. Identify delays early and keep expected delivery dates aligned with project priorities.",
-        "checkpoints": ["Record dispatch and shipment references.", "Monitor expected dates and partial deliveries.", "Escalate shortages, delays and delivery exceptions."],
+        "checkpoints": ["Record dispatch and shipment references.", "Monitor expected dates and partial deliveries.", "Track source inspection, witness points, FAT evidence and release-to-ship where required."],
+        "quality_checkpoint": "QC performs risk-based source surveillance and verifies required inspection records before shipment release; Procurement coordinates supplier access and schedule.",
         "actions": [
             {"label": "Delivery Overview", "endpoint": "delivery.delivery_order", "description": "Open the delivery workspace.", "icon": "fas fa-route"},
             {"label": "Track Deliveries", "endpoint": "delivery.get_deliveries", "description": "Review shipment records and status.", "icon": "fas fa-truck"},
@@ -111,7 +116,8 @@ STAGE_DASHBOARDS = {
         "title": "Receiving & Quality Control",
         "subtitle": "Verify delivered quantities, record receipt documents and inspect material quality.",
         "purpose": "Connect packing lists and goods receipts with inspection results and non-conformance handling. Make accepted, rejected and pending-inspection quantities visible before stock is issued.",
-        "checkpoints": ["Match received quantities against delivery documents.", "Record inspection results and supporting evidence.", "Isolate rejected or non-conforming material."],
+        "checkpoints": ["Match received quantities against delivery documents.", "Verify identity, condition, dimensions, heat/serial traceability and required certificates.", "Record inspection results, NCRs and accepted/rejected/quarantined quantities."],
+        "quality_checkpoint": "QC records the receiving inspection and disposition. Pending or rejected quantities remain quarantined and unavailable to issue.",
         "actions": [
             {"label": "Goods Receiving", "endpoint": "warehouse.warehouse_operations", "description": "Open receiving and goods-receipt operations.", "icon": "fas fa-dolly"},
             {"label": "Quality Control", "endpoint": "quality_control.quality_control", "description": "Review inspections and quality records.", "icon": "fas fa-shield-alt"},
@@ -124,7 +130,8 @@ STAGE_DASHBOARDS = {
         "title": "Warehouse & Issue",
         "subtitle": "Control available stock, storage locations, traceability and material issue to the project.",
         "purpose": "Maintain an accurate inventory balance and record every receipt, location change, transfer and issue. Preserve traceability from received material to the team or work package that consumes it.",
-        "checkpoints": ["Keep stock locations and available balances current.", "Record transfers and issues against the correct project need.", "Retain a traceable movement history for every material."],
+        "checkpoints": ["Keep stock locations and available balances current.", "Issue only accepted and released quantities against an authorized project need.", "Preserve batch, heat, serial and certificate traceability through storage and issue."],
+        "quality_checkpoint": "Warehouse must not issue quarantined, rejected or pending-inspection quantities. QC disposition and material traceability remain attached to the stock record.",
         "actions": [
             {"label": "Warehouse Operations", "endpoint": "warehouse.warehouse_operations", "description": "Receive, locate, transfer and issue materials.", "icon": "fas fa-cubes"},
             {"label": "Warehouse Reports", "endpoint": "warehouse.warehouse_reports", "description": "Review stock and warehouse activity reports.", "icon": "fas fa-chart-bar"},
@@ -180,6 +187,7 @@ def _workspace_actions(role_name):
             ("Track Deliveries", "Review delivery records and exceptions.", "delivery.get_deliveries", "fa-route"),
         ],
         "quality": [
+            ("Pre-purchase QC Reviews", "Review material quality requirements before tendering and purchase-order award.", "quality_control.material_requisition_reviews", "fa-clipboard-check"),
             ("Quality Inspections", "Review inspections and record quality-control results.", "quality_control.quality_control", "fa-clipboard-check"),
             ("Goods Receiving", "Coordinate incoming goods receipts with warehouse.", "warehouse.warehouse_operations", "fa-dolly"),
         ],
