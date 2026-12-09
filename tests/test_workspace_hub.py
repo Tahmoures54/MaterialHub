@@ -34,6 +34,7 @@ def _sign_in(client, app, *, company_admin=False):
         session["_user_id"] = user_id
         session["_fresh"] = True
         session["auth_version"] = 0
+    return user_id
 
 
 def test_workspace_hub_requires_authentication(client):
@@ -107,3 +108,26 @@ def test_company_admin_legacy_dashboard_redirects_to_team_page(client, app):
     response = client.get("/project_dashboard/dashboard", follow_redirects=False)
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/project_dashboard/team")
+
+
+def test_company_admin_can_add_a_tenant_scoped_team_member(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.post(
+        "/project_dashboard/team",
+        data={
+            "new_full_name": "Engineering Colleague",
+            "new_email": "engineer-added@example.com",
+            "new_phone": "",
+            "new_access_level": "engineering",
+            "add_user": "1",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("Cache-Control") == "no-store"
+    with app.app_context():
+        member = User.query.filter_by(company_email="engineer-added@example.com").one()
+        company = CompanyRegistry.query.filter_by(normalized_name="workspace test co").one()
+        assert member.company_id == company.id
+        assert member.is_company_admin is False
+        assert member.is_admin is False
+        assert member.access_level == AccessLevel.engineering
