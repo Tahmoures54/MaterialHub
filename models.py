@@ -249,13 +249,18 @@ class MaterialRequisition(db.Model):
     status = db.Column(Enum(ApprovalStatus), nullable=False, default=ApprovalStatus.pending)
     remarks = db.Column(db.Text, nullable=True)
     documents = db.Column(db.Text, nullable=True)
+    quality_status = db.Column(db.String(20), nullable=False, default='not_required', index=True)
+    quality_requirements = db.Column(db.Text, nullable=True)
+    quality_reviewed_by = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    quality_reviewed_at = db.Column(db.DateTime, nullable=True)
+    quality_review_notes = db.Column(db.Text, nullable=True)
     suggested_vendor = db.Column(db.String(100), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), onupdate=lambda: datetime.now(pytz.UTC))
     project = db.relationship('Project', backref=db.backref('requisitions', lazy='dynamic'))
     material = db.relationship('MaterialMaster', foreign_keys=[material_id], backref=db.backref('requisitions', lazy=True))
-    user = db.relationship('User', backref=db.backref('requisitions', lazy='dynamic'))
+    user = db.relationship('User', foreign_keys=[user_id], backref=db.backref('requisitions', lazy='dynamic'))
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -305,6 +310,11 @@ class MaterialRequisition(db.Model):
             'status': self.status.value,
             'remarks': self.remarks,
             'documents': self.documents,
+            'quality_status': self.quality_status,
+            'quality_requirements': self.quality_requirements,
+            'quality_reviewed_by': self.quality_reviewed_by,
+            'quality_reviewed_at': self.quality_reviewed_at.isoformat() if self.quality_reviewed_at else None,
+            'quality_review_notes': self.quality_review_notes,
             'suggested_vendor': self.suggested_vendor,
             'user_id': self.user_id,
             'created_at': self.created_at.isoformat(),
@@ -379,6 +389,8 @@ class MaterialRequisition(db.Model):
             status=_parse_enum(ApprovalStatus, payload.get('status'), ApprovalStatus.pending),
             remarks=payload.get('remarks'),
             documents=payload.get('documents'),
+            quality_status=payload.get('quality_status') or 'not_required',
+            quality_requirements=payload.get('quality_requirements'),
             suggested_vendor=payload.get('suggested_vendor'),
             user_id=int(user_id),
         )

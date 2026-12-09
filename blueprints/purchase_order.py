@@ -145,7 +145,7 @@ def manage_tenders():
         .limit(200)
         .all()
     )
-    eligible_mrs = [mr for mr in eligible_mrs if mr.id not in open_tender_mr_ids]
+    eligible_mrs = [mr for mr in eligible_mrs if mr.id not in open_tender_mr_ids and mr.quality_status in ('not_required', 'passed')]
 
     return render_template(
         'procurement/tender_manage.html',
@@ -163,6 +163,9 @@ def _create_tender_from_form():
             return redirect(url_for('purchase_order.manage_tenders'))
         if mr.status != ApprovalStatus.approved:
             flash('Only approved requisitions can be put out to tender.', 'danger')
+            return redirect(url_for('purchase_order.manage_tenders'))
+        if mr.quality_status not in ('not_required', 'passed'):
+            flash('QC review is required before this material can be tendered or purchased.', 'danger')
             return redirect(url_for('purchase_order.manage_tenders'))
         if not mr.project_id:
             flash('Requisition must be linked to a project.', 'danger')
@@ -266,6 +269,9 @@ def _handle_bid_decision(tender):
 
             tender.status = TenderStatus.closed
             mr = tender.material_requisition
+            if mr and mr.quality_status not in ('not_required', 'passed'):
+                flash('QC review must pass before a purchase order can be issued.', 'danger')
+                return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
 
             po = PurchaseOrder(
                 order_no=generate_next_po_no(current_user.company_name),

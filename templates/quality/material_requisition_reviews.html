@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Pre-purchase QC Reviews | MaterialHub{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:1180px">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div><div class="text-uppercase small fw-bold text-info">Quality Assurance</div><h1 class="h3 mb-1">Pre-purchase QC Reviews</h1><p class="text-muted mb-0">Review material requirements before procurement opens a tender or issues a purchase order.</p></div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('quality_control.quality_control') }}">All QC records</a>
+  </div>
+  <input type="hidden" id="qcReviewCsrf" value="{{ csrf_token() }}">
+  {% if requisitions %}
+  <div class="table-responsive bg-white rounded-3 border">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>MR</th><th>Material</th><th>Quality requirements</th><th>Status</th><th>Review</th></tr></thead>
+      <tbody>{% for mr in requisitions %}
+      <tr data-mr-id="{{ mr.id }}"><td><strong>{{ mr.mr_no }}</strong><div class="small text-muted">{{ mr.project_no }}</div></td><td>{{ mr.item_code }}<div class="small text-muted">{{ mr.material_description }}</div></td><td class="small">{{ mr.quality_requirements or 'Review material-specific quality requirements and acceptance criteria.' }}</td><td><span class="badge bg-warning text-dark">{{ mr.quality_status|upper }}</span></td><td style="min-width:230px"><textarea class="form-control form-control-sm mb-2 qc-review-notes" rows="2" placeholder="Review notes / reason for hold"></textarea><div class="d-flex gap-2"><button class="btn btn-sm btn-success qc-review-action" data-status="passed">Approve QC</button><button class="btn btn-sm btn-outline-danger qc-review-action" data-status="failed">Hold</button></div></td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-success">No material requisitions are waiting for a pre-purchase QC review.</div>
+  {% endif %}
+</main>
+<script>
+document.querySelectorAll('.qc-review-action').forEach(button=>button.addEventListener('click',async()=>{
+  const row=button.closest('tr'),mrId=row.dataset.mrId,notes=row.querySelector('.qc-review-notes').value;
+  if(button.dataset.status==='failed'&&!notes.trim()){alert('Add a reason before placing this MR on quality hold.');return;}
+  button.disabled=true;
+  try{
+    const response=await fetch('/quality_control/api/material-requisitions/'+mrId+'/review',{method:'PATCH',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({csrf_token:document.getElementById('qcReviewCsrf').value,status:button.dataset.status,remarks:notes})});
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'Review could not be saved.');
+    row.remove();
+    if(!document.querySelector('tbody tr'))location.reload();
+  }catch(error){alert(error.message);button.disabled=false;}
+}));
+</script>
+{% endblock %}

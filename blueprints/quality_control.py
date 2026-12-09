@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from datetime import datetime
 from flask_login import login_required, current_user
-from models import db, QualityControl, InspectionStatus, AccessLevel, GoodsReceiptLine, WarehouseInventory, GoodsReceipt
+from models import db, QualityControl, InspectionStatus, AccessLevel, GoodsReceiptLine, WarehouseInventory, GoodsReceipt, MaterialRequisition
 from forms.material_forms import QualityControlForm
 from utils import parse_enum, tenant_query
 import logging
@@ -109,8 +109,14 @@ def update_receipt_inspection(receipt_line_id):
         if inventory:
             qty = float(line.received_qty or 0)
             if result == 'passed' and previous_status != 'passed':
-                inventory.quarantine_qty = max(0.0, float(inventory.quarantine_qty or 0) - qty)
-                inventory.available_qty = float(inventory.available_qty or 0) + qty
+                released_qty = min(qty, float(inventory.quarantine_qty or 0))
+                inventory.quarantine_qty = max(0.0, float(inventory.quarantine_qty or 0) - released_qty)
+                inventory.available_qty = float(inventory.available_qty or 0) + released_qty
+            elif result in ('failed', 'pending') and previous_status == 'passed':
+                # Revoke only the quantity still in stock; already-issued material cannot be re-quarantined.
+                revoked_qty = min(qty, float(inventory.available_qty or 0))
+                inventory.available_qty = max(0.0, float(inventory.available_qty or 0) - revoked_qty)
+                inventory.quarantine_qty = float(inventory.quarantine_qty or 0) + revoked_qty
             elif result == 'failed':
                 # Failed material remains quarantined until a controlled disposition.
                 inventory.quarantine_qty = float(inventory.quarantine_qty or 0)
@@ -125,3 +131,51 @@ def update_receipt_inspection(receipt_line_id):
         db.session.rollback()
         logger.exception('Receipt inspection update failed')
         return jsonify({'error': 'Failed to update receipt inspection'}), 500
+
+
+@quality_control_bp.route('/api/material-requisitions/<int:mr_id>/review', methods=['PATCH'])
+@login_required
+def review_material_requisition_quality(mr_id):
+    """QC review gate before sourcing/PO for materials with defined quality controls."""
+    if current_user.access_level not in (AccessLevel.quality, AccessLevel.project_manager) and not current_user.is_admin:
+        return jsonify({'error': 'Only Quality Control can review material quality requirements'}), 403
+    try:
+        data = request.get_json() or {}
+        from flask_wtf.csrf import validate_csrf, CSRFError
+        validate_csrf(data.get('csrf_token'))
+        mr = tenant_query(MaterialRequisition).filter_by(id=mr_id).first()
+        if not mr:
+            return jsonify({'error': 'Material requisition not found'}), 404
+        if mr.quality_status == 'not_required':
+            return jsonify({'error': 'This material has no mandatory pre-purchase QC gate'}), 409
+        result = str(data.get('status') or '').strip().lower()
+        if result not in ('passed', 'failed', 'pending'):
+            return jsonify({'error': 'Status must be passed, failed, or pending'}), 400
+        notes = str(data.get('remarks') or '').strip()
+        if result == 'failed' and not notes:
+            return jsonify({'error': 'A reason is required when a quality review fails'}), 400
+        mr.quality_status = result
+        mr.quality_reviewed_by = current_user.id
+        mr.quality_reviewed_at = datetime.utcnow()
+        mr.quality_review_notes = notes or None
+        db.session.commit()
+        return jsonify({'material_requisition': mr.to_dict()}), 200
+    except CSRFError:
+        db.session.rollback()
+        return jsonify({'error': 'Invalid CSRF token'}), 403
+    except Exception:
+        db.session.rollback()
+        logger.exception('Pre-purchase quality review failed')
+        return jsonify({'error': 'Failed to update quality review'}), 500
+
+
+@quality_control_bp.route('/material-requisition-reviews')
+@login_required
+def material_requisition_reviews():
+    """Queue of tenant-scoped MR quality reviews awaiting QC disposition."""
+    if current_user.access_level not in (AccessLevel.quality, AccessLevel.project_manager) and not current_user.is_admin:
+        return jsonify({'error': 'Forbidden'}), 403
+    rows = tenant_query(MaterialRequisition).filter(
+        MaterialRequisition.quality_status.in_(('pending', 'failed'))
+    ).order_by(MaterialRequisition.created_at.asc()).limit(200).all()
+    return render_template('quality/material_requisition_reviews.html', requisitions=rows)
