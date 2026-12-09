@@ -21,7 +21,7 @@ def test_role_workspace_blueprint_contains_expected_routes():
     source = (ROOT / "role_workspace.py").read_text(encoding="utf-8")
     for route in ["/", "/<role>", "/team"]:
         assert route in source
-    for role in EXPECTED:
+    for role in ["admin", "company_admin", "engineering", "procurement", "warehouse", "delivery", "quality", "supplier", "supply_manager"]:
         assert role in source
 
 
