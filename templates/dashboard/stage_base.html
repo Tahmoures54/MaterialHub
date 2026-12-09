@@ -37,6 +37,8 @@
 .mh-stage-aside-list{display:grid;gap:12px;margin:17px 0 0;padding:0;list-style:none}
 .mh-stage-aside-list li{display:flex;align-items:flex-start;gap:10px;color:#53697c;font-size:.78rem;line-height:1.55}
 .mh-stage-aside-list i{margin-top:3px;color:#0b8a83}
+.mh-stage-quality{margin-top:18px;padding:13px 14px;border:1px solid #b9e1e2;border-radius:12px;background:#eaf8f7}.mh-stage-quality>div{display:flex;align-items:center;gap:8px;color:#087f8c;font-size:.67rem;font-weight:900;letter-spacing:.09em}.mh-stage-quality p{margin:8px 0 0;color:#315766;font-size:.77rem;line-height:1.7}
+[data-theme="dark"] .mh-stage-quality{background:#12343a;border-color:#28545a}[data-theme="dark"] .mh-stage-quality p{color:#c0d7dc}
 .mh-stage-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .mh-stage-back,.mh-stage-next{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid #d5e0e8;border-radius:10px;color:#087f8c;text-decoration:none;font-size:.78rem;font-weight:800;background:#fff}
 .mh-stage-next{background:#087f8c;border-color:#087f8c;color:#fff}
@@ -102,6 +104,12 @@
         <li><i class="fas fa-check-circle"></i><span>{{ tip }}</span></li>
         {% endfor %}
       </ul>
+      {% if stage.quality_checkpoint %}
+      <section class="mh-stage-quality" aria-label="Quality assurance checkpoint">
+        <div><i class="fas fa-shield-alt" aria-hidden="true"></i> QUALITY ASSURANCE CHECKPOINT</div>
+        <p>{{ stage.quality_checkpoint }}</p>
+      </section>
+      {% endif %}
     </aside>
   </div>
 
