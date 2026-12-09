@@ -42,7 +42,7 @@ def test_company_admin_team_management_is_tenant_scoped():
 
 def test_company_admin_entry_is_not_shown_to_other_roles():
     hub = (ROOT / "templates" / "dashboard" / "workspace_hub.html").read_text(encoding="utf-8")
-    assert "workspace_role == 'company_admin'" in hub
+    assert "current_user.is_company_admin" in hub
     assert "Manage company team" in hub
 
 
