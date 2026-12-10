@@ -1,6 +1,6 @@
-from flask import Blueprint, render_template, redirect, url_for, abort
+from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
-from models import CompanyRegistry, User
+from models import CompanyRegistry, User, DomainAuditEvent
 from utils import tenant_query
 
 
@@ -166,6 +166,7 @@ def _workspace_actions(role_name):
             ("Tenders & Supplier Bids", "Manage sourcing requests and compare supplier responses.", "purchase_order.manage_tenders", "fa-gavel"),
             ("Delivery Tracking", "Follow shipments, expected dates and delivery exceptions.", "delivery.get_deliveries", "fa-truck"),
             ("Warehouse Operations", "Handle receipts, stock movements and material issues.", "warehouse.warehouse_operations", "fa-warehouse"),
+            ("Audit Trail", "Review the company’s material, procurement and QC decisions with actor and timestamp.", "role_workspace.audit_log", "fa-clipboard-check"),
         ],
         "project_manager": [
             ("Material Requisitions", "Create and track the material requests needed by your project.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
@@ -243,6 +244,35 @@ def my_workspace():
         workspace_actions=_workspace_actions(role_name),
         is_company_admin=is_company_admin,
         company_team_count=company_team_count,
+    )
+
+
+@role_workspace_bp.get("/audit-log")
+@login_required
+def audit_log():
+    """Read-only, tenant-scoped audit history for the Company Admin."""
+    if not getattr(current_user, "is_company_admin", False):
+        abort(403)
+    try:
+        limit = min(max(int(request.args.get("limit", 100)), 1), 200)
+    except (TypeError, ValueError):
+        limit = 100
+    events = (
+        tenant_query(DomainAuditEvent)
+        .order_by(DomainAuditEvent.created_at.desc(), DomainAuditEvent.id.desc())
+        .limit(limit)
+        .all()
+    )
+    actor_ids = {row.actor_user_id for row in events if row.actor_user_id is not None}
+    actors = {
+        user.id: user.full_name
+        for user in tenant_query(User).filter(User.id.in_(actor_ids)).all()
+    } if actor_ids else {}
+    return render_template(
+        "dashboard/audit_log.html",
+        audit_events=events,
+        audit_actors=actors,
+        audit_limit=limit,
     )
 
 
