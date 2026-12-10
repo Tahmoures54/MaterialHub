@@ -40,6 +40,7 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
     company = "Inbound E2E EPC"
     engineer = _persist_user(app, "flow-engineer@example.com", AccessLevel.engineering, company)
     buyer = _persist_user(app, "flow-buyer@example.com", AccessLevel.purchase, company)
+    project_manager = _persist_user(app, "flow-pm@example.com", AccessLevel.project_manager, company)
     delivery_user = _persist_user(app, "flow-delivery@example.com", AccessLevel.delivery, company)
     warehouse = _persist_user(app, "flow-warehouse@example.com", AccessLevel.warehouse, company)
     quality = _persist_user(app, "flow-quality@example.com", AccessLevel.quality, company)
@@ -48,65 +49,99 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
     with app.app_context():
         project = Project(project_no="FLOW-001", project_name="Inbound E2E Project", company_name=company)
         db.session.add(project)
-        db.session.flush()
+        db.session.commit()
+        project_id = project.id
+        project_no = project.project_no
 
-        material = MaterialMaster(
-            material_code="FLOW-PIPE",
-            family_code="PIP",
-            material_name="Carbon Steel Pipe",
-            description="12 inch carbon steel pipe",
-            unit="EA",
-            discipline="Piping",
-            fingerprint=(f"test:{company}:FLOW-PIPE").encode().hex().ljust(64, "0")[:64],
-            company_name=company,
-            created_by=engineer.id,
-            status="active",
-            lifecycle_status="active",
-            inspection_required=True,
-            lot_control=True,
-            heat_control=True,
-        )
-        db.session.add(material)
-        db.session.flush()
+    # Stage 1 — Engineering creates a coded material through the public API.
+    _authenticate_session(client, engineer)
+    csrf = _csrf(client, app)
+    material_response = client.post("/api/material-master", json={
+        "csrf_token": csrf,
+        "family": "Pipe",
+        "material_name": "Carbon Steel Pipe",
+        "description": "12 inch carbon steel pipe",
+        "unit": "EA",
+        "discipline": "Piping",
+        "standard": "ASME B36.10",
+        "grade": "A106 Gr B",
+        "size": "12 inch",
+        "inspection_required": True,
+        "lot_control": True,
+        "heat_control": True,
+        "certificate_required": True,
+    })
+    assert material_response.status_code == 201, material_response.get_json()
+    material = material_response.get_json()["material"]
+    material_id = material["id"]
+    material_code = material["material_code"]
 
-        mr = MaterialRequisition.from_dict({
-            "mr_no": "MR-9001",
-            "material_id": material.id,
-            "item_code": material.material_code,
-            "material_description": material.description,
-            "quantity": 10,
-            "project_no": project.project_no,
-            "discipline": "Piping",
-            "status": "approved",
-        }, company, engineer.id)
-        mr.status = ApprovalStatus.approved
-        db.session.add(mr)
-        db.session.flush()
+    # Stage 2–3 — Engineering records quantified demand as an MR.
+    csrf = _csrf(client, app)
+    mr_response = client.post("/material_requisitions/api/material_requisitions", json={
+        "csrf_token": csrf,
+        "mr_no": "MR-9001",
+        "subject": "12 inch Carbon Steel Pipe",
+        "material_id": material_id,
+        "item_code": material_code,
+        "material_description": "12 inch carbon steel pipe",
+        "quantity": 10,
+        "unit": "EA",
+        "project_no": project_no,
+        "discipline": "Piping",
+        "required_date": date.today().isoformat(),
+        "priority": "High",
+        "standard_specification": "ASME B36.10 / A106 Gr B",
+    })
+    assert mr_response.status_code == 201, mr_response.get_json()
+    assert mr_response.get_json()["mr_nos"] == ["MR-9001"]
+    with app.app_context():
+        mr = MaterialRequisition.query.filter_by(company_name=company, mr_no="MR-9001").one()
+        mr_id = mr.id
+        assert mr.quality_status == "pending"
 
-        po = PurchaseOrder(
-            order_no="PO-9001",
-            project_id=project.id,
-            user_id=buyer.id,
-            supplier_id=supplier.id,
-            total_price=10000,
-            status=PurchaseOrderStatus.issued,
-            company_name=company,
-        )
-        db.session.add(po)
-        db.session.flush()
+    # Stage 4 gate — QC clears the pre-purchase requirements; PM approves the MR.
+    _authenticate_session(client, quality)
+    csrf = _csrf(client, app)
+    pre_purchase_qc = client.patch(
+        f"/quality_control/api/material-requisitions/{mr_id}/review",
+        json={"csrf_token": csrf, "status": "passed", "remarks": "ITP and material certificates reviewed"},
+    )
+    assert pre_purchase_qc.status_code == 200, pre_purchase_qc.get_json()
 
-        item = PurchaseOrderItem(
-            purchase_order_id=po.id,
-            material_requisition_id=mr.id,
-            material_id=material.id,
-            quantity=10,
-            unit_price=1000,
-        )
-        db.session.add(item)
+    _authenticate_session(client, project_manager)
+    approval = client.post("/material_requisitions/api/approve", json={
+        "mr_no": "MR-9001",
+        "approval_status": "approved",
+        "comments": "Engineering scope and quantity approved",
+    })
+    assert approval.status_code == 200, approval.get_json()
 
+    # Procurement creates the PO through the same tenant-scoped, QC-gated route used by the UI.
+    _authenticate_session(client, buyer)
+    po_response = client.post("/purchase_order/create_purchase_order", data={
+        "order_no": "PO-9001",
+        "project_id": str(project_id),
+        "supplier_id": str(supplier.id),
+        "material_requisition_id": str(mr_id),
+        "total_price": "10000",
+    })
+    assert po_response.status_code == 302, po_response.get_data(as_text=True)
+    with app.app_context():
+        po = PurchaseOrder.query.filter_by(company_name=company, order_no="PO-9001").one()
+        po.status = PurchaseOrderStatus.issued
+        po.issued_date = date.today()
+        db.session.commit()
+        po_id = po.id
+        po_item = PurchaseOrderItem.query.filter_by(purchase_order_id=po_id).one()
+        assert po_item.material_requisition_id == mr_id
+        assert po_item.material_id == material_id
+        assert po_item.quantity == 10
+
+        # Stage 5 — Logistics records the delivery against the issued PO.
         delivery = Delivery(
-            order_id=po.id,
-            material_id=material.id,
+            order_id=po_id,
+            material_id=material_id,
             user_id=delivery_user.id,
             delivery_id="DLV-0001",
             status=DeliveryStatus.delivered,
@@ -115,8 +150,7 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
         )
         db.session.add(delivery)
         db.session.commit()
-        delivery_id, material_id = delivery.id, material.id
-        project_no = project.project_no
+        delivery_id = delivery.id
 
     _authenticate_session(client, buyer)
     csrf = _csrf(client, app)
