@@ -98,9 +98,8 @@
     <div class="mh-queue-grid">
       {% for queue in operational_queues %}
       <a class="mh-queue-card" href="{{ queue.url }}">
-        <span class="mh-queue-top"><strong>{{ queue.title }}</strong><span class="mh-queue-count">{{ queue.count }}</span></span>
-        <p>{{ queue.description }}</p>
-        <span class="mh-queue-open">Review queue <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+        <span class="mh-queue-copy"><strong>{{ queue.title }}</strong><span>{{ queue.description }}</span></span>
+        <span class="mh-queue-count" aria-label="{{ queue.count }} items">{{ queue.count }}</span>
       </a>
       {% endfor %}
     </div>
