@@ -4,12 +4,15 @@
 - Target: `main`
 - Working branch: `audit/remediation-20261210`
 - Baseline: `48d0aa42b1e4bece668a5ea26b81be092119b5b9`
-- Latest verified code commit: `073aa73e988a13ea6f5a60143b995fa8b2ff5337`
+- Latest verified code commit before workspace queue work: `073aa73e988a13ea6f5a60143b995fa8b2ff5337`
+- Latest workspace queue commit: `127e21dea98b0fa9fb4c9bdd2b9fc18e4ebd4e0a` (Vercel Preview check passed; Actions verification not yet reported)
 - Migration head: `20261210_0025`
 - PR: [#47 — draft audit remediation](https://github.com/Tahmoures54/MaterialHub/pull/47)
 - Status: **Critical procurement controls remediated; CI green; broader production-readiness audit remains open.**
 
 ## Latest branch verification
+
+The previous fully green CI evidence remains run #847 on commit `4b027bd7937367ead37498b5598098733e000e27`. Subsequent workspace-queue iterations exposed and corrected an import issue and duplicate queue markup; an intermediate test run failed on the duplicate markup. The latest branch commit is `127e21dea98b0fa9fb4c9bdd2b9fc18e4ebd4e0a`; do not treat it as CI-green until a new Actions run completes.
 
 GitHub Actions [run #845](https://github.com/Tahmoures54/MaterialHub/actions/runs/48528047042), exact code commit `073aa73e988a13ea6f5a60143b995fa8b2ff5337`: all three jobs succeeded.
 
@@ -37,7 +40,7 @@ GitHub Actions [run #845](https://github.com/Tahmoures54/MaterialHub/actions/run
 
 - Complete audit-event coverage for additional paths such as MR CSV imports, delivery lifecycle and warehouse issue/disposition; current event coverage is intentionally explicit, not universal.
 - Complete the E2E with delivery creation and PO release driven entirely through public business routes, and run the full lifecycle test against PostgreSQL.
-- Add bounded role-specific queues for next tasks, approvals waiting, delayed materials and blockers; complete Company Admin onboarding acceptance.
+- Role-scoped operational queue cards now cover pending MRs, pre-purchase QC and delayed deliveries, with tenant-scoped counts; the quality role also retains its pending inspection queue. New role-visibility tests were added. Final CI verification of the latest branch head is still pending.
 - Confirm the product policy for configurable in-process QC before adding a schema/workflow migration. Pre-purchase and receiving QC gates remain enforced.
 - Reconcile legacy model/schema drift described in `MIGRATION_DRIFT_REPORT.md`. Strict `flask db check` is not a blocking gate until the baseline mismatches are resolved.
 - Verify the live Production database revision, current deployment and production configuration with an authorized operator. These were not inspected in this audit.
