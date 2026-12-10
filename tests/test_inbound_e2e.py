@@ -15,7 +15,7 @@ from models import (
     AccessLevel, Delivery, DeliveryStatus, InspectionStatus, MaterialMaster,
     MaterialRequisition, Project, PurchaseOrder, PurchaseOrderItem,
     PurchaseOrderStatus, User, ApprovalStatus, WarehouseInventory,
-    PackingList, GoodsReceipt, OSDReport,
+    PackingList, GoodsReceipt, OSDReport, DomainAuditEvent,
 )
 from tests.test_app_integration import _persist_user, _authenticate_session
 
@@ -263,6 +263,24 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
         assert tx.quantity == 8
         assert tx.packing_list_id == pl_id
         assert tx.goods_receipt_id == receipt["id"]
+        qc_events = DomainAuditEvent.query.filter_by(
+            company_name=company,
+            entity_type="goods_receipt_line",
+            entity_id=str(receipt["lines"][0]["id"]),
+            action="receipt.qc_disposition_changed",
+        ).order_by(DomainAuditEvent.created_at.asc(), DomainAuditEvent.id.asc()).all()
+        assert len(qc_events) == 4
+        assert all(event.actor_user_id == quality.id for event in qc_events)
+        assert [__import__("json").loads(event.after_data)["inspection_status"] for event in qc_events] == [
+            "passed", "passed", "failed", "passed"
+        ]
+
+        # ORM-level mutation is rejected; PostgreSQL additionally has a database trigger.
+        qc_events[0].action = "tampered"
+        import pytest
+        with pytest.raises(ValueError, match="immutable"):
+            db.session.flush()
+        db.session.rollback()
 
     # Issuing stock must not rewrite the cumulative inbound quantity.
     _authenticate_session(client, warehouse)

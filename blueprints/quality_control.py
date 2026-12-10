@@ -122,6 +122,7 @@ def update_receipt_inspection(receipt_line_id):
                 # Failed material remains quarantined until a controlled disposition.
                 inventory.quarantine_qty = float(inventory.quarantine_qty or 0)
         line.inspection_status = result
+        db.session.flush()
         record_domain_event(
             entity=line,
             tenant=receipt,

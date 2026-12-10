@@ -24,13 +24,13 @@ def upgrade():
         sa.Column("action", sa.String(length=100), nullable=False),
         sa.Column("before_data", sa.Text(), nullable=True),
         sa.Column("after_data", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
+        sa.Column("created_at", sa.DateTime(), nullable=False),
     )
-    op.create_index("ix_domain_audit_company_id", "domain_audit_event", ["company_id"])
-    op.create_index("ix_domain_audit_company_name", "domain_audit_event", ["company_name"])
-    op.create_index("ix_domain_audit_actor_user_id", "domain_audit_event", ["actor_user_id"])
-    op.create_index("ix_domain_audit_action", "domain_audit_event", ["action"])
-    op.create_index("ix_domain_audit_created_at", "domain_audit_event", ["created_at"])
+    op.create_index("ix_domain_audit_event_company_id", "domain_audit_event", ["company_id"])
+    op.create_index("ix_domain_audit_event_company_name", "domain_audit_event", ["company_name"])
+    op.create_index("ix_domain_audit_event_actor_user_id", "domain_audit_event", ["actor_user_id"])
+    op.create_index("ix_domain_audit_event_action", "domain_audit_event", ["action"])
+    op.create_index("ix_domain_audit_event_created_at", "domain_audit_event", ["created_at"])
     op.create_index("ix_domain_audit_company_created", "domain_audit_event", ["company_id", "created_at"])
     op.create_index("ix_domain_audit_entity", "domain_audit_event", ["entity_type", "entity_id"])
 
