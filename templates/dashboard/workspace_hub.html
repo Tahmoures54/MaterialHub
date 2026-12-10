@@ -25,18 +25,6 @@
 .mh-action-copy strong{color:#193348;font-size:.91rem;font-weight:850;line-height:1.4}
 .mh-action-copy span{margin-top:5px;color:var(--muted);font-size:.78rem;line-height:1.55}
 .mh-action-go{display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:12px;color:#087f8c;font-size:.74rem;font-weight:850}
-.mh-queue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 8px}
-.mh-queue-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-decoration:none;color:var(--ink)}
-.mh-queue-card:hover{border-color:#9bd4d2;color:var(--ink)}
-.mh-queue-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.mh-queue-card strong{font-size:.85rem;color:#193348}
-.mh-queue-count{font-size:1.45rem;font-weight:900;color:#087f8c;font-variant-numeric:tabular-nums}
-.mh-queue-card p{margin:0;color:var(--muted);font-size:.76rem;line-height:1.5}
-.mh-queue-open{margin-top:auto;padding-top:5px;color:#087f8c;font-size:.73rem;font-weight:850}
-[data-theme="dark"] .mh-queue-card{background:#142235;border-color:#2b3d50}
-[data-theme="dark"] .mh-queue-card strong{color:#e7eef5}
-@media(max-width:900px){.mh-queue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.mh-queue-grid{grid-template-columns:1fr}}
 .mh-admin-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:20px;padding:19px 21px;border:1px solid #cfe7e3;border-radius:15px;background:#f2faf8}
 .mh-admin-copy{display:flex;align-items:center;gap:13px;min-width:0}
 .mh-admin-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#d9f1eb;color:#087b73;font-size:1.05rem}
@@ -96,26 +84,6 @@
       <a class="mh-setup-social secondary" href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.url_root|urlencode }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-linkedin-in" aria-hidden="true"></i> LinkedIn</a>
     </div>
     {% endif %}
-  </section>
-  {% endif %}
-
-  {% if operational_queues %}
-  <section aria-labelledby="mh-queues-title">
-    <div class="mh-action-heading">
-      <div>
-        <h2 id="mh-queues-title">Your operational queues</h2>
-        <p>Work that needs attention in your role and company.</p>
-      </div>
-    </div>
-    <div class="mh-queue-grid">
-      {% for queue in operational_queues %}
-      <a class="mh-queue-card" href="{{ queue.url }}">
-        <span class="mh-queue-top"><strong>{{ queue.title }}</strong><span class="mh-queue-count">{{ queue.count }}</span></span>
-        <p>{{ queue.description }}</p>
-        <span class="mh-queue-open">Review queue <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-      </a>
-      {% endfor %}
-    </div>
   </section>
   {% endif %}
 
