@@ -780,6 +780,7 @@ def api_create_packing_list():
             if qty <= 0:
                 raise ValidationError('Packing List line quantity must be positive.')
             pl.lines.append(PackingListLine(
+                company_id=current_user.company_id,
                 material_id=material.id,
                 item_code=material.material_code,
                 material_description=material.description,
@@ -922,6 +923,7 @@ def api_create_goods_receipt():
             cumulative_qty = float(previous_qty) + received_qty
 
             line = GoodsReceiptLine(
+                company_id=current_user.company_id,
                 goods_receipt_id=receipt.id,
                 packing_list_line_id=pl_line.id,
                 material_id=pl_line.material_id,
@@ -1042,6 +1044,7 @@ def api_create_goods_receipt():
             db.session.flush()
             for line, variance in osd_candidates:
                 db.session.add(OSDReportLine(
+                    company_id=current_user.company_id,
                     osd_report_id=osd.id,
                     goods_receipt_line_id=line.id,
                     material_id=line.material_id,
