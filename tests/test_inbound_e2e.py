@@ -301,6 +301,7 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
         actions = {event.action for event in audit_events}
         assert {
             "material.created",
+            "mr.created",
             "mr.pre_purchase_qc_reviewed",
             "mr.approval_decided",
             "purchase_order.created",
