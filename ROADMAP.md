@@ -1,36 +1,35 @@
 # MaterialHub Remediation Roadmap
 
 ## Gate 0 — Reproducible verification
-- **Status:** CI verification complete; local clone unavailable.
-- **Evidence:** GitHub Actions run #826, all 3 jobs green.
+- **Status:** CLOSED for branch CI.
+- **Evidence:** [GitHub Actions run 48528047042](https://github.com/Tahmoures54/MaterialHub/actions/runs/48528047042), all 3 jobs green on `073aa73e988a13ea6f5a60143b995fa8b2ff5337`.
+- 150 passed, 1 skipped; 91.87% coverage; PostgreSQL migration/upgrade/backup/restore and Docker/Trivy passed.
 
 ## Gate 1 — Procurement safety and PO workspace
-- **Status:** CLOSED for direct PO form and tender-award paths.
-- **Implemented:** tenant-owned approved MR requirement; pre-purchase QC pass/not-required gate; project/MR consistency; supplier validation; transactional PO item linkage; tenant-scoped form choices; tender-award revalidation; regression tests.
-- **Additional UX fix:** replaced nonexistent legacy PO API calls with server-rendered tenant-scoped list and tender workflow entry point.
-- **Acceptance:** CI green, including 147 passed, 1 skipped and PostgreSQL integration.
+- **Status:** CLOSED for direct PO creation and tender-award paths.
+- **Implemented:** tenant-owned approved MR; passed/not-required pre-purchase QC; project/MR consistency; supplier validation; transactional PO item linkage; tenant-scoped form choices; tender-award revalidation; regression tests.
+- **UX:** replaced nonexistent legacy PO API calls with a server-rendered tenant-scoped PO register and tender workflow entry point.
 
 ## Gate 2 — Auditable transaction history
-- **Status:** CLOSED for the implemented lifecycle actions; extend coverage as new business actions are added.
-- Append-only domain events now capture material creation/specification changes, MR approval, pre-purchase QC, PO creation/tender award and receiving QC. Actor, tenant, entity, action, timestamp and before/after payload are persisted transactionally.
-- Acceptance: exactly one event per successful action; no orphan event after rollback; cross-tenant reads denied.
+- **Status:** PARTIALLY CLOSED.
+- **Implemented:** append-only events for material creation/specification changes, MR creation/approval, pre-purchase QC, PO creation/tender award and receiving QC; ORM immutability listeners; PostgreSQL append-only trigger; read-only tenant-scoped Company Admin audit page.
+- **Remaining:** cover additional import, delivery, warehouse issue and disposition actions; continue testing transaction rollback and tenant isolation.
 
 ## Gate 3 — Seven-stage traceability and QC
 - **Status:** PARTIALLY CLOSED.
-- The E2E now exercises Material Coding, Engineering Demand/MR, pre-purchase QC, PM approval/PO, Delivery, Receiving/QC and Warehouse issue through public routes and asserts audit events. Remaining gap: make delivery creation/PO release a fully API-driven transaction and assert every document/actor handoff in PostgreSQL integration.
-- Verify stable material identity, linked documents, actors, approvals and tenant boundaries.
-- Confirm configurable in-process inspection requirements and implement only after schema/requirements review.
+- **Implemented:** public-route E2E for Material Coding, Engineering Demand/MR, pre-purchase QC, PM approval, PO creation, Receiving/QC and Warehouse issue; delivery/PO release setup remains partly fixture-driven.
+- **Remaining:** drive delivery creation and PO release through business routes and run the full seven-stage journey against PostgreSQL. Confirm configurable in-process QC policy before schema changes.
 
 ## Gate 4 — Role operations and onboarding
 - **Status:** OPEN.
 - Provide bounded, role-scoped next tasks, approvals waiting, delayed materials and blockers.
-- Validate Company Admin onboarding through team setup, role assignment, colleague invitation and first material action.
+- Complete Company Admin onboarding acceptance: team setup, role assignment, colleague invitation and first material action.
 
 ## Gate 5 — Performance and release integrity
-- **Status:** OPEN.
-- Review supplier-performance N+1 behavior and paginate/bound warehouse queries.
-- Add explicit migration drift check.
-- Verify live Production DB revision against migration head `20261210_0025`.
+- **Status:** PARTIALLY CLOSED.
+- Supplier performance N+1 removed; QC linked to supplier PO; warehouse JSON/CSV streaming and OPI aggregation implemented.
+- Strict Alembic model drift check found legacy schema differences; reconcile the baseline before enabling it as a blocking gate. Details in `MIGRATION_DRIFT_REPORT.md`.
+- Verify live Production DB revision against migration head `20261210_0025`; current live DB was not queried.
 
 ## Gate 6 — Final release decision
 - **Status:** NOT APPROVED.

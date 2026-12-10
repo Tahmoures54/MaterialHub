@@ -2,87 +2,81 @@
 
 **Date:** 2026-12-10  
 **Branch:** `audit/remediation-20261210`  
-**Baseline:** `48d0aa42b1e4bece668a5ea26b81be092119b5b9`  
-**Scope:** source inspection and GitHub Actions verification. This is not a production database inspection or penetration test.
+**Latest verified code commit:** `073aa73e988a13ea6f5a60143b995fa8b2ff5337`  
+**Scope:** source inspection and branch-specific GitHub Actions. This is not a production database inspection or penetration test.
 
 ## Executive decision
 
-**The direct purchase-order authorization/QC bypass is fixed and verified. The broader audit is not closed and this PR remains draft.** The final verified code commit passed all three CI jobs, including 147 pytest passes, PostgreSQL migration/upgrade/backup checks and Docker/Trivy.
+The direct PO authorization/QC bypass and broken PO workspace have been remediated. A tenant-scoped append-only audit event system, supplier-score query fixes and bounded-memory warehouse reads/exports have been added. The inbound E2E now exercises the primary material-to-warehouse path through public routes for most handoffs.
 
-## Closed finding — Direct PO creation bypassed MR/QC
+**The branch is CI-green, but the broader audit is not closed and PR #47 remains draft. This is not production approval.**
 
-**Files:** `blueprints/purchase_order.py`, `forms/material_forms.py`, `tests/test_inbound_e2e.py`.
+## Closed findings
 
-- Direct PO creation now requires a tenant-scoped approved Material Requisition.
-- Only MR quality states `passed` and `not_required` are eligible.
-- The project must be tenant-owned and match the MR's project; the supplier ID must resolve to a supplier account.
-- The PO and its linked `PurchaseOrderItem` are committed together, preserving MR/material/quantity traceability.
-- Tender award independently revalidates tenant, approval, QC and project consistency before changing bid/tender state or issuing the PO.
-- Form choices for projects and eligible MRs are tenant-scoped.
-- Regression tests prove QC-pending and foreign-tenant MRs cannot create POs, while an eligible MR creates a linked PO item.
+### Direct PO creation bypassed MR/QC
 
-**Decision:** closed for the inspected direct-create and tender-award paths; no claim is made that every possible data-import or administrative path has been exhaustively security-tested.
+- Direct PO creation requires a tenant-scoped approved Material Requisition.
+- MR quality status must be `passed` or `not_required`.
+- Submitted project must be the MR's tenant-owned project.
+- Supplier ID must resolve to a supplier account.
+- PO and linked `PurchaseOrderItem` are committed together.
+- Tender award repeats tenant, approval, QC and project checks immediately before issuance.
+- Project and eligible MR form choices are tenant-scoped.
+- Regression tests reject pending-QC and foreign-tenant MRs and verify valid MR/material/quantity linkage.
 
-## Closed finding — Broken legacy PO workspace API references
+### Broken legacy PO workspace
 
-**Files:** `blueprints/purchase_order.py`, `templates/procurement/purchase_order.html`.
+- Removed calls to nonexistent `/purchase_orders/api/*` endpoints.
+- Replaced the client-side placeholder list with a bounded server-rendered tenant-scoped PO register.
+- Procurement users are directed to the existing tender workflow for QC-cleared approved MR sourcing.
 
-- The template previously called `/purchase_orders/api/*` endpoints that are not registered by the application.
-- The page now renders a bounded (100-row) server-side list from the tenant-scoped PO query.
-- Procurement users are directed to the existing tender workflow to create POs from approved, QC-cleared requisitions.
-- Search filters the rendered list locally; unsupported edit/delete/export API calls were removed from this page.
+### Domain audit events and Company Admin visibility
+
+- Added `domain_audit_event` with tenant, actor, entity, action, timestamp and before/after payload.
+- Transactional events cover material creation/specification updates, MR creation/approval, pre-purchase QC, PO creation/tender award and receiving QC.
+- ORM listeners reject event updates/deletes; PostgreSQL trigger rejects UPDATE/DELETE at the database boundary.
+- Company Admin has a read-only tenant-scoped Audit Trail page.
+- Tests verify event history, actor attribution, tenant isolation and ORM immutability.
+
+### Supplier performance and warehouse query efficiency
+
+- Supplier delivery dates and delayed statuses are loaded in a batch rather than queried per PO.
+- QC scoring now follows the supplier's linked PO IDs; QC inspector IDs are not mistaken for supplier IDs.
+- Warehouse inventory JSON and CSV are streamed in batches.
+- OPI inventory indicators use SQL aggregates rather than loading every inventory row into Python.
+
+### Expanded material lifecycle E2E
+
+The main E2E now uses public APIs for Material Master creation, Engineering MR submission, pre-purchase QC review, Project Manager approval and direct PO creation, then continues through delivery fixture setup, packing list, goods receipt, receiving QC, inventory release and warehouse issue. It asserts actor-attributed audit events and tenant isolation. Delivery creation/PO release remain partly fixture-driven and are not claimed as fully end-to-end.
 
 ## Open high-priority findings
 
-### HIGH — Complete domain audit trail not established
+### Role-scoped operational queues and onboarding
 
-Existing admin audit infrastructure is not sufficient evidence of a complete append-only, actor-attributed history for PO approval/issuance, material specification changes and QC decisions.
+The workspace hub exists, but bounded role-specific next tasks, pending approvals, delayed materials and blockers are not yet complete acceptance-tested queues. Company Admin onboarding through team setup, role assignment, invitations and first material action also needs end-to-end acceptance.
 
-**Next action:** define tenant-scoped immutable domain events with actor, timestamp, entity, action, before/after or immutable payload and document/correlation references. Write events transactionally with the business action; test exactly-once creation and tenant isolation.
+### Configurable in-process QC
 
-### HIGH — Seven-stage traceability not fully proven
+Pre-purchase and receiving QC are enforced. Configurable in-process inspection stages and policy-driven mandatory/optional rules remain undefined. Confirm the operational policy before introducing a migration; do not weaken existing QC gates.
 
-Existing role-workspace stages and downstream inbound E2E are useful foundations, but the complete chain from Material Coding and Engineering Demand through Warehouse/Issue has not been demonstrated with stable identity, actors and linked documents at every handoff.
+### Complete audit coverage
 
-**Next action:** add a PostgreSQL E2E test for the full canonical seven-stage journey and assert each handoff, actor, approval, document link and tenant boundary.
-
-### HIGH — Configurable in-process QC not established
-
-Pre-purchase MR QC and receiving QC are present. Configurable in-process inspection stages and policy-driven mandatory/optional rules remain unverified.
-
-**Next action:** confirm requirements and current schema before adding a migration; do not weaken the two mandatory QC gates.
-
-### HIGH — Role-scoped operational queues and onboarding acceptance
-
-The workspace hub and company team setup exist, but role-specific next tasks, approvals waiting, delayed materials and blockers are not fully proven as bounded actionable queues.
-
-**Next action:** validate these four queues for each role and complete the Company Admin onboarding path through team setup, role assignment, colleague invitation and first material action.
-
-## Closed in this continuation
-
-### Domain audit events
-Added append-only tenant-scoped events for material create/specification updates, MR approval, pre-purchase QC, PO creation/tender award and receiving QC. Each event is written in the same transaction as its business action. ORM mutation listeners and a PostgreSQL trigger reject update/delete. The full inbound E2E now asserts actor-attributed event coverage.
-
-### Supplier performance query correctness
-Removed per-PO delivery lookups and batch-loaded delivery rows. QC scoring now follows the supplier's PO IDs; QC inspector IDs are no longer mistaken for supplier IDs. Added regression coverage.
-
-### Expanded lifecycle E2E
-The main inbound E2E now exercises material creation, engineering MR submission, QC pre-purchase review, PM approval and PO creation through public routes before continuing through delivery, receipt, receiving QC and warehouse issue.
+The new audit system covers the named material, MR, PO and receiving-QC actions, but not every import, delivery, warehouse issue or disposition path. Expand event coverage transactionally as those paths are reviewed.
 
 ## Open medium-priority findings
 
-- Potential N+1 behavior in supplier performance computation and unbounded warehouse collections require query review and bounded pagination/aggregation.
-- A strict `flask db check` was evaluated and found pre-existing model/schema drift across legacy tables (enum-vs-string columns, nullable mismatches, index/unique differences and missing legacy FKs). It is intentionally not a blocking gate until these baseline differences are reconciled; CI verifies the actual migrated schema revision and forward upgrade instead.
-- The actual Production database revision was not queried; the launch guide reflects repository migration head `20261210_0025`, not proof of the live database state.
+- Strict Alembic `flask db check` exposed legacy schema/model mismatches across multiple existing tables. The check is intentionally not a blocking gate until canonical nullability, enum, index, uniqueness and FK behavior is reconciled. See `MIGRATION_DRIFT_REPORT.md`.
+- Live Production database revision, current deployment and production configuration were not queried.
+- Full tenant isolation review across every route/import/export/admin action remains broader than the PO and audit-event paths tested here.
 
 ## Verification evidence
 
-GitHub Actions [run #826](https://github.com/Tahmoures54/MaterialHub/actions/runs/48520024546), commit `1e6a8cfbcc98c9098881a9af5fca58ff9324b751`:
+GitHub Actions [run 48528047042](https://github.com/Tahmoures54/MaterialHub/actions/runs/48528047042), commit `073aa73e988a13ea6f5a60143b995fa8b2ff5337`:
 
-- Quality job: Ruff, Mypy, shell validation, **147 passed / 1 skipped**, 91.87% coverage, Bandit and pip-audit — all passed.
-- PostgreSQL integration: clean migrations, forward upgrade, concurrent TOTP replay, backup/restore and smoke checks — all passed.
-- Docker job: Nginx config, production image and Trivy — all passed.
+- Quality: Ruff, Mypy, shell validation, **150 pytest passed / 1 skipped**, 91.87% coverage, Bandit and pip-audit — all passed.
+- PostgreSQL: fresh migrations, schema revision `20261210_0025`, concurrent TOTP replay, forward upgrade, backup/restore and readiness/public-funnel smoke — all passed.
+- Docker: Nginx validation, production image build and Trivy scan — all passed.
 
 ## Limitations
 
-The local clone still failed because this execution environment could not resolve github.com. The branch-specific GitHub Actions run executed the required CI checks successfully. No claim is made that the live Production database, production secrets, or customer data were inspected.
+The local clone failed due DNS resolution for github.com. No local test execution is claimed. Branch CI ran the exact commit successfully. No claim is made that Production database state, live secrets, customer data or a live production deployment were inspected.

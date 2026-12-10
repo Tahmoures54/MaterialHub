@@ -1,31 +1,32 @@
 # Deferred Work — MaterialHub Audit
 
-This list separates completed procurement hardening, release gates that remain mandatory, and features intentionally deferred beyond the first reliable release.
+This list separates completed remediation, release gates still required, and features intentionally deferred beyond the first reliable release.
 
 ## Completed in this remediation branch
-- Append-only, tenant-scoped domain audit events for material creation/specification changes, MR approval, pre-purchase QC, PO creation/tender award and receiving QC.
-- Expanded E2E coverage across the material coding-to-warehouse lifecycle.
-- Supplier performance query batching and correction of QC attribution through supplier-linked POs.
-- Direct PO creation requires a tenant-owned approved MR and passed/not-required pre-purchase QC.
-- Tender award revalidates tenant, MR approval, QC and project consistency.
-- PO creation persists a linked PO item for MR/material/quantity traceability.
-- Tenant-scoped project/MR choices and tenant-scoped server-rendered PO list.
-- Regression coverage and branch CI verification.
+- Tenant-scoped PO creation from approved, QC-cleared MR; tender-award revalidation.
+- Transactional PO item linkage to MR/material/quantity.
+- Tenant-scoped project/MR choices and server-rendered PO register.
+- Append-only audit events for material, MR, PO and receiving-QC actions; PostgreSQL trigger and ORM immutability guard.
+- Read-only tenant-scoped Company Admin Audit Trail.
+- Expanded lifecycle E2E and supplier-performance query correction.
+- Warehouse inventory JSON/CSV streaming and OPI SQL aggregation.
+- Branch CI: 150 passed, 1 skipped; PostgreSQL integration and Docker/Trivy green.
 
 ## Must be closed before production release
-- Append-only actor-attributed audit history for PO approval/issuance, material-spec changes and QC acceptance.
-- Full seven-stage lifecycle traceability from Material Coding through Warehouse/Issue.
-- Explicit tenant-isolation coverage for all relevant read/write/import/export paths.
-- Role-scoped queues for next tasks, pending approvals, delayed materials and blockers.
-- Review and bound supplier-performance N+1 and warehouse list queries.
-- Reconcile existing legacy model/schema drift; live Production DB revision verification remains operator-only.
+- Extend audit events to remaining import, delivery, warehouse issue and disposition paths.
+- Complete public-route delivery creation and PO release in the full lifecycle E2E; execute against PostgreSQL.
+- Complete role-scoped queues for next tasks, approvals, delays and blockers.
+- Complete Company Admin onboarding acceptance.
+- Confirm policy and implement configurable in-process QC if required for pilot materials.
+- Reconcile legacy model/schema drift before enabling strict `flask db check`; see `MIGRATION_DRIFT_REPORT.md`.
+- Verify the live Production DB revision and current deployment with an authorized operator.
+- Finish tenant-isolation review across all read/write/import/export/admin paths.
 
-## Controlled follow-up (not a blocker to core workflow integrity)
-- Configurable in-process QC beyond mandatory pre-purchase and receiving gates, pending confirmation of exact inspection policy.
+## Controlled follow-up
 - Advanced supplier analytics beyond correctness and query-efficiency fixes.
-- Marketplace expansion, automated bidding intelligence and Future Intelligence/AI capabilities.
+- Marketplace expansion and automated bidding intelligence.
 - Advanced notification channels; retain low-noise, idempotent, event-driven notifications.
 - Nonessential visual redesign and new feature requests.
 
 ## Deferral rule
-Do not defer tenant isolation, procurement authorization, mandatory QC gates or domain accountability for a production launch. Every controlled follow-up must have an owner role, acceptance criteria and target milestone in ROADMAP.md.
+Do not defer tenant isolation, procurement authorization, mandatory QC gates or domain accountability for a production launch. Any controlled follow-up must have an owner, acceptance criteria and target milestone in `ROADMAP.md`.
