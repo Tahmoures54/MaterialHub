@@ -37,8 +37,12 @@ def _record(kind, record_id):
     return q.filter_by(id=record_id).first_or_404()
 
 
-def _value(obj, field):
-    value = getattr(obj, field, '')
+def _value(value):
+    """Normalise a model field value for rendering: enums -> their .value,
+    datetimes -> ISO strings, None -> empty string. Accepts the value
+    directly (not the model + field name) so it can be used inline as
+    `_value(obj.status)` or `_value(obj.required_date)`.
+    """
     if hasattr(value, 'value'):
         value = value.value
     if hasattr(value, 'isoformat'):
@@ -85,7 +89,7 @@ def _record_rows(kind, obj):
 
 
 def _number(kind, obj):
-    return _value(obj, TYPES[kind][2])
+    return _value(getattr(obj, TYPES[kind][2], ''))
 
 
 
@@ -318,6 +322,7 @@ def create_share(kind, record_id):
     expires = max(1, min(int(request.form.get('days', 7)), 30))
     token = secrets.token_urlsafe(48)
     share = ReportShare(token=token, company_name=current_user.company_name,
+                        company_id=current_user.company_id,
                         report_type=kind, record_id=obj.id, created_by=current_user.id,
                         expires_at=datetime.now(pytz.UTC) + timedelta(days=expires))
     db.session.add(share); db.session.commit()
@@ -327,7 +332,12 @@ def create_share(kind, record_id):
 
 @reports_bp.get('/reports/shared/<token>')
 def shared_report(token):
-    share = tenant_query(ReportShare).filter_by(token=token).first_or_404()
+    # The token IS the authorization credential (secrets.token_urlsafe(48)).
+    # This route is intentionally public so external viewers can open a shared
+    # report without signing in. The bound record is fetched with the share's
+    # own company_id, so cross-tenant leakage is impossible even if a foreign
+    # tenant user happens to obtain the token.
+    share = ReportShare.query.filter_by(token=token).first_or_404()
     now = datetime.now(pytz.UTC)
     expiry = share.expires_at if share.expires_at.tzinfo else pytz.UTC.localize(share.expires_at)
     if share.revoked_at or expiry <= now:
