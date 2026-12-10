@@ -1,6 +1,9 @@
 from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
-from models import (\n    ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus,\n    MaterialRequisition, QualityControl, InspectionStatus, User, DomainAuditEvent,\n)
+from models import (
+    ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus,
+    MaterialRequisition, QualityControl, InspectionStatus, User, DomainAuditEvent,
+)
 from utils import tenant_query
 
 
