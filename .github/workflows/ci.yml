@@ -110,7 +110,7 @@ jobs:
             createdb -h 127.0.0.1 -U materialhub materialhub_restore_test
             pg_restore -h 127.0.0.1 -U materialhub -d materialhub_restore_test --no-owner --no-privileges /backup/materialhub-ci.dump
             restored_revision="$(psql -h 127.0.0.1 -U materialhub -d materialhub_restore_test -Atc "SELECT version_num FROM alembic_version")"
-            test "$restored_revision" = "20261209_0024"
+            test "$restored_revision" = "20261210_0025"
             psql -h 127.0.0.1 -U materialhub -d materialhub_restore_test -Atc "SELECT count(*) FROM account_recovery_token" | grep -q "^0$"
             echo "PostgreSQL dump/restore round trip passed."
           '
@@ -158,7 +158,7 @@ jobs:
       - name: Build production image
         run: docker build -f Dockerfile.production -t materialhub:ci .
       - name: Trivy vulnerability scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: materialhub:ci
           format: json
