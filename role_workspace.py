@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
-from models import (\n    ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus,\n    MaterialRequisition, User, DomainAuditEvent,\n)
+from models import (\n    ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus,\n    MaterialRequisition, QualityControl, InspectionStatus, User, DomainAuditEvent,\n)
 from utils import tenant_query
 
 
@@ -272,6 +272,17 @@ def my_workspace():
             "url": url_for("delivery.get_deliveries"),
         })
 
+    if role_name == "quality":
+        pending_inspections = tenant_query(QualityControl).filter(
+            QualityControl.status == InspectionStatus.pending
+        ).count()
+        operational_queues.append({
+            "title": "Quality inspections awaiting action",
+            "description": "Review source and receiving inspection records before material release.",
+            "count": pending_inspections,
+            "url": url_for("quality_control.quality_control"),
+        })
+
     return render_template(
         "dashboard/workspace_hub.html",
         workspace_role=role_name,
@@ -279,6 +290,7 @@ def my_workspace():
         workspace_actions=_workspace_actions(role_name),
         is_company_admin=is_company_admin,
         company_team_count=company_team_count,
+        operational_queues=operational_queues,
     )
 
 
