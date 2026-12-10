@@ -14,7 +14,7 @@
 .mh-setup-copy p{margin:0;color:#607b7c;font-size:.82rem;line-height:1.65}
 .mh-setup-action,.mh-setup-social{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;padding:11px 15px;border-radius:9px;background:#087f78;color:#fff!important;text-decoration:none;font-size:.79rem;font-weight:850}
 .mh-setup-share{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}.mh-setup-social.secondary{background:#e5eef7;color:#24527a!important}
-.mh-queue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 26px}.mh-queue-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);text-decoration:none}.mh-queue-card:hover{border-color:#9bd4d2;color:var(--ink)}.mh-queue-copy{min-width:0}.mh-queue-copy strong{display:block;font-size:.84rem;font-weight:850}.mh-queue-copy span{display:block;margin-top:4px;color:var(--muted);font-size:.74rem;line-height:1.5}.mh-queue-count{display:grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border-radius:11px;background:#eaf7f6;color:#087f8c;font-size:1rem;font-weight:900;font-variant-numeric:tabular-nums}.mh-queue-heading{margin:26px 2px 10px;color:var(--ink);font-size:1rem;font-weight:850}.mh-action-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:30px 2px 14px}
+.mh-queue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 26px}.mh-queue-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);text-decoration:none}.mh-queue-card:hover{border-color:#9bd4d2;color:var(--ink)}.mh-action-heading{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:30px 2px 14px}
 .mh-action-heading h2{margin:0;color:var(--ink);font-size:1.25rem;font-weight:850;letter-spacing:-.025em}
 .mh-action-heading p{margin:5px 0 0;color:var(--muted);font-size:.84rem;line-height:1.55}
 .mh-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
@@ -60,8 +60,8 @@
 [data-theme="dark"] .mh-admin-panel{background:#153238;border-color:#2b5556}
 [data-theme="dark"] .mh-admin-copy strong{color:#e7eef5}
 [data-theme="dark"] .mh-admin-copy p{color:#afc5c6}
-@media(max-width:900px){.mh-queue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mh-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.mh-queue-grid{grid-template-columns:1fr;gap:9px}.mh-workspace{padding:10px 2px 34px}.mh-welcome{align-items:flex-start;flex-direction:column;padding:22px 19px;border-radius:16px}.mh-role-pill{align-self:flex-start}.mh-action-heading{align-items:flex-start;flex-direction:column;margin-top:25px}.mh-action-grid{grid-template-columns:1fr;gap:10px}.mh-action-card{min-height:0;padding:16px}.mh-action-copy{min-height:84px}.mh-admin-panel{align-items:flex-start;flex-direction:column;padding:17px}.mh-setup-panel{align-items:flex-start;flex-direction:column}.mh-setup-action,.mh-setup-share{width:100%}.mh-setup-social{flex:1}.mh-admin-link{width:100%}}
+@media(max-width:900px){.mh-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mh-workspace{padding:10px 2px 34px}.mh-welcome{align-items:flex-start;flex-direction:column;padding:22px 19px;border-radius:16px}.mh-role-pill{align-self:flex-start}.mh-action-heading{align-items:flex-start;flex-direction:column;margin-top:25px}.mh-action-grid{grid-template-columns:1fr;gap:10px}.mh-action-card{min-height:0;padding:16px}.mh-action-copy{min-height:84px}.mh-admin-panel{align-items:flex-start;flex-direction:column;padding:17px}.mh-setup-panel{align-items:flex-start;flex-direction:column}.mh-setup-action,.mh-setup-share{width:100%}.mh-setup-social{flex:1}.mh-admin-link{width:100%}}
 @media(prefers-reduced-motion:reduce){.mh-action-card{transition:none}.mh-action-card:hover{transform:none}}
 </style>
 
@@ -113,20 +113,6 @@
         <span class="mh-queue-top"><strong>{{ queue.title }}</strong><span class="mh-queue-count">{{ queue.count }}</span></span>
         <p>{{ queue.description }}</p>
         <span class="mh-queue-open">Review queue <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-      </a>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-
-  {% if operational_queues %}
-  <section aria-labelledby="mh-queues-title">
-    <h2 class="mh-queue-heading" id="mh-queues-title">Needs attention</h2>
-    <div class="mh-queue-grid">
-      {% for queue in operational_queues %}
-      <a class="mh-queue-card" href="{{ queue.url }}">
-        <span class="mh-queue-copy"><strong>{{ queue.title }}</strong><span>{{ queue.description }}</span></span>
-        <span class="mh-queue-count" aria-label="{{ queue.count }} items">{{ queue.count }}</span>
       </a>
       {% endfor %}
     </div>
