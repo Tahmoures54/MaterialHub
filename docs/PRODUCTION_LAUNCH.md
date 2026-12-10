@@ -21,7 +21,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 - Main CI run #718 (run ID `47849739725`) passed Quality, PostgreSQL Integration and Docker/Trivy for commit `9763300`. PR #22 CI run #717 also passed before merge.
 - Vercel deployment `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7` is READY and built from the same main commit.
-- The Vercel build command runs `scripts/vercel_migrate.py`. This guide previously recorded a hard-coded expected revision of `20261206_0023`; migration `20261209_0024` is now present in the repository. Confirm and update the runner's expected revision only after checking the actual Production database revision and rollout sequence.
+- The Vercel build command runs `scripts/vercel_migrate.py`; the current script expects Alembic revision `20261209_0024`. The repository and CI backup/restore check also identify `20261209_0024` as the current head. The actual Production database revision and the latest successful deployment must still be verified independently before commercial sign-off.
 - Production smoke checks returned HTTP 200 for `/`, `/auth/login`, `/material_marketplace`, `/health/live` and `/health/ready`.
 - The readiness endpoint reported PostgreSQL and Redis as healthy.
 - Recent request logs showed successful live requests; recent runtime-error aggregation found no error clusters.
@@ -48,7 +48,7 @@ Current migration chain:
 - `20261206_0023`: global material reference library and tenant import provenance.
 - `20261209_0024`: pre-purchase quality review controls on material requisitions (repository migration head observed 2026-12-10).
 
-The Vercel build migration runner is the controlled production migration point. The repository now contains migration `20261209_0024` after `20261206_0023`. The production runner's hard-coded expected revision and the currently deployed database revision must be checked against the deployment before rollout; do not assume that a repository head update proves Production has migrated.
+The Vercel build migration runner is the controlled production migration point. The repository now contains migration `20261209_0024` after `20261206_0023`. The production runner currently expects `20261209_0024`; verify the live database reports that revision before sign-off. A repository migration head does not prove Production has migrated.
 
 - Never edit an already-applied migration.
 - Do not run database reset or demo-seed commands against Production.
