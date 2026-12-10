@@ -289,3 +289,103 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
     _authenticate_session(client, other)
     assert client.get(f"/warehouse/api/goods-receipts/{receipt['id']}").status_code == 404
     assert client.get(f"/warehouse/api/osd-reports/{gr_payload['osd']['id']}").status_code == 404
+
+
+def test_purchase_order_creation_requires_tenant_approved_qc_cleared_mr(client, app):
+    """The direct PO form must enforce tenant, approval, QC and MR traceability."""
+    company = "PO Gate EPC"
+    buyer = _persist_user(app, "po-gate-buyer@example.com", AccessLevel.purchase, company)
+    supplier = _persist_user(app, "po-gate-supplier@example.com", AccessLevel.supplier, company)
+    other_engineer = _persist_user(
+        app, "po-gate-other@example.com", AccessLevel.engineering, "Other PO Gate EPC"
+    )
+
+    with app.app_context():
+        project = Project(
+            project_no="PO-GATE-001",
+            project_name="PO Gate Project",
+            company_name=company,
+        )
+        other_project = Project(
+            project_no="PO-GATE-002",
+            project_name="Other Tenant Project",
+            company_name="Other PO Gate EPC",
+        )
+        db.session.add_all([project, other_project])
+        db.session.flush()
+
+        def make_mr(mr_no, owner, mr_project, quality_status):
+            material = MaterialMaster(
+                material_code=f"MAT-{mr_no}",
+                family_code="PIP",
+                material_name="Gate Test Pipe",
+                description="PO gate test material",
+                unit="EA",
+                discipline="Piping",
+                fingerprint=(f"po-gate:{mr_no}").encode().hex().ljust(64, "0")[:64],
+                company_name=owner.company_name,
+                created_by=owner.id,
+                status="active",
+                lifecycle_status="active",
+                inspection_required=True,
+            )
+            db.session.add(material)
+            db.session.flush()
+            mr = MaterialRequisition.from_dict({
+                "mr_no": mr_no,
+                "material_id": material.id,
+                "item_code": material.material_code,
+                "material_description": material.description,
+                "quantity": 4,
+                "project_no": mr_project.project_no,
+                "discipline": "Piping",
+                "status": "approved",
+            }, owner.company_name, owner.id)
+            mr.status = ApprovalStatus.approved
+            mr.quality_status = quality_status
+            db.session.add(mr)
+            db.session.flush()
+            return mr
+
+        blocked_mr = make_mr("MR-9101", buyer, project, "pending")
+        valid_mr = make_mr("MR-9102", buyer, project, "passed")
+        foreign_mr = make_mr("MR-9103", other_engineer, other_project, "passed")
+        blocked_id, valid_id, foreign_id = blocked_mr.id, valid_mr.id, foreign_mr.id
+        project_id = project.id
+        db.session.commit()
+
+    _authenticate_session(client, buyer)
+
+    base_form = {
+        "order_no": "PO-9101",
+        "project_id": str(project_id),
+        "supplier_id": str(supplier.id),
+        "total_price": "4000",
+    }
+    blocked_response = client.post(
+        "/purchase_order/create_purchase_order",
+        data={**base_form, "material_requisition_id": str(blocked_id)},
+    )
+    assert blocked_response.status_code == 200
+    foreign_response = client.post(
+        "/purchase_order/create_purchase_order",
+        data={**base_form, "material_requisition_id": str(foreign_id), "order_no": "PO-9102"},
+    )
+    assert foreign_response.status_code == 200
+
+    with app.app_context():
+        assert PurchaseOrder.query.filter_by(company_name=company).count() == 0
+
+    valid_response = client.post(
+        "/purchase_order/create_purchase_order",
+        data={**base_form, "material_requisition_id": str(valid_id), "order_no": "PO-9103"},
+    )
+    assert valid_response.status_code == 302
+
+    with app.app_context():
+        po = PurchaseOrder.query.filter_by(company_name=company, order_no="PO-9103").one()
+        item = PurchaseOrderItem.query.filter_by(purchase_order_id=po.id).one()
+        assert item.material_requisition_id == valid_id
+        assert item.quantity == 4
+        assert item.unit_price == 1000
+        assert po.project_id == project_id
