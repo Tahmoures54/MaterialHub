@@ -1,7 +1,7 @@
 # MaterialHub — Production Launch Guide
 
 **Target:** current `main` release candidate  
-**Last reviewed:** 2026-12-07  
+**Last reviewed:** 2026-12-10 (repository migration metadata reconciled; production deployment state still requires verification)  
 **Reviewed main commit:** `9763300b3db1e288aee9c0a71f9694e5f7348e03`  
 **Latest verified Production deployment:** `dpl_44AFigwXv93v5nKbgymLguJFnAqq`  
 **Production origin:** https://material-hub-pied.vercel.app  
@@ -21,7 +21,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 - Main CI run #718 (run ID `47849739725`) passed Quality, PostgreSQL Integration and Docker/Trivy for commit `9763300`. PR #22 CI run #717 also passed before merge.
 - Vercel deployment `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7` is READY and built from the same main commit.
-- The Vercel build command runs `scripts/vercel_migrate.py`; the script verifies Alembic revision `20261206_0023`, company registry/admin tables and `company_id` columns on 33 tenant/child tables.
+- The Vercel build command runs `scripts/vercel_migrate.py`. This guide previously recorded a hard-coded expected revision of `20261206_0023`; migration `20261209_0024` is now present in the repository. Confirm and update the runner's expected revision only after checking the actual Production database revision and rollout sequence.
 - Production smoke checks returned HTTP 200 for `/`, `/auth/login`, `/material_marketplace`, `/health/live` and `/health/ready`.
 - The readiness endpoint reported PostgreSQL and Redis as healthy.
 - Recent request logs showed successful live requests; recent runtime-error aggregation found no error clusters.
@@ -46,8 +46,9 @@ Current migration chain:
 - `20261206_0021`: company administrator, audit events and deletion requests.
 - `20261206_0022`: persisted organization type.
 - `20261206_0023`: global material reference library and tenant import provenance.
+- `20261209_0024`: pre-purchase quality review controls on material requisitions (repository migration head observed 2026-12-10).
 
-The Vercel build migration runner is the controlled production migration point. It verifies the exact head `20261206_0023` and required tenant columns before the deployment can become READY. The latest READY deployment passed this guard.
+The Vercel build migration runner is the controlled production migration point. The repository now contains migration `20261209_0024` after `20261206_0023`. The production runner's hard-coded expected revision and the currently deployed database revision must be checked against the deployment before rollout; do not assume that a repository head update proves Production has migrated.
 
 - Never edit an already-applied migration.
 - Do not run database reset or demo-seed commands against Production.
@@ -114,7 +115,7 @@ The inquiry inbox remains the source of truth. Configure the variables as Sensit
 
 - [x] Main CI Quality, PostgreSQL Integration and Docker/Trivy passed.
 - [x] Latest reviewed main commit deployed to Vercel Production with READY state.
-- [x] Production migration guard verified revision `20261206_0023` and tenant columns.
+- [ ] Production migration guard updated and verified against repository head `20261209_0024` and actual Production database revision.
 - [x] Live liveness/readiness, PostgreSQL and Redis smoke checks passed.
 - [x] Public homepage, login and marketplace returned successful responses.
 - [x] Story modal compatibility correction merged and re-deployed.
