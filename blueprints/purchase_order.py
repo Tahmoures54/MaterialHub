@@ -55,23 +55,66 @@ def create_purchase_order():
     form = PurchaseOrderForm()
     if form.validate_on_submit():
         try:
+            # Re-authorize every submitted identifier on the server. A PO must
+            # originate from an approved, tenant-owned MR whose pre-purchase QC
+            # has passed (or has explicitly been marked not required).
+            mr = tenant_query(MaterialRequisition).filter_by(
+                id=form.material_requisition_id.data
+            ).first()
+            if not mr or mr.status != ApprovalStatus.approved:
+                flash('Select an approved material requisition from your company.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+            if mr.quality_status not in ('not_required', 'passed'):
+                flash('Pre-purchase QC must pass before a purchase order can be created.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+
+            project = tenant_query(Project).filter_by(id=mr.project_id).first()
+            if not project or form.project_id.data != project.id:
+                flash('The selected project does not match the approved requisition.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+
+            supplier = User.query.filter_by(
+                id=form.supplier_id.data,
+                access_level=AccessLevel.supplier,
+            ).first()
+            if not supplier:
+                flash('Select a valid supplier account.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+
+            total_price = float(form.total_price.data)
+            if total_price < 0 or float(mr.quantity or 0) <= 0:
+                flash('The purchase amount and requisition quantity must be valid.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+
             purchase_order = PurchaseOrder(
                 order_no=form.order_no.data or generate_next_po_no(current_user.company_name),
-                project_id=form.project_id.data,
+                project_id=mr.project_id,
                 user_id=current_user.id,
-                supplier_id=form.supplier_id.data,
-                total_price=form.total_price.data,
+                supplier_id=supplier.id,
+                total_price=total_price,
                 status=PurchaseOrderStatus.pending,
                 company_name=current_user.company_name,
             )
             db.session.add(purchase_order)
+            db.session.flush()
+            db.session.add(PurchaseOrderItem(
+                purchase_order_id=purchase_order.id,
+                material_requisition_id=mr.id,
+                material_id=mr.material_id,
+                quantity=float(mr.quantity),
+                unit_price=total_price / float(mr.quantity),
+            ))
             db.session.commit()
-            logger.info("Created new purchase order")
-            flash('Purchase order created.', 'success')
+            logger.info("Created purchase order linked to approved MR %s", mr.mr_no)
+            flash('Purchase order created from the approved requisition.', 'success')
             return redirect(url_for('purchase_order.purchase_order'))
+        except (ValidationError, ValueError, TypeError) as e:
+            db.session.rollback()
+            flash(str(e), 'danger')
+            return render_template('procurement/purchase_order.html', mode='create', form=form), 400
         except Exception as e:
             db.session.rollback()
-            logger.error(f"Error creating purchase order: {e}")
+            logger.exception("Error creating purchase order")
             return render_template('errors/500.html'), 500
     return render_template('procurement/purchase_order.html', mode='create', form=form)
 
@@ -259,6 +302,18 @@ def _handle_bid_decision(tender):
                 flash('Tender is not open.', 'danger')
                 return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
 
+            mr = tenant_query(MaterialRequisition).filter_by(
+                id=tender.material_requisition_id
+            ).first()
+            if (
+                not mr
+                or mr.status != ApprovalStatus.approved
+                or mr.quality_status not in ('not_required', 'passed')
+                or mr.project_id != tender.project_id
+            ):
+                flash('The linked requisition must remain approved, tenant-owned and QC-cleared before a bid can be awarded.', 'danger')
+                return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
+
             bid.status = BidStatus.accepted
             for other in Bid.query.filter(
                 Bid.tender_id == tender.id,
@@ -268,10 +323,6 @@ def _handle_bid_decision(tender):
                 other.status = BidStatus.rejected
 
             tender.status = TenderStatus.closed
-            mr = tender.material_requisition
-            if mr and mr.quality_status not in ('not_required', 'passed'):
-                flash('QC review must pass before a purchase order can be issued.', 'danger')
-                return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
 
             po = PurchaseOrder(
                 order_no=generate_next_po_no(current_user.company_name),
