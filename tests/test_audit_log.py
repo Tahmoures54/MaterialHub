@@ -12,6 +12,7 @@ def test_company_admin_audit_trail_is_tenant_scoped_and_read_only(client, app):
 
     with app.app_context():
         admin.is_company_admin = True
+        db.session.add(admin)
         db.session.add_all([
             DomainAuditEvent(
                 company_name=company,
@@ -31,8 +32,7 @@ def test_company_admin_audit_trail_is_tenant_scoped_and_read_only(client, app):
             ),
         ])
         db.session.commit()
-        admin_id = admin.id
-
+ 
     _authenticate_session(client, admin)
     response = client.get("/workspace/audit-log")
     assert response.status_code == 200
@@ -42,7 +42,6 @@ def test_company_admin_audit_trail_is_tenant_scoped_and_read_only(client, app):
     assert "purchase_order.created" not in body
     assert "PO-202" not in body
     assert "audit-actor@example.com" not in body
-    assert admin_id
 
 
 def test_non_company_admin_cannot_read_audit_trail(client, app):
