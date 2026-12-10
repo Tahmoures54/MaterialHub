@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from models import (
-    db, PurchaseOrder, PurchaseOrderStatus, AccessLevel, User,
+    db, PurchaseOrder, PurchaseOrderStatus, AccessLevel, User, Project,
     MaterialRequisition, ApprovalStatus, Tender, TenderStatus, Bid, BidStatus,
     ValidationError, PurchaseOrderItem,
 )
