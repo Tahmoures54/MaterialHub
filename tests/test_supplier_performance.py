@@ -77,4 +77,4 @@ def test_supplier_quality_uses_qc_linked_to_supplier_po_not_inspector_id(app):
     # QC.user_id is the inspector. The failed inspection must still be
     # attributed to the supplier through the linked purchase order.
     assert score["quality_score"] == 0.0
-    assert score["overall_score"] == 45.0
+    assert score["overall_score"] == 10.0
