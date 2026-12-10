@@ -139,7 +139,28 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
         order_query = order_query.filter(PurchaseOrder.company_id == buyer_company_id)
     elif buyer_company:
         order_query = order_query.filter_by(company_name=buyer_company)
-    orders = order_query.all()
+    orders = order_query.order_by(PurchaseOrder.id.asc()).all()
+    order_ids = [po.id for po in orders]
+
+    # Fetch all linked deliveries in one query instead of issuing two queries
+    # per purchase order. This keeps supplier score calculation bounded in
+    # query count as the tenant's order history grows.
+    delivered_dates = {}
+    delayed_order_ids = set()
+    if order_ids:
+        deliveries = (
+            Delivery.query.filter(Delivery.order_id.in_(order_ids))
+            .order_by(Delivery.order_id.asc(), Delivery.id.asc())
+            .all()
+        )
+        for delivery in deliveries:
+            if delivery.status == DeliveryStatus.delayed:
+                delayed_order_ids.add(delivery.order_id)
+            if delivery.order_id not in delivered_dates:
+                if delivery.delivered_date:
+                    delivered_dates[delivery.order_id] = delivery.delivered_date
+                elif delivery.status == DeliveryStatus.delivered and delivery.updated_at:
+                    delivered_dates[delivery.order_id] = delivery.updated_at.date()
 
     on_time = 0
     delayed = 0
@@ -147,24 +168,12 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
     detail_rows = []
 
     for po in orders:
-        delivered_date = po.delivered_date
-        # Prefer linked delivery dates when PO date is missing
-        if not delivered_date:
-            deliveries = Delivery.query.filter_by(order_id=po.id).all()
-            for d in deliveries:
-                if d.delivered_date:
-                    delivered_date = d.delivered_date
-                    break
-                if d.status == DeliveryStatus.delivered and d.updated_at:
-                    delivered_date = d.updated_at.date()
-                    break
-
+        delivered_date = po.delivered_date or delivered_dates.get(po.id)
         is_closed = (
             po.status == PurchaseOrderStatus.delivered
             or delivered_date is not None
         )
         if not is_closed:
-            # Still open – skip for OTIF denominator
             continue
 
         evaluated += 1
@@ -175,16 +184,10 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
             baseline = date.today()
 
         deadline = baseline + timedelta(days=sla_days)
-        late = False
-        # Explicit delayed delivery status counts as late
-        late_delivery = Delivery.query.filter_by(
-            order_id=po.id, status=DeliveryStatus.delayed
-        ).first()
-        if late_delivery:
-            late = True
-        elif delivered_date and delivered_date > deadline:
-            late = True
-
+        late = (
+            po.id in delayed_order_ids
+            or bool(delivered_date and delivered_date > deadline)
+        )
         if late:
             delayed += 1
         else:
@@ -200,30 +203,24 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
 
     otif = round(100.0 * on_time / evaluated, 1) if evaluated else 0.0
 
-    # Quality from QC records linked to this supplier's POs (via company + supplier)
+    # QC rows are linked to the supplier's POs by order_id. user_id is
+    # the inspector, not the supplier, so filtering QC by supplier_id would
+    # incorrectly attribute inspections (or miss them entirely).
     quality = 100.0
-    try:
-        qc_query = QualityControl.query
+    if order_ids:
+        qc_query = QualityControl.query.filter(QualityControl.order_id.in_(order_ids))
         if buyer_company_id is not None:
             qc_query = qc_query.filter(QualityControl.company_id == buyer_company_id)
         elif buyer_company:
             qc_query = qc_query.filter_by(company_name=buyer_company)
-        # Prefer QC rows tied to the supplier user when available
-        qcs = qc_query.filter(
-            (QualityControl.user_id == supplier_id)
-        ).all()
-        if not qcs and buyer_company:
-            # Fallback: any QC under buyer company is not supplier-specific; skip
-            qcs = []
+        qcs = qc_query.all()
         if qcs:
-            passed = sum(1 for q in qcs if q.status == InspectionStatus.passed)
+            passed = sum(1 for qc in qcs if qc.status == InspectionStatus.passed)
             quality = round(100.0 * passed / len(qcs), 1)
-    except Exception:
-        quality = 100.0
 
     overall = round(0.55 * otif + 0.35 * quality + 0.10 * 100, 1)
     period = date.today().strftime('%Y-%m')
-    score_company = buyer_company or supplier.company_name
+    score_company = buyer_company or (orders[0].company_name if orders else supplier.company_name)
 
     if persist and score_company:
         s = SupplierScore.query.filter_by(
