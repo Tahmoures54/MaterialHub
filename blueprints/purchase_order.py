@@ -31,16 +31,35 @@ def _can_manage_procurement():
 @login_required
 def purchase_order():
     logger.info("Accessing purchase order dashboard")
-    return render_template('procurement/purchase_order.html', mode='dashboard')
+    purchase_orders = (
+        _company_pos()
+        .order_by(PurchaseOrder.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    return render_template(
+        'procurement/purchase_order.html',
+        mode='dashboard',
+        purchase_orders=purchase_orders,
+    )
 
 
 @purchase_order_bp.route('/get_purchase_orders')
 @login_required
 def get_purchase_orders():
     try:
-        purchase_orders = _company_pos().order_by(PurchaseOrder.created_at.desc()).all()
+        purchase_orders = (
+            _company_pos()
+            .order_by(PurchaseOrder.created_at.desc())
+            .limit(100)
+            .all()
+        )
         logger.info("Fetched purchase orders from database")
-        return render_template('procurement/purchase_order.html', mode='list', purchase_orders=purchase_orders)
+        return render_template(
+            'procurement/purchase_order.html',
+            mode='list',
+            purchase_orders=purchase_orders,
+        )
     except Exception as e:
         logger.error(f"Error fetching purchase orders: {e}")
         return render_template('errors/500.html'), 500
