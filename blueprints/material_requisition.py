@@ -110,6 +110,21 @@ def api_create_material_requisitions():
             mr.created_at = datetime.datetime.utcnow()
             db.session.add(mr)
             new_mrs.append(mr)
+        db.session.flush()
+        for mr in new_mrs:
+            record_domain_event(
+                entity=mr,
+                action="mr.created",
+                after={
+                    "mr_no": mr.mr_no,
+                    "material_id": mr.material_id,
+                    "item_code": mr.item_code,
+                    "quantity": mr.quantity,
+                    "unit": mr.unit_of_measure,
+                    "project_id": mr.project_id,
+                    "quality_status": mr.quality_status,
+                },
+            )
         db.session.commit()
         logger.info(f"User {current_user.company_email} created {len(new_mrs)} MR(s)")
         return jsonify({'message': f'{len(new_mrs)} MR(s) created.', 'mr_nos': [mr.mr_no for mr in new_mrs]}), 201
