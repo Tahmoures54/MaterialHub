@@ -11,7 +11,7 @@
 
 ## Latest branch verification
 
-GitHub Actions [run #?](https://github.com/Tahmoures54/MaterialHub/actions/runs/48528047042), exact code commit `073aa73e988a13ea6f5a60143b995fa8b2ff5337`: all three jobs succeeded.
+GitHub Actions [run #845](https://github.com/Tahmoures54/MaterialHub/actions/runs/48528047042), exact code commit `073aa73e988a13ea6f5a60143b995fa8b2ff5337`: all three jobs succeeded.
 
 - Quality: Ruff, Mypy, shell validation, pytest (**150 passed, 1 skipped; 91.87% coverage**), Bandit and pip-audit.
 - PostgreSQL: fresh production migrations, schema revision check, concurrent TOTP replay, forward upgrade from `20260922_0015`, backup/isolated restore and production readiness/public-funnel smoke tests.
