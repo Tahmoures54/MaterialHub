@@ -99,7 +99,9 @@ def test_pre_purchase_qc_gate_is_enforced_before_tender_and_po():
     model = (ROOT / "models.py").read_text(encoding="utf-8")
     migration = (ROOT / "migrations" / "versions" / "20261209_0024_pre_purchase_quality_review.py").read_text(encoding="utf-8")
     assert "quality_status in ('not_required', 'passed')" in source
-    assert "QC review must pass before a purchase order can be issued." in source
+    assert "Pre-purchase QC must pass before a purchase order can be created." in source
+    assert "mr.quality_status not in ('not_required', 'passed')" in source
+    assert "tenant_query(MaterialRequisition)" in source
     assert "/api/material-requisitions/<int:mr_id>/review" in qc
     assert "tenant_query(MaterialRequisition)" in qc
     assert "quality_reviewed_at" in model
