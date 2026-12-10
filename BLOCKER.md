@@ -21,4 +21,4 @@ Exit code: 128
 
 ## Remaining operator-only verification
 
-The live Production database revision, production secrets/configuration and real customer data were not inspected. Verify the deployed DB revision against repository migration head `20261209_0024` before production release. Never upload production secrets or customer data to unblock local debugging.
+The live Production database revision, production secrets/configuration and real customer data were not inspected. Verify the deployed DB revision against repository migration head `20261210_0025` before production release. Never upload production secrets or customer data to unblock local debugging.

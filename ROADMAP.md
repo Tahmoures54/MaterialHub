@@ -30,7 +30,7 @@
 - **Status:** OPEN.
 - Review supplier-performance N+1 behavior and paginate/bound warehouse queries.
 - Add explicit migration drift check.
-- Verify live Production DB revision against migration head `20261209_0024`.
+- Verify live Production DB revision against migration head `20261210_0025`.
 
 ## Gate 6 — Final release decision
 - **Status:** NOT APPROVED.

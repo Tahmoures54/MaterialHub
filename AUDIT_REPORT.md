@@ -62,7 +62,7 @@ The workspace hub and company team setup exist, but role-specific next tasks, ap
 
 - Potential N+1 behavior in supplier performance computation and unbounded warehouse collections require query review and bounded pagination/aggregation.
 - CI currently tests migrations and forward upgrade, but an explicit model-to-migration drift gate was not established.
-- The actual Production database revision was not queried; the launch guide reflects repository migration head `20261209_0024`, not proof of the live database state.
+- The actual Production database revision was not queried; the launch guide reflects repository migration head `20261210_0025`, not proof of the live database state.
 
 ## Verification evidence
 
