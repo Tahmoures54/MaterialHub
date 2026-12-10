@@ -297,6 +297,16 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
         assert tx.quantity == 8
         assert tx.packing_list_id == pl_id
         assert tx.goods_receipt_id == receipt["id"]
+        audit_events = DomainAuditEvent.query.filter_by(company_name=company).all()
+        actions = {event.action for event in audit_events}
+        assert {
+            "material.created",
+            "mr.pre_purchase_qc_reviewed",
+            "mr.approval_decided",
+            "purchase_order.created",
+            "receipt.qc_disposition_changed",
+        }.issubset(actions)
+        assert all(event.actor_user_id is not None for event in audit_events)
         qc_events = DomainAuditEvent.query.filter_by(
             company_name=company,
             entity_type="goods_receipt_line",
