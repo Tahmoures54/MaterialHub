@@ -1,6 +1,6 @@
 """Company Admin audit trail authorization and tenant isolation tests."""
 from extensions import db
-from models import AccessLevel, DomainAuditEvent
+from models import AccessLevel, DomainAuditEvent, User
 from tests.test_app_integration import _persist_user, _authenticate_session
 
 
@@ -11,8 +11,8 @@ def test_company_admin_audit_trail_is_tenant_scoped_and_read_only(client, app):
     other_actor = _persist_user(app, "audit-other@example.com", AccessLevel.engineering, "Other Audit EPC")
 
     with app.app_context():
-        admin.is_company_admin = True
-        db.session.add(admin)
+        admin_row = db.session.get(User, admin.id)
+        admin_row.is_company_admin = True
         db.session.add_all([
             DomainAuditEvent(
                 company_name=company,
