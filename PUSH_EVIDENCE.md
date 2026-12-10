@@ -1,27 +1,38 @@
 # Push and Verification Evidence
 
-**Status: NOT VERIFIED — DO NOT MERGE**
+**Verified code commit:** `1e6a8cfbcc98c9098881a9af5fca58ff9324b751`  
+**Branch:** `audit/remediation-20261210`  
+**GitHub Actions:** [Run #826](https://github.com/Tahmoures54/MaterialHub/actions/runs/48520024546)  
+**Overall conclusion:** SUCCESS — all 3 jobs completed successfully.
 
-| Gate | Evidence | Status |
+| Gate | Exact branch evidence | Status |
 |---|---|---|
-| Baseline main CI | Main run 48332805416: 3 jobs succeeded; 146 passed, 1 skipped; 89.08% coverage | Baseline only |
-| Audit branch CI | No branch-specific run verified | BLOCKED |
-| Ruff | Not run on audit branch | BLOCKED |
-| Mypy | Not run on audit branch | BLOCKED |
-| Full pytest | Not run on audit branch | BLOCKED |
-| Bandit | Not run on audit branch | BLOCKED |
-| pip-audit | Not run on audit branch | BLOCKED |
-| PostgreSQL migration/upgrade | Main CI has integration checks; not run on audit branch | BLOCKED |
-| Migration drift | No explicit CI gate confirmed | OPEN |
-| Tenant isolation | Existing tests found; full required matrix not run here | NOT VERIFIED |
-| Seven-stage lifecycle | Downstream E2E exists; full seven-stage proof not run | NOT VERIFIED |
-| Pre-purchase QC | Tender path checks; direct PO route gap found | FAIL |
-| Receiving QC | Existing workflow/test scaffolding found; branch verification absent | NOT VERIFIED |
-| Backup/restore | Main CI has isolated PostgreSQL round trip; branch verification absent | NOT VERIFIED |
-| Push/PR | Audit branch has no remediation code commits or PR | NOT COMPLETE |
+| Ruff | Quality job, run #826 | PASS |
+| Mypy | Quality job, run #826 | PASS |
+| Operational shell scripts | Quality job, run #826 | PASS |
+| Pytest | 147 passed, 1 skipped; 91.87% coverage | PASS |
+| Bandit | Quality job, run #826 | PASS |
+| pip-audit | No known vulnerabilities found | PASS |
+| PostgreSQL fresh migration | Integration job, run #826 | PASS |
+| PostgreSQL forward upgrade | Previous revision to current migration head | PASS |
+| Concurrent TOTP recovery replay | PostgreSQL integration | PASS |
+| PostgreSQL backup/isolated restore | Integration job | PASS |
+| Production app/readiness/public funnel smoke | Integration job | PASS |
+| Nginx configuration | Docker job | PASS |
+| Production Docker image build | Docker job | PASS |
+| Trivy vulnerability scan | Docker job | PASS |
+| Direct PO MR/QC gate | Regression tests: pending-QC and foreign-tenant rejected; valid MR linked to PO item | PASS |
+| Tenant PO list | Existing tenant-isolation test plus server-side tenant query | PASS |
+| Seven-stage complete E2E | Full Material Coding-to-Warehouse/Issue journey not yet proven | OPEN |
+| Domain audit trail | Complete append-only event coverage not yet implemented/proven | OPEN |
+| In-process configurable QC | Not yet established | OPEN |
+| Migration drift | Explicit model-to-migration drift gate not established | OPEN |
+| Production DB revision | Live database not queried | OPERATOR CHECK |
 
-## Local execution record
-No local test/lint/migration command was run because checkout failed with DNS resolution error (see BLOCKER.md). No fabricated exit codes are recorded.
+## Local environment note
+
+A local clone attempt failed with DNS resolution error (exit 128). This did not prevent branch CI: run #826 checked out the branch and executed the full quality, PostgreSQL integration and Docker jobs successfully.
 
 ## Release decision
-Do not merge, deploy or claim completion until every required gate is rerun against the final audit branch and this table is updated with exact command, exit code and CI run/commit references.
+
+The code commit is CI-green. Keep PR #47 in draft while the remaining audit items are completed or explicitly accepted. CI success alone is not proof of live Production database state or production acceptance.

@@ -1,88 +1,77 @@
-# MaterialHub — Static Audit Report
+# MaterialHub — Audit and Remediation Report
 
 **Date:** 2026-12-10  
 **Branch:** `audit/remediation-20261210`  
 **Baseline:** `48d0aa42b1e4bece668a5ea26b81be092119b5b9`  
-**Scope:** static source inspection; not a runtime/security penetration test.
+**Scope:** source inspection and GitHub Actions verification. This is not a production database inspection or penetration test.
 
 ## Executive decision
-**Not ready to merge or declare production-ready.** The current codebase has meaningful foundations (tenant query helpers, role workspaces, pre-purchase QC fields, receiving QC, CI coverage), but critical workflow bypass and auditability gaps remain. CI evidence from main cannot substitute for branch-specific verification.
 
-## Findings
+**The direct purchase-order authorization/QC bypass is fixed and verified. The broader audit is not closed and this PR remains draft.** The final verified code commit passed all three CI jobs, including 147 pytest passes, PostgreSQL migration/upgrade/backup checks and Docker/Trivy.
 
-### CRITICAL — Direct purchase-order creation bypasses MR/QC gate
-- **Location:** `blueprints/purchase_order.py`, `create_purchase_order()`, route `/create_purchase_order` (approximately lines 49–76).
-- **Evidence:** after form validation, route constructs and commits a `PurchaseOrder` using project/supplier/price fields; it does not require a tenant-scoped Material Requisition, approved status, or `quality_status in ('not_required', 'passed')`.
-- **Risk:** a procurement user may create a PO outside the intended approved requisition and pre-purchase quality gate.
-- **Required fix:** require a tenant-scoped eligible MR; validate project, supplier and quantity/price consistency; enforce QC gate server-side in the service layer shared by all PO issuance paths; add negative and positive regression tests.
-- **Owner:** Security Specialist + Industrial Procurement & Supply Chain Specialist.
-- **Effort:** M.
-- **Decision:** high business value; moderate implementation cost; high technical/security risk if left open; high operational impact. Fix before merge.
+## Closed finding — Direct PO creation bypassed MR/QC
 
-### HIGH — Incomplete business audit trail not demonstrated
-- **Evidence:** current admin audit-event infrastructure is not sufficient evidence of a complete actor-attributed history for PO approval, material specification changes and QC acceptance.
-- **Risk:** weak accountability, dispute handling and forensic traceability.
-- **Required fix:** define append-only domain audit events with tenant, actor, entity, action, timestamp, before/after or immutable event payload, and correlation/document references. Ensure writes occur transactionally with the business action.
-- **Owner:** Senior Software Architect + Security Specialist.
-- **Effort:** L.
-- **Decision:** high value and high risk reduction; design before broad implementation.
+**Files:** `blueprints/purchase_order.py`, `forms/material_forms.py`, `tests/test_inbound_e2e.py`.
 
-### HIGH — Seven-stage end-to-end traceability not fully proven
-- **Evidence:** `role_workspace.py` defines seven stages; inbound E2E test covers downstream MR → PO → delivery/receiving/QC/warehouse flow. The inspected evidence does not prove continuity from Material Coding → Engineering Demand → MR, nor actor/document history at every handoff.
-- **Required fix:** establish one canonical material identity and linked transaction references across all seven stages; add full lifecycle E2E test asserting tenant scope, IDs, actors, approvals and attached records.
-- **Owner:** Industrial Procurement & Supply Chain Specialist + QA & Release Manager.
-- **Effort:** L.
+- Direct PO creation now requires a tenant-scoped approved Material Requisition.
+- Only MR quality states `passed` and `not_required` are eligible.
+- The project must be tenant-owned and match the MR's project; the supplier ID must resolve to a supplier account.
+- The PO and its linked `PurchaseOrderItem` are committed together, preserving MR/material/quantity traceability.
+- Tender award independently revalidates tenant, approval, QC and project consistency before changing bid/tender state or issuing the PO.
+- Form choices for projects and eligible MRs are tenant-scoped.
+- Regression tests prove QC-pending and foreign-tenant MRs cannot create POs, while an eligible MR creates a linked PO item.
 
-### HIGH — In-process QC configurability not established
-- **Evidence:** pre-purchase MR quality fields and receiving QC are present; inspected model evidence does not establish configurable inspection-stage definitions for in-process checks.
-- **Required fix:** confirm business requirement and existing schema; if absent, add configurable inspection stage/type and policy-driven mandatory/optional rules, with migration and tests. Do not treat this as a substitute for the two mandatory QC gates.
-- **Owner:** Industrial Procurement & Supply Chain Specialist.
-- **Effort:** M/L.
+**Decision:** closed for the inspected direct-create and tender-award paths; no claim is made that every possible data-import or administrative path has been exhaustively security-tested.
 
-### HIGH — Operational dashboard does not explicitly answer all four questions
-- **Location:** `templates/dashboard/workspace_hub.html`.
-- **Evidence:** role-based workspace actions and onboarding/team content exist, but explicit role-scoped views for (1) next tasks, (2) approvals waiting, (3) delayed materials and (4) blockers are not established in the inspected template.
-- **Required fix:** provide bounded, tenant-scoped operational queues with counts, ownership and actionable links; hide irrelevant queues by role.
-- **Owner:** Product Strategy Manager + UX Manager.
-- **Effort:** M.
+## Closed finding — Broken legacy PO workspace API references
 
-### MEDIUM — Onboarding flow is only partially evidenced
-- **Location:** `templates/dashboard/workspace_hub.html`.
-- **Evidence:** company team setup and social sharing are present. Full sequence from welcome/company context through team creation, role assignment, colleague invitation, first workspace/material action and next-step completion is not proven.
-- **Required fix:** test and complete progressive onboarding with explicit completion state and role-aware next action.
-- **Owner:** UX Manager.
-- **Effort:** M.
+**Files:** `blueprints/purchase_order.py`, `templates/procurement/purchase_order.html`.
 
-### MEDIUM — Potential N+1 and unbounded collection queries
-- **Locations:** `utils.py` supplier performance computation; `blueprints/warehouse.py` unbounded `.all()` calls (previously observed near lines 66, 584, 654).
-- **Risk:** response time and memory use degrade as tenants grow.
-- **Required fix:** inspect query plans and relationships; batch/aggregate supplier delivery data; paginate or bound user-facing collections; add relevant indexes only after query review.
-- **Owner:** Senior Software Architect.
-- **Effort:** M.
+- The template previously called `/purchase_orders/api/*` endpoints that are not registered by the application.
+- The page now renders a bounded (100-row) server-side list from the tenant-scoped PO query.
+- Procurement users are directed to the existing tender workflow to create POs from approved, QC-cleared requisitions.
+- Search filters the rendered list locally; unsupported edit/delete/export API calls were removed from this page.
 
-### MEDIUM — Production launch documentation is stale
-- **Location:** `docs/PRODUCTION_LAUNCH.md`.
-- **Evidence:** reviewed guide states migration head `20261206_0023`, while repository includes `20261209_0024`.
-- **Required fix:** reconcile commit/deployment/revision claims against actual current production and CI evidence. Do not simply replace revision strings without checking deployment state.
-- **Owner:** QA & Release Manager.
-- **Effort:** S.
+## Open high-priority findings
 
-### MEDIUM — Migration drift gate not found
-- **Location:** `.github/workflows/ci.yml`.
-- **Evidence:** workflow upgrades schemas and tests PostgreSQL backup/restore at revision `20261209_0024`; no explicit autogenerate drift check was found in the inspected workflow.
-- **Required fix:** add a deterministic migration drift check using the project's Flask-Migrate/Alembic configuration and fail CI when model metadata differs from migration head.
-- **Owner:** QA & Release Manager.
-- **Effort:** S/M.
+### HIGH — Complete domain audit trail not established
 
-## Existing strengths observed
-- Tenant-aware query helper usage in PO/tender paths.
-- Pre-purchase QC status/requirements migration and tender gate.
-- Receiving and warehouse workflow scaffolding plus inbound E2E and tenant-isolation tests.
-- Role workspace hub and team administration onboarding elements.
-- CI has static analysis, tests, PostgreSQL migration/upgrade and backup/restore coverage.
-- Sales inquiry alerts have a Redis-backed daily limiter and idempotency behavior.
+Existing admin audit infrastructure is not sufficient evidence of a complete append-only, actor-attributed history for PO approval/issuance, material specification changes and QC decisions.
 
-## Verification limitations
-- Source review is static; no local runtime test, lint, migration check or route-level exploit reproduction was possible in this environment.
-- Main CI results are baseline evidence only; no audit-branch CI run has been verified.
-- Findings marked “not established” require code-wide confirmation before implementation decisions; absence in the inspected excerpt is not proof of total absence.
+**Next action:** define tenant-scoped immutable domain events with actor, timestamp, entity, action, before/after or immutable payload and document/correlation references. Write events transactionally with the business action; test exactly-once creation and tenant isolation.
+
+### HIGH — Seven-stage traceability not fully proven
+
+Existing role-workspace stages and downstream inbound E2E are useful foundations, but the complete chain from Material Coding and Engineering Demand through Warehouse/Issue has not been demonstrated with stable identity, actors and linked documents at every handoff.
+
+**Next action:** add a PostgreSQL E2E test for the full canonical seven-stage journey and assert each handoff, actor, approval, document link and tenant boundary.
+
+### HIGH — Configurable in-process QC not established
+
+Pre-purchase MR QC and receiving QC are present. Configurable in-process inspection stages and policy-driven mandatory/optional rules remain unverified.
+
+**Next action:** confirm requirements and current schema before adding a migration; do not weaken the two mandatory QC gates.
+
+### HIGH — Role-scoped operational queues and onboarding acceptance
+
+The workspace hub and company team setup exist, but role-specific next tasks, approvals waiting, delayed materials and blockers are not fully proven as bounded actionable queues.
+
+**Next action:** validate these four queues for each role and complete the Company Admin onboarding path through team setup, role assignment, colleague invitation and first material action.
+
+## Open medium-priority findings
+
+- Potential N+1 behavior in supplier performance computation and unbounded warehouse collections require query review and bounded pagination/aggregation.
+- CI currently tests migrations and forward upgrade, but an explicit model-to-migration drift gate was not established.
+- The actual Production database revision was not queried; the launch guide reflects repository migration head `20261209_0024`, not proof of the live database state.
+
+## Verification evidence
+
+GitHub Actions [run #826](https://github.com/Tahmoures54/MaterialHub/actions/runs/48520024546), commit `1e6a8cfbcc98c9098881a9af5fca58ff9324b751`:
+
+- Quality job: Ruff, Mypy, shell validation, **147 passed / 1 skipped**, 91.87% coverage, Bandit and pip-audit — all passed.
+- PostgreSQL integration: clean migrations, forward upgrade, concurrent TOTP replay, backup/restore and smoke checks — all passed.
+- Docker job: Nginx config, production image and Trivy — all passed.
+
+## Limitations
+
+The local clone still failed because this execution environment could not resolve github.com. The branch-specific GitHub Actions run executed the required CI checks successfully. No claim is made that the live Production database, production secrets, or customer data were inspected.

@@ -3,33 +3,39 @@
 - Date: 2026-12-10
 - Target: `main`
 - Working branch: `audit/remediation-20261210`
-- Audit baseline observed: `48d0aa42b1e4bece668a5ea26b81be092119b5b9`
-- Method: GitHub API source inspection and CI metadata; local checkout unavailable because the execution environment cannot resolve github.com (git clone exits 128).
-- Status: STATIC AUDIT IN PROGRESS — NOT RELEASE APPROVED.
+- Baseline: `48d0aa42b1e4bece668a5ea26b81be092119b5b9`
+- Verified remediation commit: `1e6a8cfbcc98c9098881a9af5fca58ff9324b751`
+- Status: **Procurement PO/QC gate remediation complete and CI green; broader audit remains open. Not production approval.**
 
-## Verified baseline evidence
-- Main CI run 48332805416: 3 jobs succeeded; reported 146 passed, 1 skipped, 89.08% coverage. This is main-branch evidence, not evidence for this audit branch.
-- Latest migration observed: `20261209_0024_pre_purchase_quality_review.py`, down revision `20261206_0023`.
-- CI includes Ruff, Mypy, pytest, Bandit, pip-audit, PostgreSQL migration/upgrade and backup-restore checks.
-- No explicit independent Alembic migration-drift check (`flask db migrate --check` or equivalent) was found in the inspected CI workflow.
-- Production launch guide still describes migration head `20261206_0023`; documentation is stale.
+## Verified branch CI
 
-## Work completed in this audit pass
-- Inspected PO creation/tender flow, core models, workspace hub template, production launch guide and CI workflow.
-- Confirmed direct PO creation route does not validate an approved MR and passed pre-purchase QC.
-- Confirmed tender creation route checks approved MR and QC status.
-- Confirmed role workspace and receiving workflow scaffolding; end-to-end coverage does not establish every requested seven-stage traceability guarantee.
-- Recorded remaining risks and release blockers in companion audit documents.
+GitHub Actions run [#826](https://github.com/Tahmoures54/MaterialHub/actions/runs/48520024546), commit `1e6a8cfbcc98c9098881a9af5fca58ff9324b751`: all 3 jobs succeeded.
 
-## Mandatory remaining work
-1. Obtain a runnable checkout or uploaded source archive.
-2. Reproduce and fix direct-PO QC/MR bypass; add regression tests.
-3. Add/verify immutable actor-attributed audit events for PO approval, material-spec changes and QC acceptance.
-4. Verify configurable in-process inspection stages and complete seven-stage traceability.
-5. Complete role-scoped dashboard operational queues and onboarding acceptance.
-6. Review N+1 and unbounded queries; add limits/aggregations/indexes as justified.
-7. Update migration/deployment documentation and add migration-drift CI gate.
-8. Run full required checks on this branch, record exact commands and exit codes, then open PR.
+- Quality: Ruff, Mypy, shell validation, pytest (**147 passed, 1 skipped; 91.87% coverage**), Bandit and pip-audit passed.
+- PostgreSQL integration: clean production migrations, previous-revision upgrade, concurrent TOTP replay test, backup/restore and production smoke tests passed.
+- Docker: Nginx validation, production image build and Trivy scan passed.
+- Main CI is no longer being used as a substitute for branch evidence.
 
-## Stop conditions
-Do not merge or claim production readiness while critical controls remain unverified, required tests have not run on this branch, or migration drift is unresolved.
+## Remediation completed
+
+1. Direct PO creation now requires a tenant-owned approved MR and pre-purchase QC status `passed` or `not_required`.
+2. The selected project must be the MR's tenant-owned project; the supplier must be a supplier account.
+3. A PO item is created transactionally and linked to the MR/material with quantity and derived unit price.
+4. Tender award rechecks MR tenant, approval, QC and project consistency immediately before committing the PO.
+5. PO form project and eligible MR choices are tenant-scoped.
+6. Purchase-order workspace no longer calls nonexistent legacy `/purchase_orders/api/*` endpoints. It renders a bounded tenant-scoped list and directs procurement users to the tender workflow.
+7. Regression tests cover QC-pending and cross-tenant MR rejection plus valid PO/MR item linkage.
+
+## Remaining audit work
+
+- Append-only actor-attributed audit events for PO approval/issuance, material-spec changes and QC decisions.
+- Full seven-stage E2E continuity from Material Coding through Engineering Demand, MR, Technical Review/PO, Delivery, Receiving/QC, Warehouse/Issue.
+- Decide and verify configurable in-process inspection requirements.
+- Role-scoped queues for next actions, pending approvals, delayed materials and blockers; complete onboarding acceptance.
+- Review supplier-performance N+1 and bound/paginate warehouse queries.
+- Add an explicit migration-drift CI check and verify the actual Production DB revision against migration head.
+- Verify deployment/preview behavior and complete a controlled production acceptance review.
+
+## Release decision
+
+Keep PR #47 in draft. Do not merge or claim production readiness until remaining release-critical controls are implemented or explicitly accepted, and final CI is green on the final branch head.
