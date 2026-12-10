@@ -15,6 +15,7 @@ def test_company_admin_audit_trail_is_tenant_scoped_and_read_only(client, app):
         admin_row.is_company_admin = True
         db.session.add_all([
             DomainAuditEvent(
+                company_id=admin_row.company_id,
                 company_name=company,
                 actor_user_id=actor.id,
                 entity_type="material_master",
@@ -23,6 +24,7 @@ def test_company_admin_audit_trail_is_tenant_scoped_and_read_only(client, app):
                 after_data='{"material_code":"MAT-101"}',
             ),
             DomainAuditEvent(
+                company_id=other_actor.company_id,
                 company_name="Other Audit EPC",
                 actor_user_id=other_actor.id,
                 entity_type="purchase_order",
