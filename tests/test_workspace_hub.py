@@ -172,3 +172,27 @@ def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, ap
     assert "WhatsApp" in html
     assert "LinkedIn" in html
     assert "must still be added by your Company Admin" in html
+
+
+
+def test_workspace_shows_tenant_scoped_operational_queues_for_company_admin(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.get("/workspace/")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Your operational queues" in html
+    assert "Material requisitions awaiting approval" in html
+    assert "Pre-purchase QC reviews" in html
+    assert "Delayed deliveries" in html
+    assert html.count('class="mh-queue-count"') == 3
+
+
+def test_project_manager_sees_only_requisition_queue(client, app):
+    _sign_in(client, app)
+    response = client.get("/workspace/")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Material requisitions awaiting approval" in html
+    assert "Pre-purchase QC reviews" not in html
+    assert "Delayed deliveries" not in html
+    assert html.count('class="mh-queue-count"') == 1
