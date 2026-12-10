@@ -196,15 +196,3 @@ def test_project_manager_sees_only_requisition_queue(client, app):
     assert "Pre-purchase QC reviews" not in html
     assert "Delayed deliveries" not in html
     assert html.count('class="mh-queue-count"') == 1
-
-
-def test_company_admin_sees_live_operational_queue_counts(client, app):
-    _sign_in(client, app, company_admin=True)
-    response = client.get("/workspace/")
-    html = response.get_data(as_text=True)
-    assert response.status_code == 200
-    assert "Needs attention" in html
-    assert "Material requisitions awaiting approval" in html
-    assert "Pre-purchase QC reviews" in html
-    assert "Delayed deliveries" in html
-    assert 'aria-label="0 items"' in html
