@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, send_file
+from flask import Blueprint, render_template, request, jsonify, send_file, Response, stream_with_context
 from flask_login import login_required, current_user
 from flask_wtf.csrf import validate_csrf, CSRFError
 from io import StringIO
@@ -8,6 +8,7 @@ import hashlib
 import json
 from datetime import datetime
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 from utils import tenant_query
 from models import (db, WarehouseInventory, WarehouseTransaction, Delivery, MaterialMaster,
                     WorkflowStatus, AccessLevel, ValidationError, PurchaseOrder, InspectionStatus,
@@ -63,8 +64,23 @@ def api_get_inventory():
     """Fetch all warehouse inventory entries for the current user's company."""
     try:
         logger.info(f"User {current_user.id} fetching inventory")
-        inventory = tenant_query(WarehouseInventory).all()
-        return jsonify([item.to_dict() for item in inventory]), 200
+        query = tenant_query(WarehouseInventory).order_by(WarehouseInventory.id.asc())
+
+        def generate_inventory_json():
+            yield "["
+            first = True
+            for item in query.yield_per(500):
+                if not first:
+                    yield ","
+                yield json.dumps(item.to_dict(), ensure_ascii=False, default=str)
+                first = False
+            yield "]"
+
+        return Response(
+            stream_with_context(generate_inventory_json()),
+            mimetype="application/json",
+            status=200,
+        )
     except Exception as e:
         logger.error(f"Error fetching inventory for user {current_user.id}: {str(e)}")
         return jsonify({'error': 'Failed to fetch inventory'}), 500
@@ -581,22 +597,34 @@ def api_export_csv():
     """Export inventory as CSV."""
     try:
         logger.info(f"User {current_user.id} exporting inventory as CSV")
-        inventory = tenant_query(WarehouseInventory).all()
-        output = StringIO()
-        writer = csv.writer(output)
-        writer.writerow(WarehouseInventory.csv_headers())
-        for item in inventory:
-            writer.writerow([
-                getattr(item, field) if field != 'workflow_status' else item.workflow_status.value
-                for field in WarehouseInventory.csv_fields()
-            ])
-        output.seek(0)
-        logger.info(f"User {current_user.id} exported {len(inventory)} inventory items as CSV")
-        return send_file(
-            output,
-            mimetype='text/csv',
-            as_attachment=True,
-            download_name=f'warehouse_inventory_{datetime.now().strftime("%Y%m%d")}.csv'
+        query = tenant_query(WarehouseInventory).order_by(WarehouseInventory.id.asc())
+        export_count = query.count()
+
+        def generate_inventory_csv():
+            output = StringIO()
+            writer = csv.writer(output)
+            writer.writerow(WarehouseInventory.csv_headers())
+            yield output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+            for item in query.yield_per(500):
+                writer.writerow([
+                    getattr(item, field) if field != 'workflow_status' else item.workflow_status.value
+                    for field in WarehouseInventory.csv_fields()
+                ])
+                yield output.getvalue()
+                output.seek(0)
+                output.truncate(0)
+
+        logger.info(f"User {current_user.id} exporting {export_count} inventory items as CSV")
+        return Response(
+            stream_with_context(generate_inventory_csv()),
+            mimetype="text/csv",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="warehouse_inventory_{datetime.now().strftime("%Y%m%d")}.csv"'
+                )
+            },
         )
     except Exception as e:
         logger.error(f"Error exporting CSV for user {current_user.id}: {str(e)}")
@@ -651,11 +679,15 @@ def api_get_opi():
     """Fetch Operational Performance Indicators (OPI) data."""
     try:
         logger.info(f"User {current_user.id} fetching OPI data")
-        inventory = tenant_query(WarehouseInventory).all()
-        total_items = len(inventory)
+        inventory_query = tenant_query(WarehouseInventory)
+        total_items = inventory_query.count()
         low_stock_threshold = 10.0  # Example threshold
-        low_stock_items = sum(1 for item in inventory if (item.received_qty or 0) <= low_stock_threshold)
-        accurate_items = sum(1 for item in inventory if item.workflow_status == WorkflowStatus.approved)
+        low_stock_items = inventory_query.filter(
+            func.coalesce(WarehouseInventory.received_qty, 0) <= low_stock_threshold
+        ).count()
+        accurate_items = inventory_query.filter(
+            WarehouseInventory.workflow_status == WorkflowStatus.approved
+        ).count()
         turnover_data = [4.5, 5.2, 4.8, 5.0]  # Placeholder; replace with real data
         opi_data = {
             'accuracy': {
