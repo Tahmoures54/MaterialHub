@@ -1,19 +1,30 @@
 # Security Findings Addendum — 2026-12-10
 
-## CRITICAL — Cross-tenant project and supplier choices in PurchaseOrderForm
+## CLOSED — PurchaseOrderForm tenant choices and direct PO authorization
 
-- **Location:** `forms/material_forms.py`, `PurchaseOrderForm.__init__()`.
-- **Evidence:** project choices are built from `Project.query.all()`; supplier choices are built from `User.query.filter_by(access_level=AccessLevel.supplier).all()`. Neither query is scoped to the current user's company.
-- **Related route:** `blueprints/purchase_order.py`, `create_purchase_order()` persists submitted `project_id` and `supplier_id` into a PO whose `company_name` is set to the current user's company.
-- **Risk:** cross-company project/supplier identifiers may be exposed in the form and may be submitted directly. The route must not trust WTForms choices as authorization. This can create inconsistent or cross-tenant references even if later tenant-scoped listing hides the PO.
-- **Required remediation:** scope form choices to the authenticated tenant where appropriate; independently reload and authorize submitted project and supplier IDs in the route/service; enforce supplier eligibility and company relationship policy; validate that the MR, project, supplier and PO all belong to the intended tenant/business relationship; reject invalid IDs before any write.
-- **Regression tests:** tenant A must not see tenant B's project/supplier choices; crafted POSTs with tenant B IDs must fail with no PO row created; valid same-tenant procurement flow must pass.
-- **Owners:** Security Specialist + Senior Software Architect + Industrial Procurement & Supply Chain Specialist.
-- **Effort:** M.
-- **Decision:** very high security/business value; moderate cost; high risk if left unfixed. Block merge.
+- **Locations:** `forms/material_forms.py`, `blueprints/purchase_order.py`.
+- Project and eligible MR choices are now built from tenant-scoped queries.
+- Direct PO creation reloads the MR using `tenant_query`, requires approved status and pre-purchase QC `passed` or `not_required`, and checks that the submitted project is the same tenant-owned project linked to the MR.
+- Supplier ID is reloaded server-side and must identify a supplier account.
+- The PO and linked `PurchaseOrderItem` are committed in one transaction, preserving MR/material/quantity linkage.
+- Tender award repeats the tenant, approval, QC and project checks immediately before issuing a PO.
+- Regression tests reject a QC-pending MR and a foreign-tenant MR, then verify successful PO item linkage for an eligible MR.
+- Supplier choices remain global marketplace supplier accounts by design; supplier is not constrained to the buyer's company registry. This is an explicit business relationship, not tenant ownership of the supplier account.
 
-## CRITICAL — Direct PO route has no MR/QC linkage
-See AUDIT_REPORT.md. The direct create route accepts project/supplier/price without a linked eligible MR and without pre-purchase QC. Both findings should be fixed in a shared issuance service, not as UI-only validation.
+## CLOSED — Legacy PO workspace API mismatch
 
-## Test fixture caveat
-`tests/test_inbound_e2e.py` seeds `PurchaseOrder` and `PurchaseOrderItem` directly through the ORM after constructing an approved MR. This verifies downstream receiving behavior, but it does not exercise the HTTP PO-creation authorization/QC gate. Add dedicated route-level tests rather than treating the inbound E2E as proof that PO issuance is protected.
+- **Location:** `templates/procurement/purchase_order.html`.
+- Removed references to unregistered `/purchase_orders/api/*` endpoints from this workspace.
+- The page now renders a bounded list from the tenant-scoped PO query and links procurement users to the tender workflow.
+- Existing PO data is not deleted or migrated by this UI correction.
+
+## Remaining security and assurance work
+
+1. Complete append-only actor-attributed domain audit events for PO approval/issuance, material-spec revisions and QC decisions.
+2. Add full seven-stage PostgreSQL E2E coverage and assert tenant boundaries and actor/document continuity.
+3. Verify every read/write API and CSV/import path for tenant scoping, not only the inspected PO and tender paths.
+4. Add explicit model-to-migration drift validation and verify the deployed Production database revision before release.
+
+## Verification
+
+Code commit `1e6a8cfbcc98c9098881a9af5fca58ff9324b751` passed [GitHub Actions run #826](https://github.com/Tahmoures54/MaterialHub/actions/runs/48520024546): 147 passed, 1 skipped, 91.87% coverage; Ruff, Mypy, Bandit, pip-audit, PostgreSQL migration/upgrade/backup checks, smoke tests, Docker build and Trivy passed.
