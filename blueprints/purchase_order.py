@@ -112,7 +112,7 @@ def create_purchase_order():
             db.session.rollback()
             flash(str(e), 'danger')
             return render_template('procurement/purchase_order.html', mode='create', form=form), 400
-        except Exception as e:
+        except Exception:
             db.session.rollback()
             logger.exception("Error creating purchase order")
             return render_template('errors/500.html'), 500
