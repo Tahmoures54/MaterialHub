@@ -10,6 +10,7 @@ from flask_wtf.csrf import CSRFError, validate_csrf
 from sqlalchemy import or_
 
 from models import AccessLevel, GlobalMaterial, MaterialMaster, db
+from services.audit import record_domain_event
 from utils import generate_next_material_code, tenant_query
 
 logger = logging.getLogger(__name__)
@@ -360,6 +361,22 @@ def api_create():
             **payload,
         )
         db.session.add(row)
+        db.session.flush()
+        record_domain_event(
+            entity=row,
+            action="material.created",
+            after={
+                "material_code": row.material_code,
+                "material_name": row.material_name,
+                "description": row.description,
+                "standard": row.standard,
+                "grade": row.grade,
+                "size": row.size,
+                "revision": row.revision,
+                "inspection_required": row.inspection_required,
+                "certificate_required": row.certificate_required,
+            },
+        )
         db.session.commit()
         return jsonify({"message": "Material created.", "material": row.to_dict()}), 201
     except CSRFError:
@@ -386,6 +403,17 @@ def api_update(material_id):
         if not row:
             return jsonify({"error": "Material not found."}), 404
         payload = _payload(data)
+        before = {
+            "material_code": row.material_code,
+            "material_name": row.material_name,
+            "description": row.description,
+            "standard": row.standard,
+            "grade": row.grade,
+            "size": row.size,
+            "revision": row.revision,
+            "inspection_required": row.inspection_required,
+            "certificate_required": row.certificate_required,
+        }
         fp = _fingerprint(payload)
         duplicate = tenant_query(MaterialMaster).filter(
             MaterialMaster.fingerprint == fp,
@@ -396,6 +424,22 @@ def api_update(material_id):
         for key, value in payload.items():
             setattr(row, key, value)
         row.fingerprint = fp
+        record_domain_event(
+            entity=row,
+            action="material.specification_updated",
+            before=before,
+            after={
+                "material_code": row.material_code,
+                "material_name": row.material_name,
+                "description": row.description,
+                "standard": row.standard,
+                "grade": row.grade,
+                "size": row.size,
+                "revision": row.revision,
+                "inspection_required": row.inspection_required,
+                "certificate_required": row.certificate_required,
+            },
+        )
         db.session.commit()
         return jsonify({"message": "Material updated.", "material": row.to_dict()})
     except CSRFError:

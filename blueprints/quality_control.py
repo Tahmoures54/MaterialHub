@@ -4,6 +4,7 @@ from flask_login import login_required, current_user
 from models import db, QualityControl, InspectionStatus, AccessLevel, GoodsReceiptLine, WarehouseInventory, GoodsReceipt, MaterialRequisition
 from forms.material_forms import QualityControlForm
 from utils import parse_enum, tenant_query
+from services.audit import record_domain_event
 import logging
 
 logger = logging.getLogger(__name__)
@@ -121,6 +122,19 @@ def update_receipt_inspection(receipt_line_id):
                 # Failed material remains quarantined until a controlled disposition.
                 inventory.quarantine_qty = float(inventory.quarantine_qty or 0)
         line.inspection_status = result
+        record_domain_event(
+            entity=line,
+            tenant=receipt,
+            action="receipt.qc_disposition_changed",
+            before={"inspection_status": previous_status},
+            after={
+                "inspection_status": result,
+                "quality_control_id": qc.id,
+                "goods_receipt_id": receipt.id,
+                "received_qty": line.received_qty,
+                "remarks": data.get("remarks"),
+            },
+        )
         db.session.commit()
         return jsonify({'quality_control': qc.to_dict(), 'receipt_line': line.to_dict(),
                         'inventory': inventory.to_dict() if inventory else None}), 200
@@ -154,10 +168,17 @@ def review_material_requisition_quality(mr_id):
         notes = str(data.get('remarks') or '').strip()
         if result == 'failed' and not notes:
             return jsonify({'error': 'A reason is required when a quality review fails'}), 400
+        previous_status = mr.quality_status
         mr.quality_status = result
         mr.quality_reviewed_by = current_user.id
         mr.quality_reviewed_at = datetime.utcnow()
         mr.quality_review_notes = notes or None
+        record_domain_event(
+            entity=mr,
+            action="mr.pre_purchase_qc_reviewed",
+            before={"quality_status": previous_status},
+            after={"quality_status": result, "remarks": notes or None},
+        )
         db.session.commit()
         return jsonify({'material_requisition': mr.to_dict()}), 200
     except CSRFError:

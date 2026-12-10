@@ -6,6 +6,7 @@ from models import (
     ValidationError, PurchaseOrderItem,
 )
 from forms.material_forms import PurchaseOrderForm
+from services.audit import record_domain_event
 from utils import generate_next_po_no, generate_next_tender_no, tenant_query, compute_supplier_performance
 import logging
 from datetime import date
@@ -129,6 +130,17 @@ def create_purchase_order():
                 quantity=float(mr.quantity),
                 unit_price=total_price / float(mr.quantity),
             ))
+            record_domain_event(
+                entity=purchase_order,
+                action="purchase_order.created",
+                after={
+                    "order_no": purchase_order.order_no,
+                    "material_requisition_id": mr.id,
+                    "supplier_id": supplier.id,
+                    "total_price": total_price,
+                    "status": purchase_order.status.value,
+                },
+            )
             db.session.commit()
             logger.info("Created purchase order linked to approved MR %s", mr.mr_no)
             flash('Purchase order created from the approved requisition.', 'success')
@@ -373,6 +385,19 @@ def _handle_bid_decision(tender):
                     unit_price=unit_price,
                 )
                 db.session.add(item)
+            record_domain_event(
+                entity=po,
+                action="purchase_order.awarded_from_tender",
+                after={
+                    "order_no": po.order_no,
+                    "tender_id": tender.id,
+                    "bid_id": bid.id,
+                    "material_requisition_id": mr.id,
+                    "supplier_id": bid.supplier_id,
+                    "total_price": float(bid.bid_amount),
+                    "status": po.status.value,
+                },
+            )
 
             db.session.commit()
             # Refresh OTIF snapshot for the winning supplier

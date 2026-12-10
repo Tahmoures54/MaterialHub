@@ -3,6 +3,7 @@ from flask import (
 )
 from flask_login import login_required, current_user
 from models import db, MaterialRequisition, MaterialMaster, ApprovalStatus
+from services.audit import record_domain_event
 from utils import generate_next_mr_no, tenant_query, company_filter
 import csv
 import io
@@ -261,11 +262,18 @@ def api_approve_mr():
         if mr.status != ApprovalStatus.pending:
             return jsonify({'error': 'Only pending requisitions can receive a decision.'}), 409
         parsed_status = ApprovalStatus(status)
+        previous_status = mr.status.value
         mr.status = parsed_status
         if comments:
             mr.remarks = comments
         mr.edited_by = current_user.full_name
         mr.updated_at = datetime.datetime.utcnow()
+        record_domain_event(
+            entity=mr,
+            action="mr.approval_decided",
+            before={"status": previous_status},
+            after={"status": parsed_status.value, "comments": comments or None},
+        )
         db.session.commit()
         logger.info(f"User {current_user.company_email} set MR {mr_no} to status {parsed_status.value}")
         return jsonify({'message': f'MR {mr_no} {parsed_status.value}.'}), 200

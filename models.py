@@ -1540,6 +1540,35 @@ class CompanyAdminAuditEvent(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC))
 
 
+class DomainAuditEvent(db.Model):
+    """Append-only, tenant-scoped record of material lifecycle decisions."""
+    __tablename__ = "domain_audit_event"
+    __table_args__ = (
+        db.Index("ix_domain_audit_company_created", "company_id", "created_at"),
+        db.Index("ix_domain_audit_entity", "entity_type", "entity_id"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    company_id = db.Column(db.Integer, db.ForeignKey("company_registry.id", ondelete="SET NULL"), nullable=True, index=True)
+    company_name = db.Column(db.String(100), nullable=False, index=True)
+    actor_user_id = db.Column(db.Integer, db.ForeignKey("user.id", ondelete="SET NULL"), nullable=True, index=True)
+    entity_type = db.Column(db.String(80), nullable=False)
+    entity_id = db.Column(db.String(80), nullable=False)
+    action = db.Column(db.String(100), nullable=False, index=True)
+    before_data = db.Column(db.Text, nullable=True)
+    after_data = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(pytz.UTC), index=True)
+
+
+@event.listens_for(DomainAuditEvent, "before_update")
+def _prevent_domain_audit_update(_mapper, _connection, _target):
+    raise ValueError("Domain audit events are immutable.")
+
+
+@event.listens_for(DomainAuditEvent, "before_delete")
+def _prevent_domain_audit_delete(_mapper, _connection, _target):
+    raise ValueError("Domain audit events cannot be deleted.")
+
+
 class CompanyDeletionRequest(db.Model):
     """Auditable request to remove a tenant, reviewed only by Platform Super Admin."""
     __tablename__ = "company_deletion_request"
