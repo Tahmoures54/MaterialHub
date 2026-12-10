@@ -37,8 +37,12 @@ def _record(kind, record_id):
     return q.filter_by(id=record_id).first_or_404()
 
 
-def _value(obj, field):
-    value = getattr(obj, field, '')
+def _value(value):
+    """Normalise a model field value for rendering: enums -> their .value,
+    datetimes -> ISO strings, None -> empty string. Accepts the value
+    directly (not the model + field name) so it can be used inline as
+    `_value(obj.status)` or `_value(obj.required_date)`.
+    """
     if hasattr(value, 'value'):
         value = value.value
     if hasattr(value, 'isoformat'):
@@ -85,7 +89,7 @@ def _record_rows(kind, obj):
 
 
 def _number(kind, obj):
-    return _value(obj, TYPES[kind][2])
+    return _value(getattr(obj, TYPES[kind][2], ''))
 
 
 

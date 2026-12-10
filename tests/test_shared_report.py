@@ -15,46 +15,26 @@ flask = pytest.importorskip("flask")
 from extensions import db
 from models import (
     AccessLevel,
-    ApprovalStatus,
-    CompanyRegistry,
-    MaterialMaster,
     MaterialRequisition,
-    Project,
     ReportShare,
     User,
 )
-from tests.test_app_integration import _persist_user, _authenticate_session
+from utils import generate_next_mr_no
+from tests.test_app_integration import _persist_user, _authenticate_session, _ensure_test_material
 
 
 def _seed_mr_and_share(app, issuer, *, days=7, revoked=False, expired=False):
-    """Create a tenant-owned MaterialRequisition and a ReportShare for it."""
+    """Create a tenant-owned MaterialRequisition and a ReportShare for it.
+
+    Returns the token string.
+    """
+    # Use the shared helper so material creation matches the rest of the suite.
+    material = _ensure_test_material(app, issuer, "SHARED-PIPE", "Shared Pipe")
+
     with app.app_context():
-        material = MaterialMaster(
-            material_code="SHARED-PIPE",
-            family_code="PIP",
-            material_name="Shared Pipe",
-            description="Shared Pipe",
-            unit="EA",
-            discipline="Piping",
-            fingerprint=("test:" + issuer.company_name + ":SHARED-PIPE").encode().hex().ljust(64, "0")[:64],
-            company_name=issuer.company_name,
-            company_id=issuer.company_id,
-            created_by=issuer.id,
-            status="active",
-            lifecycle_status="active",
-        )
-        db.session.add(material)
-        db.session.flush()
-        project = Project(
-            project_no="PRJ-SHARE",
-            project_name="Share Project",
-            company_name=issuer.company_name,
-            company_id=issuer.company_id,
-        )
-        db.session.add(project)
-        db.session.flush()
+        mr_no = generate_next_mr_no(issuer.company_name)
         mr = MaterialRequisition.from_dict({
-            "mr_no": "MR-SHARE-0001",
+            "mr_no": mr_no,
             "material_id": material.id,
             "item_code": "SHARED-PIPE",
             "material_description": "Shared Pipe",
