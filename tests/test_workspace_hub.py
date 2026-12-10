@@ -180,7 +180,7 @@ def test_workspace_shows_tenant_scoped_operational_queues_for_company_admin(clie
     response = client.get("/workspace/")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert "Your operational queues" in html
+    assert "Needs attention" in html
     assert "Material requisitions awaiting approval" in html
     assert "Pre-purchase QC reviews" in html
     assert "Delayed deliveries" in html
