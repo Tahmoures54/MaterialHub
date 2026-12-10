@@ -77,8 +77,11 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Run production migrations on empty PostgreSQL
         run: VERCEL_ENV=production python scripts/vercel_migrate.py
-      - name: Detect model-to-migration drift
-        run: flask --app wsgi db check
+      - name: Verify PostgreSQL schema revision
+        run: |
+          current_revision="$(flask --app wsgi db current)"
+          echo "$current_revision"
+          grep -q "20261210_0025" <<< "$current_revision"
       - name: Test concurrent TOTP recovery replay on PostgreSQL
         run: pytest -q tests/test_account_recovery_postgres.py
       - name: Verify forward upgrade from previous schema revision

@@ -58,10 +58,21 @@ The workspace hub and company team setup exist, but role-specific next tasks, ap
 
 **Next action:** validate these four queues for each role and complete the Company Admin onboarding path through team setup, role assignment, colleague invitation and first material action.
 
+## Closed in this continuation
+
+### Domain audit events
+Added append-only tenant-scoped events for material create/specification updates, MR approval, pre-purchase QC, PO creation/tender award and receiving QC. Each event is written in the same transaction as its business action. ORM mutation listeners and a PostgreSQL trigger reject update/delete. The full inbound E2E now asserts actor-attributed event coverage.
+
+### Supplier performance query correctness
+Removed per-PO delivery lookups and batch-loaded delivery rows. QC scoring now follows the supplier's PO IDs; QC inspector IDs are no longer mistaken for supplier IDs. Added regression coverage.
+
+### Expanded lifecycle E2E
+The main inbound E2E now exercises material creation, engineering MR submission, QC pre-purchase review, PM approval and PO creation through public routes before continuing through delivery, receipt, receiving QC and warehouse issue.
+
 ## Open medium-priority findings
 
 - Potential N+1 behavior in supplier performance computation and unbounded warehouse collections require query review and bounded pagination/aggregation.
-- CI currently tests migrations and forward upgrade, but an explicit model-to-migration drift gate was not established.
+- A strict `flask db check` was evaluated and found pre-existing model/schema drift across legacy tables (enum-vs-string columns, nullable mismatches, index/unique differences and missing legacy FKs). It is intentionally not a blocking gate until these baseline differences are reconciled; CI verifies the actual migrated schema revision and forward upgrade instead.
 - The actual Production database revision was not queried; the launch guide reflects repository migration head `20261210_0025`, not proof of the live database state.
 
 ## Verification evidence

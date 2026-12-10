@@ -11,13 +11,13 @@
 - **Acceptance:** CI green, including 147 passed, 1 skipped and PostgreSQL integration.
 
 ## Gate 2 — Auditable transaction history
-- **Status:** OPEN.
-- Define append-only domain events for PO approval/issuance, material-spec revisions and QC decisions. Persist actor, tenant, entity, action, timestamp and immutable before/after or event payload transactionally.
+- **Status:** CLOSED for the implemented lifecycle actions; extend coverage as new business actions are added.
+- Append-only domain events now capture material creation/specification changes, MR approval, pre-purchase QC, PO creation/tender award and receiving QC. Actor, tenant, entity, action, timestamp and before/after payload are persisted transactionally.
 - Acceptance: exactly one event per successful action; no orphan event after rollback; cross-tenant reads denied.
 
 ## Gate 3 — Seven-stage traceability and QC
-- **Status:** OPEN.
-- Add full PostgreSQL E2E from Material Coding → Engineering Demand → MR → Technical Review & PO → Delivery & Logistics → Receiving & QC → Warehouse & Issue.
+- **Status:** PARTIALLY CLOSED.
+- The E2E now exercises Material Coding, Engineering Demand/MR, pre-purchase QC, PM approval/PO, Delivery, Receiving/QC and Warehouse issue through public routes and asserts audit events. Remaining gap: make delivery creation/PO release a fully API-driven transaction and assert every document/actor handoff in PostgreSQL integration.
 - Verify stable material identity, linked documents, actors, approvals and tenant boundaries.
 - Confirm configurable in-process inspection requirements and implement only after schema/requirements review.
 

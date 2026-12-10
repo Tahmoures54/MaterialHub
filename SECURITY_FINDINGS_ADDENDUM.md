@@ -18,6 +18,13 @@
 - The page now renders a bounded list from the tenant-scoped PO query and links procurement users to the tender workflow.
 - Existing PO data is not deleted or migrated by this UI correction.
 
+## Closed — Transactional domain audit history
+
+- Added `domain_audit_event` with tenant, actor, entity, action, timestamp and before/after payload.
+- Material create/specification update, MR approval, pre-purchase QC, PO creation/tender award and receiving QC write events in the same transaction as the business action.
+- ORM listeners reject update/delete; PostgreSQL trigger enforces append-only behavior at the database boundary.
+- E2E asserts actor-attributed QC history and lifecycle actions.
+
 ## Remaining security and assurance work
 
 1. Complete append-only actor-attributed domain audit events for PO approval/issuance, material-spec revisions and QC decisions.

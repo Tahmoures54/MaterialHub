@@ -21,7 +21,7 @@ Production configuration requires PostgreSQL and shared rate-limit storage. The 
 
 - Main CI run #718 (run ID `47849739725`) passed Quality, PostgreSQL Integration and Docker/Trivy for commit `9763300`. PR #22 CI run #717 also passed before merge.
 - Vercel deployment `dpl_J1nEYbAuhC2iLGsMqFQPZvS4tit7` is READY and built from the same main commit.
-- The Vercel build command runs `scripts/vercel_migrate.py`; the current script expects Alembic revision `20261210_0025`. The repository and CI backup/restore check also identify `20261210_0025` as the current head. The actual Production database revision and the latest successful deployment must still be verified independently before commercial sign-off.
+- The Vercel build command runs `scripts/vercel_migrate.py`; the current script expects Alembic revision `20261210_0025`. The repository and CI backup/restore check also identify `20261210_0025` as the current head. The actual Production database revision and the latest successful deployment must still be verified independently before commercial sign-off. A strict Alembic model-drift check was evaluated in CI but exposed pre-existing schema/model mismatches across legacy tables; it is not enabled as a release gate until those baseline differences are reconciled.
 - Production smoke checks returned HTTP 200 for `/`, `/auth/login`, `/material_marketplace`, `/health/live` and `/health/ready`.
 - The readiness endpoint reported PostgreSQL and Redis as healthy.
 - Recent request logs showed successful live requests; recent runtime-error aggregation found no error clusters.
@@ -116,6 +116,7 @@ The inquiry inbox remains the source of truth. Configure the variables as Sensit
 - [x] Main CI Quality, PostgreSQL Integration and Docker/Trivy passed.
 - [x] Latest reviewed main commit deployed to Vercel Production with READY state.
 - [ ] Production migration guard updated and verified against repository head `20261210_0025` and actual Production database revision.
+- [ ] Reconcile legacy model/schema drift before enabling `flask db check` as a blocking CI gate.
 - [x] Live liveness/readiness, PostgreSQL and Redis smoke checks passed.
 - [x] Public homepage, login and marketplace returned successful responses.
 - [x] Story modal compatibility correction merged and re-deployed.

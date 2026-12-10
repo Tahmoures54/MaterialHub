@@ -23,10 +23,10 @@
 | Trivy vulnerability scan | Docker job | PASS |
 | Direct PO MR/QC gate | Regression tests: pending-QC and foreign-tenant rejected; valid MR linked to PO item | PASS |
 | Tenant PO list | Existing tenant-isolation test plus server-side tenant query | PASS |
-| Seven-stage complete E2E | Full Material Coding-to-Warehouse/Issue journey not yet proven | OPEN |
-| Domain audit trail | Complete append-only event coverage not yet implemented/proven | OPEN |
+| Lifecycle E2E | Public routes cover material creation, MR, pre-purchase QC, approval, PO, delivery, receipt QC and warehouse issue; delivery creation/PO release still partially fixture-driven | PARTIAL |
+| Domain audit trail | Transactional append-only events for material, MR, PO and QC actions; ORM guard and PostgreSQL trigger | PASS for covered actions |
 | In-process configurable QC | Not yet established | OPEN |
-| Migration drift | Explicit model-to-migration drift gate not established | OPEN |
+| Migration drift | Strict Alembic check exposed pre-existing legacy schema drift; blocking gate intentionally disabled pending reconciliation | OPEN |
 | Production DB revision | Live database not queried | OPERATOR CHECK |
 
 ## Local environment note

@@ -18,6 +18,11 @@ GitHub Actions run [#826](https://github.com/Tahmoures54/MaterialHub/actions/run
 
 ## Remediation completed
 
+8. Added immutable tenant-scoped `DomainAuditEvent` records for material creation/specification changes, MR approval, pre-purchase QC, PO creation/tender award and receiving QC. PostgreSQL trigger prevents UPDATE/DELETE; ORM listeners provide the same guard in application sessions.
+9. Advanced production migration head and migration runner to `20261210_0025`.
+10. Removed supplier-performance per-PO delivery/QC query pattern; delivery records are batch-loaded and QC is attributed through linked supplier POs, not inspector user IDs.
+11. Expanded inbound E2E to create material, demand/MR, pre-purchase QC, MR approval and PO through public routes before receipt/QC/warehouse issue.
+
 1. Direct PO creation now requires a tenant-owned approved MR and pre-purchase QC status `passed` or `not_required`.
 2. The selected project must be the MR's tenant-owned project; the supplier must be a supplier account.
 3. A PO item is created transactionally and linked to the MR/material with quantity and derived unit price.
