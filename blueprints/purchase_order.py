@@ -72,6 +72,12 @@ def create_purchase_order():
         flash('Only procurement users can create purchase orders.', 'danger')
         return redirect(url_for('purchase_order.purchase_order'))
     form = PurchaseOrderForm()
+    purchase_orders = (
+        _company_pos()
+        .order_by(PurchaseOrder.created_at.desc())
+        .limit(100)
+        .all()
+    )
     if form.validate_on_submit():
         try:
             # Re-authorize every submitted identifier on the server. A PO must
@@ -82,15 +88,15 @@ def create_purchase_order():
             ).first()
             if not mr or mr.status != ApprovalStatus.approved:
                 flash('Select an approved material requisition from your company.', 'danger')
-                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
             if mr.quality_status not in ('not_required', 'passed'):
                 flash('Pre-purchase QC must pass before a purchase order can be created.', 'danger')
-                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
 
             project = tenant_query(Project).filter_by(id=mr.project_id).first()
             if not project or form.project_id.data != project.id:
                 flash('The selected project does not match the approved requisition.', 'danger')
-                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
 
             supplier = User.query.filter_by(
                 id=form.supplier_id.data,
@@ -98,12 +104,12 @@ def create_purchase_order():
             ).first()
             if not supplier:
                 flash('Select a valid supplier account.', 'danger')
-                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
 
             total_price = float(form.total_price.data)
             if total_price < 0 or float(mr.quantity or 0) <= 0:
                 flash('The purchase amount and requisition quantity must be valid.', 'danger')
-                return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
 
             purchase_order = PurchaseOrder(
                 order_no=form.order_no.data or generate_next_po_no(current_user.company_name),
@@ -130,12 +136,12 @@ def create_purchase_order():
         except (ValidationError, ValueError, TypeError) as e:
             db.session.rollback()
             flash(str(e), 'danger')
-            return render_template('procurement/purchase_order.html', mode='create', form=form), 400
+            return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
         except Exception:
             db.session.rollback()
             logger.exception("Error creating purchase order")
             return render_template('errors/500.html'), 500
-    return render_template('procurement/purchase_order.html', mode='create', form=form)
+    return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders)
 
 
 # ---------------------------------------------------------------------------
