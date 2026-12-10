@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
-from models import CompanyRegistry, User, DomainAuditEvent
+from models import (\n    ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus,\n    MaterialRequisition, User, DomainAuditEvent,\n)
 from utils import tenant_query
 
 
@@ -237,6 +237,41 @@ def my_workspace():
     }
     is_company_admin = bool(getattr(current_user, "is_company_admin", False))
     company_team_count = tenant_query(User).count() if is_company_admin else 0
+
+    # Keep the hub actionable: each role sees only the operational queues it owns.
+    # Every query starts from tenant_query so counts cannot leak another company's work.
+    operational_queues = []
+    if role_name in {"company_admin", "project_manager", "engineering", "procurement"}:
+        pending_mrs = tenant_query(MaterialRequisition).filter(
+            MaterialRequisition.status == ApprovalStatus.pending
+        ).count()
+        operational_queues.append({
+            "title": "Material requisitions awaiting approval",
+            "description": "Review pending material requests and move approved demand forward.",
+            "count": pending_mrs,
+            "url": url_for("material_requisitions.material_requisitions"),
+        })
+    if role_name in {"company_admin", "quality"}:
+        pending_qc = tenant_query(MaterialRequisition).filter(
+            MaterialRequisition.quality_status == "pending"
+        ).count()
+        operational_queues.append({
+            "title": "Pre-purchase QC reviews",
+            "description": "Complete quality review before tendering or purchase-order award.",
+            "count": pending_qc,
+            "url": url_for("quality_control.material_requisition_reviews"),
+        })
+    if role_name in {"company_admin", "delivery", "procurement"}:
+        delayed_deliveries = tenant_query(Delivery).filter(
+            Delivery.status == DeliveryStatus.delayed
+        ).count()
+        operational_queues.append({
+            "title": "Delayed deliveries",
+            "description": "Review shipment exceptions and coordinate recovery actions.",
+            "count": delayed_deliveries,
+            "url": url_for("delivery.get_deliveries"),
+        })
+
     return render_template(
         "dashboard/workspace_hub.html",
         workspace_role=role_name,
