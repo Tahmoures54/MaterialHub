@@ -9,18 +9,9 @@ from models import (
     PurchaseOrderItem,
     WarehouseInventory,
 )
+from utils import tenant_query
 
 material_reconciliation_bp = Blueprint('material_reconciliation', __name__, template_folder='../templates')
-
-
-def _tenant(query, model):
-    if not current_user.is_admin:
-        tenant_id = getattr(current_user, 'company_id', None)
-        if tenant_id is not None and hasattr(model, 'company_id'):
-            query = query.filter(model.company_id == tenant_id)
-        else:
-            query = query.filter(model.company_name == current_user.company_name)
-    return query
 
 
 def _tenant_po_items(mr_ids=None):
@@ -28,7 +19,7 @@ def _tenant_po_items(mr_ids=None):
 
     Filtering happens in SQL so that only the caller's tenant rows (and, when
     given, only lines for the requested requisitions) are loaded into memory.
-    Admins see all tenants, matching ``_tenant``.
+    Admins see all tenants.
     """
     query = (
         PurchaseOrderItem.query
@@ -48,7 +39,7 @@ def _build_rows(project_no=None, status='all', search=''):
     once from warehouse records for the same tenant + project + item code, then
     compared with the combined engineering requirement.
     """
-    mrs = _tenant(MaterialRequisition.query, MaterialRequisition).order_by(
+    mrs = tenant_query(MaterialRequisition, allow_admin=True).order_by(
         MaterialRequisition.project_no.asc(),
         MaterialRequisition.item_code.asc(),
         MaterialRequisition.id.asc(),
@@ -65,14 +56,14 @@ def _build_rows(project_no=None, status='all', search=''):
             by_material[item.material_requisition_id].append(item)
 
     po_ids = {item.purchase_order_id for item in po_items if item.purchase_order_id}
-    deliveries = _tenant(Delivery.query, Delivery).filter(
+    deliveries = tenant_query(Delivery, allow_admin=True).filter(
         Delivery.order_id.in_(po_ids) if po_ids else Delivery.id == -1
     ).all()
     deliveries_by_po = defaultdict(list)
     for delivery in deliveries:
         deliveries_by_po[delivery.order_id].append(delivery)
 
-    warehouse = _tenant(WarehouseInventory.query, WarehouseInventory).all()
+    warehouse = tenant_query(WarehouseInventory, allow_admin=True).all()
     received_by_material = defaultdict(float)
     last_receipt_by_material = {}
     for receipt in warehouse:
@@ -221,7 +212,7 @@ def detail():
     if not project_no or not item_code:
         return dashboard()
 
-    mrs = _tenant(MaterialRequisition.query, MaterialRequisition).filter(
+    mrs = tenant_query(MaterialRequisition, allow_admin=True).filter(
         MaterialRequisition.project_no == project_no,
         MaterialRequisition.item_code == item_code,
     ).order_by(MaterialRequisition.required_date.asc(), MaterialRequisition.id.asc()).all()
@@ -253,12 +244,12 @@ def detail():
             po_groups[po.id]['mr_numbers'].append(item.material_requisition.mr_no)
 
     po_ids = set(po_groups)
-    deliveries = _tenant(Delivery.query, Delivery).filter(
+    deliveries = tenant_query(Delivery, allow_admin=True).filter(
         Delivery.order_id.in_(po_ids) if po_ids else Delivery.id == -1
     ).order_by(Delivery.delivered_date.desc(), Delivery.id.desc()).all()
 
     delivery_ids = {delivery.delivery_id for delivery in deliveries}
-    receipts = _tenant(WarehouseInventory.query, WarehouseInventory).filter(
+    receipts = tenant_query(WarehouseInventory, allow_admin=True).filter(
         WarehouseInventory.project_no == project_no,
         WarehouseInventory.item_code == item_code,
     ).order_by(WarehouseInventory.receipt_date.desc(), WarehouseInventory.id.desc()).all()

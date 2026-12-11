@@ -13,17 +13,13 @@ from utils import tenant_query
 control_center_bp = Blueprint('control_center', __name__)
 
 
-def _company_filter(query, model):
-    return tenant_query(model, allow_admin=True)
-
-
 def build_overview():
-    mr_q = _company_filter(MaterialRequisition.query, MaterialRequisition)
-    po_q = _company_filter(PurchaseOrder.query, PurchaseOrder)
-    dlv_q = _company_filter(Delivery.query, Delivery)
-    inv_q = _company_filter(WarehouseInventory.query, WarehouseInventory)
-    mat_q = _company_filter(SupplierMaterial.query, SupplierMaterial)
-    tender_q = _company_filter(Tender.query, Tender)
+    mr_q = tenant_query(MaterialRequisition, allow_admin=True)
+    po_q = tenant_query(PurchaseOrder, allow_admin=True)
+    dlv_q = tenant_query(Delivery, allow_admin=True)
+    inv_q = tenant_query(WarehouseInventory, allow_admin=True)
+    mat_q = tenant_query(SupplierMaterial, allow_admin=True)
+    tender_q = tenant_query(Tender, allow_admin=True)
 
     requisitions = mr_q.order_by(MaterialRequisition.created_at.desc()).limit(8).all()
     deliveries = dlv_q.order_by(Delivery.updated_at.desc()).limit(12).all()
