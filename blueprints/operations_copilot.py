@@ -10,12 +10,9 @@ from models_intelligence import (
     RFQ, RFQSupplier, RFQStatus, Receipt, SupplierInvoice,
     ThreeWayMatch, MatchStatus, MaterialPriceHistory, SupplierScore
 )
+from utils import tenant_query
 
 operations_copilot_bp = Blueprint("operations_copilot", __name__)
-
-
-def _tenant(query, model):
-    return query if current_user.is_admin else query.filter(model.company_name == current_user.company_name)
 
 
 def _allowed():
@@ -32,17 +29,17 @@ def dashboard():
         flash("You do not have permission to access Operations Copilot.", "danger")
         return redirect(url_for("role_workspace.my_workspace"))
 
-    pos = _tenant(PurchaseOrder.query, PurchaseOrder).order_by(PurchaseOrder.created_at.desc()).limit(50).all()
+    pos = tenant_query(PurchaseOrder, allow_admin=True).order_by(PurchaseOrder.created_at.desc()).limit(50).all()
     open_pos = [p for p in pos if p.status in (PurchaseOrderStatus.pending, PurchaseOrderStatus.issued)]
-    exceptions = _tenant(ThreeWayMatch.query, ThreeWayMatch).filter(
+    exceptions = tenant_query(ThreeWayMatch, allow_admin=True).filter(
         ThreeWayMatch.status == MatchStatus.exception
     ).order_by(ThreeWayMatch.created_at.desc()).limit(10).all()
 
     risks = []
-    for mr in _tenant(MaterialRequisition.query, MaterialRequisition).filter(
+    for mr in tenant_query(MaterialRequisition, allow_admin=True).filter(
         MaterialRequisition.status != ApprovalStatus.rejected
     ).order_by(MaterialRequisition.required_date.asc()).limit(50).all():
-        stock = sum((x.received_qty or 0) for x in _tenant(WarehouseInventory.query, WarehouseInventory)
+        stock = sum((x.received_qty or 0) for x in tenant_query(WarehouseInventory, allow_admin=True)
                     .filter_by(item_code=mr.item_code).all())
         open_qty = sum(
             (item.quantity or 0)
@@ -65,15 +62,15 @@ def dashboard():
                 "days": (mr.required_date - date.today()).days if mr.required_date else None,
             })
 
-    rfqs = _tenant(RFQ.query, RFQ).filter(
+    rfqs = tenant_query(RFQ, allow_admin=True).filter(
         RFQ.status.in_([RFQStatus.sent, RFQStatus.quoted])
     ).order_by(RFQ.due_date.asc()).limit(10).all()
 
-    price_rows = _tenant(MaterialPriceHistory.query, MaterialPriceHistory).order_by(
+    price_rows = tenant_query(MaterialPriceHistory, allow_admin=True).order_by(
         MaterialPriceHistory.recorded_at.desc()
     ).limit(12).all()
 
-    suppliers = _tenant(SupplierScore.query, SupplierScore).order_by(
+    suppliers = tenant_query(SupplierScore, allow_admin=True).order_by(
         SupplierScore.overall_score.desc()
     ).limit(8).all()
 
@@ -92,7 +89,7 @@ def receive(po_id):
         flash("You do not have permission to receive materials.", "danger")
         return redirect(url_for("operations_copilot.dashboard"))
 
-    po = _tenant(PurchaseOrder.query, PurchaseOrder).filter_by(id=po_id).first_or_404()
+    po = tenant_query(PurchaseOrder, allow_admin=True).filter_by(id=po_id).first_or_404()
     if request.method == "POST":
         try:
             received_qty = float(request.form.get("received_qty") or 0)
@@ -153,7 +150,7 @@ def receive(po_id):
 @operations_copilot_bp.get("/operations-copilot/rfq/<int:rfq_id>")
 @login_required
 def rfq_detail(rfq_id):
-    rfq = _tenant(RFQ.query, RFQ).filter_by(id=rfq_id).first_or_404()
+    rfq = tenant_query(RFQ, allow_admin=True).filter_by(id=rfq_id).first_or_404()
     quotes = RFQSupplier.query.filter_by(rfq_id=rfq.id).order_by(
         RFQSupplier.quoted_price.asc().nullslast()
     ).all()
