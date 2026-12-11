@@ -6,6 +6,7 @@ from models import (
     ValidationError, PurchaseOrderItem,
 )
 from forms.material_forms import PurchaseOrderForm
+from flask_wtf.csrf import validate_csrf, CSRFError
 from services.audit import record_domain_event
 from utils import generate_next_po_no, generate_next_tender_no, tenant_query, compute_supplier_performance
 import logging
@@ -156,6 +157,68 @@ def create_purchase_order():
             logger.exception("Error creating purchase order")
             return render_template('errors/500.html'), 500
     return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders)
+
+
+
+@purchase_order_bp.route('/api/purchase-orders/<int:po_id>/release', methods=['POST'])
+@login_required
+def api_release_purchase_order(po_id):
+    """Release a pending PO only after rechecking its tenant-owned MR and QC gate."""
+    if not _can_manage_procurement():
+        return jsonify({'error': 'Forbidden'}), 403
+    try:
+        data = request.get_json() or {}
+        validate_csrf(data.get('csrf_token'))
+        po = tenant_query(PurchaseOrder).filter_by(id=po_id).first()
+        if not po:
+            return jsonify({'error': 'Purchase order not found'}), 404
+        if po.status != PurchaseOrderStatus.pending:
+            return jsonify({'error': 'Only pending purchase orders can be released'}), 409
+        item = tenant_query(PurchaseOrderItem).filter_by(purchase_order_id=po.id).first()
+        if not item or not item.material_requisition_id:
+            return jsonify({'error': 'Purchase order must be linked to a material requisition'}), 409
+        mr = tenant_query(MaterialRequisition).filter_by(id=item.material_requisition_id).first()
+        if (
+            not mr
+            or mr.status != ApprovalStatus.approved
+            or mr.quality_status not in ('not_required', 'passed')
+            or mr.project_id != po.project_id
+        ):
+            return jsonify({'error': 'The linked MR must remain tenant-owned, approved, QC-cleared and project-matched'}), 409
+        project = tenant_query(Project).filter_by(id=po.project_id).first()
+        if not project:
+            return jsonify({'error': 'Purchase order project not found'}), 409
+        supplier = User.query.filter_by(id=po.supplier_id, access_level=AccessLevel.supplier).first()
+        if not supplier:
+            return jsonify({'error': 'Purchase order supplier account is invalid'}), 409
+
+        previous_status = po.status.value
+        po.status = PurchaseOrderStatus.issued
+        po.issued_date = date.today()
+        record_domain_event(
+            entity=po,
+            action="purchase_order.released",
+            before={"status": previous_status},
+            after={
+                "status": po.status.value,
+                "issued_date": po.issued_date.isoformat(),
+                "material_requisition_id": mr.id,
+                "project_id": project.id,
+                "supplier_id": supplier.id,
+            },
+        )
+        db.session.commit()
+        return jsonify({"purchase_order": po.to_dict()}), 200
+    except CSRFError:
+        db.session.rollback()
+        return jsonify({"error": "Invalid CSRF token"}), 403
+    except (ValueError, TypeError):
+        db.session.rollback()
+        return jsonify({"error": "Invalid release request"}), 400
+    except Exception:
+        db.session.rollback()
+        logger.exception("Purchase order release failed")
+        return jsonify({"error": "Failed to release purchase order"}), 500
 
 
 # ---------------------------------------------------------------------------
@@ -354,6 +417,15 @@ def _handle_bid_decision(tender):
                 flash('The linked requisition must remain approved, tenant-owned and QC-cleared before a bid can be awarded.', 'danger')
                 return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
 
+            supplier = User.query.filter_by(
+                id=bid.supplier_id,
+                access_level=AccessLevel.supplier,
+            ).first()
+            if not supplier:
+                flash('The winning bid must belong to a valid supplier account.', 'danger')
+                return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
+
+            previous_tender_status = tender.status.value
             bid.status = BidStatus.accepted
             for other in Bid.query.filter(
                 Bid.tender_id == tender.id,
@@ -390,6 +462,17 @@ def _handle_bid_decision(tender):
                     unit_price=unit_price,
                 )
                 db.session.add(item)
+            record_domain_event(
+                entity=tender,
+                action="tender.awarded",
+                before={"status": previous_tender_status},
+                after={
+                    "status": tender.status.value,
+                    "bid_id": bid.id,
+                    "supplier_id": supplier.id,
+                    "purchase_order_id": po.id,
+                },
+            )
             record_domain_event(
                 entity=po,
                 action="purchase_order.awarded_from_tender",
