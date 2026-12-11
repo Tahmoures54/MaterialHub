@@ -1,0 +1,129 @@
+{# Reference implementation: simplified MR list page.
+
+   This template shows how to use the lifecycle breadcrumb and list
+   toolbar partials together with the design system components to
+   create a clean, simple, beautiful list page.
+
+   To adopt this pattern in the real material_requisition.html:
+   1. Add {% set lifecycle_stage = "mr" %} before the content block
+   2. Include the breadcrumb: {% include "_lifecycle_breadcrumb.html" %}
+   3. Include the toolbar: {% include "_list_toolbar.html" %}
+   4. Use .mh-table-wrap + .mh-table for the list
+   5. Use .mh-empty for the empty state
+#}
+{% extends "base.html" %}
+{% block title %}Material Requisitions | MaterialHub{% endblock %}
+{% block content %}
+<div class="mh-page">
+
+  {# Page header #}
+  <div class="mh-page-header">
+    <div>
+      <h1>Material Requisitions</h1>
+      <p>Create and track material requests for your projects.</p>
+    </div>
+    <a class="mh-btn mh-btn-primary" href="{{ url_for('material_requisitions.material_requisitions') }}">
+      <i class="fas fa-plus" aria-hidden="true"></i> New Requisition
+    </a>
+  </div>
+
+  {# Lifecycle breadcrumb — shows where we are in the 7-stage journey #}
+  {% set lifecycle_stage = "mr" %}
+  {% include "_lifecycle_breadcrumb.html" %}
+
+  {# Search + filter toolbar #}
+  {% set toolbar_search_placeholder = "Search by MR number, item code, or description..." %}
+  {% set toolbar_filters = [
+    ("all", "All", requisitions | length),
+    ("pending", "Pending", requisitions | selectattr('status', 'equalto', 'pending') | list | length),
+    ("approved", "Approved", requisitions | selectattr('status', 'equalto', 'approved') | list | length),
+    ("rejected", "Rejected", requisitions | selectattr('status', 'equalto', 'rejected') | list | length),
+  ] %}
+  {% set toolbar_active_filter = request.args.get('status', 'all') %}
+  {% include "_list_toolbar.html" %}
+
+  {# Filtered list (client-side filter for reference; production should use server-side) #}
+  {% set filter_status = request.args.get('status', 'all') %}
+  {% set search_query = request.args.get('q', '').lower() %}
+  {% set filtered = requisitions | selectattr('status', 'equalto', filter_status) | list if filter_status != 'all' else requisitions %}
+  {% set searched = filtered | selectattr('mr_no') | list %}
+
+  {# Table #}
+  {% if filtered %}
+  <div class="mh-table-wrap">
+    <table class="mh-table">
+      <thead>
+        <tr>
+          <th>MR No.</th>
+          <th>Material</th>
+          <th>Project</th>
+          <th>Qty</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Required Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mr in filtered[:50] %}
+        <tr>
+          <td><strong>{{ mr.mr_no }}</strong></td>
+          <td>{{ mr.material_description | truncate(40) }}</td>
+          <td>{{ mr.project_no }}</td>
+          <td>{{ mr.quantity }} {{ mr.unit_of_measure }}</td>
+          <td>
+            {% if mr.priority | lower == 'high' or mr.priority | lower == 'urgent' %}
+              <span class="mh-badge mh-badge-danger">{{ mr.priority }}</span>
+            {% elif mr.priority | lower == 'medium' %}
+              <span class="mh-badge mh-badge-warning">{{ mr.priority }}</span>
+            {% else %}
+              <span class="mh-badge mh-badge-neutral">{{ mr.priority }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% set status_val = mr.status.value if mr.status.value is defined else mr.status %}
+            {% if status_val == 'approved' %}
+              <span class="mh-badge mh-badge-success">{{ status_val }}</span>
+            {% elif status_val == 'pending' %}
+              <span class="mh-badge mh-badge-warning">{{ status_val }}</span>
+            {% elif status_val == 'rejected' %}
+              <span class="mh-badge mh-badge-danger">{{ status_val }}</span>
+            {% else %}
+              <span class="mh-badge mh-badge-neutral">{{ status_val }}</span>
+            {% endif %}
+          </td>
+          <td>{{ mr.required_date | default('-') }}</td>
+          <td>
+            <a href="{{ url_for('material_requisitions.material_requisitions') }}" class="mh-btn btn-sm btn-ghost">
+              <i class="fas fa-eye" aria-hidden="true"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {# Pagination hint #}
+  {% if filtered | length > 50 %}
+  <p class="mh-muted" style="text-align: center; margin-top: var(--space-4); font-size: 0.85rem;">
+    Showing 50 of {{ filtered | length }} requisitions. Use search to narrow results.
+  </p>
+  {% endif %}
+
+  {% else %}
+
+  {# Empty state — beautiful, not just "No data" #}
+  <div class="mh-empty">
+    <i class="fas fa-file-alt"></i>
+    <strong>No material requisitions yet</strong>
+    <p>Create your first material requisition to start the procurement workflow.</p>
+    <a class="mh-btn mh-btn-primary" href="{{ url_for('material_requisitions.material_requisitions') }}">
+      <i class="fas fa-plus" aria-hidden="true"></i> Create Requisition
+    </a>
+  </div>
+
+  {% endif %}
+
+</div>
+{% endblock %}
