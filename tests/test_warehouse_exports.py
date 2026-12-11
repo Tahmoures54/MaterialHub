@@ -4,7 +4,7 @@ import io
 from datetime import date
 
 from extensions import db
-from models import AccessLevel, WarehouseInventory, WorkflowStatus
+from models import AccessLevel, MaterialMaster, WarehouseInventory, WorkflowStatus
 from tests.test_app_integration import _persist_user, _authenticate_session
 
 
@@ -22,10 +22,28 @@ def test_streaming_inventory_exports_keep_tenant_project_and_warehouse_filters(c
     first = _persist_user(app, "warehouse-export-a@example.com", AccessLevel.warehouse, "Warehouse Export EPC A")
     second = _persist_user(app, "warehouse-export-b@example.com", AccessLevel.warehouse, "Warehouse Export EPC B")
     with app.app_context():
+        material_a = MaterialMaster(
+            material_code="WH-EXPORT-A", family_code="PIP",
+            material_name="Export Pipe A", description="Tenant A export material",
+            unit="EA", discipline="Piping", fingerprint="d" * 64,
+            company_name=first.company_name, company_id=first.company_id,
+            created_by=first.id, status="active", lifecycle_status="active",
+            inspection_required=True,
+        )
+        material_b = MaterialMaster(
+            material_code="WH-EXPORT-B", family_code="PIP",
+            material_name="Export Pipe B", description="Tenant B export material",
+            unit="EA", discipline="Piping", fingerprint="e" * 64,
+            company_name=second.company_name, company_id=second.company_id,
+            created_by=second.id, status="active", lifecycle_status="active",
+            inspection_required=True,
+        )
+        db.session.add_all([material_a, material_b])
+        db.session.flush()
         db.session.add_all([
             WarehouseInventory(
                 warehouse_id="WH-A001", delivery_id="DLV-A001",
-                item_code='=HYPERLINK("https://example.invalid","open")',
+                material_id=material_a.id, item_code='=HYPERLINK("https://example.invalid","open")',
                 material_description="Pipe", received_qty=5, available_qty=5,
                 quarantine_qty=0, unit="EA", receipt_date=date.today(),
                 project_no="PRJ-A", workflow_status=WorkflowStatus.warehouse,
@@ -33,7 +51,7 @@ def test_streaming_inventory_exports_keep_tenant_project_and_warehouse_filters(c
             ),
             WarehouseInventory(
                 warehouse_id="WH-B001", delivery_id="DLV-B001",
-                item_code="PIPE-OTHER", material_description="Other Pipe",
+                material_id=material_b.id, item_code="PIPE-OTHER", material_description="Other Pipe",
                 received_qty=7, available_qty=7, quarantine_qty=0,
                 unit="EA", receipt_date=date.today(), project_no="PRJ-B",
                 workflow_status=WorkflowStatus.warehouse,
