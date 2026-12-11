@@ -2,7 +2,8 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, FloatField, SelectField, SubmitField, IntegerField
 from wtforms.validators import DataRequired, Optional
 from data.country_codes import COUNTRY_CODES
-from models import Project, User, AccessLevel, PurchaseOrder, MaterialRequisition, InspectionStatus, DeliveryStatus, PurchaseOrderStatus
+from models import Project, User, AccessLevel, PurchaseOrder, MaterialRequisition, InspectionStatus, DeliveryStatus, PurchaseOrderStatus, ApprovalStatus
+from utils import tenant_query
 
 class MaterialMarketplaceForm(FlaskForm):
     search = StringField("Search", validators=[Optional()])
@@ -22,13 +23,24 @@ class PurchaseOrderForm(FlaskForm):
     order_no = StringField("Order Number", validators=[DataRequired()])
     project_id = SelectField("Project", coerce=int, validators=[DataRequired()])
     supplier_id = SelectField("Supplier", coerce=int, validators=[DataRequired()])
+    material_requisition_id = SelectField("Approved Material Requisition", coerce=int, validators=[DataRequired()])
     total_price = FloatField("Total Price", validators=[DataRequired()])
     submit = SubmitField("Create Purchase Order")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.project_id.choices = [(p.id, p.project_name) for p in Project.query.all()]
-        self.supplier_id.choices = [(u.id, u.company_name) for u in User.query.filter_by(access_level=AccessLevel.supplier).all()]
+        self.project_id.choices = [(p.id, p.project_name) for p in tenant_query(Project).order_by(Project.project_name).all()]
+        self.supplier_id.choices = [(u.id, u.company_name) for u in User.query.filter_by(access_level=AccessLevel.supplier).order_by(User.company_name).all()]
+        eligible_requisitions = (
+            tenant_query(MaterialRequisition)
+            .filter(MaterialRequisition.status == ApprovalStatus.approved)
+            .filter(MaterialRequisition.quality_status.in_(("not_required", "passed")))
+            .order_by(MaterialRequisition.created_at.desc())
+            .all()
+        )
+        self.material_requisition_id.choices = [
+            (mr.id, f"{mr.mr_no} — {mr.item_code}") for mr in eligible_requisitions
+        ]
 
 class QualityControlForm(FlaskForm):
     order_id = SelectField("Purchase Order", coerce=int, validators=[DataRequired()])
@@ -38,7 +50,7 @@ class QualityControlForm(FlaskForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.order_id.choices = [(p.id, p.order_no) for p in PurchaseOrder.query.all()]
+        self.order_id.choices = [(p.id, p.order_no) for p in tenant_query(PurchaseOrder).filter(PurchaseOrder.status == PurchaseOrderStatus.issued).order_by(PurchaseOrder.created_at.desc()).all()]
 
 class DeliveryForm(FlaskForm):
     order_id = SelectField("Purchase Order", coerce=int, validators=[DataRequired()])

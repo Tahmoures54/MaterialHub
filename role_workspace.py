@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template, redirect, url_for, abort
+from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
-from models import CompanyRegistry, User
+from datetime import date, datetime, time, timedelta
+from models import ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus, InspectionStatus, MaterialRequisition, QualityControl, User, DomainAuditEvent, Tender, TenderStatus, PurchaseOrder, PurchaseOrderStatus, GoodsReceiptLine, WarehouseInventory
 from utils import tenant_query
 
 
@@ -166,6 +167,7 @@ def _workspace_actions(role_name):
             ("Tenders & Supplier Bids", "Manage sourcing requests and compare supplier responses.", "purchase_order.manage_tenders", "fa-gavel"),
             ("Delivery Tracking", "Follow shipments, expected dates and delivery exceptions.", "delivery.get_deliveries", "fa-truck"),
             ("Warehouse Operations", "Handle receipts, stock movements and material issues.", "warehouse.warehouse_operations", "fa-warehouse"),
+            ("Audit Trail", "Review the company’s material, procurement and QC decisions with actor and timestamp.", "role_workspace.audit_log", "fa-clipboard-check"),
         ],
         "project_manager": [
             ("Material Requisitions", "Create and track the material requests needed by your project.", "material_requisitions.material_requisitions", "fa-clipboard-list"),
@@ -236,6 +238,94 @@ def my_workspace():
     }
     is_company_admin = bool(getattr(current_user, "is_company_admin", False))
     company_team_count = tenant_query(User).count() if is_company_admin else 0
+
+    # Keep the hub actionable: each role sees only the operational queues it owns.
+    # Every query starts from tenant_query so counts cannot leak another company's work.
+    operational_queues = []
+    if role_name in {"company_admin", "project_manager", "engineering", "procurement"}:
+        pending_mrs = tenant_query(MaterialRequisition).filter(
+            MaterialRequisition.status == ApprovalStatus.pending
+        ).count()
+        operational_queues.append({
+            "title": "Material requisitions awaiting approval",
+            "description": "Review pending material requests and move approved demand forward.",
+            "count": pending_mrs,
+            "url": url_for("material_requisitions.material_requisitions"),
+        })
+    if role_name in {"company_admin", "quality"}:
+        pending_qc = tenant_query(MaterialRequisition).filter(
+            MaterialRequisition.quality_status == "pending"
+        ).count()
+        operational_queues.append({
+            "title": "Pre-purchase QC reviews",
+            "description": "Complete quality review before tendering or purchase-order award.",
+            "count": pending_qc,
+            "url": url_for("quality_control.material_requisition_reviews"),
+        })
+    if role_name in {"company_admin", "delivery", "procurement"}:
+        delayed_deliveries = tenant_query(Delivery).filter(
+            Delivery.status == DeliveryStatus.delayed
+        ).count()
+        operational_queues.append({
+            "title": "Delayed deliveries",
+            "description": "Review shipment exceptions and coordinate recovery actions.",
+            "count": delayed_deliveries,
+            "url": url_for("delivery.get_deliveries"),
+        })
+
+    if role_name in {"company_admin", "procurement"}:
+        open_tenders = tenant_query(Tender).filter(Tender.status == TenderStatus.open).count()
+        pending_pos = tenant_query(PurchaseOrder).filter(
+            PurchaseOrder.status == PurchaseOrderStatus.pending
+        ).count()
+        operational_queues.extend([
+            {
+                "title": "Open tenders",
+                "description": "Monitor sourcing events awaiting supplier bids and award decisions.",
+                "count": open_tenders,
+                "url": url_for("purchase_order.manage_tenders"),
+            },
+            {
+                "title": "Purchase orders awaiting release",
+                "description": "Review pending orders and complete the controlled release step.",
+                "count": pending_pos,
+                "url": url_for("purchase_order.purchase_order"),
+            },
+        ])
+
+    if role_name in {"company_admin", "warehouse", "quality"}:
+        pending_receipts = tenant_query(GoodsReceiptLine).filter(
+            GoodsReceiptLine.inspection_status == InspectionStatus.pending.value
+        ).count()
+        operational_queues.append({
+            "title": "Goods receipt lines awaiting QC",
+            "description": "Coordinate receiving inspection and release of quarantined material.",
+            "count": pending_receipts,
+            "url": url_for("quality_control.quality_control") if role_name == "quality" else url_for("warehouse.warehouse"),
+        })
+
+    if role_name in {"company_admin", "warehouse"}:
+        available_inventory = tenant_query(WarehouseInventory).filter(
+            WarehouseInventory.available_qty > 0
+        ).count()
+        operational_queues.append({
+            "title": "Inventory available for issue",
+            "description": "Review available stock and process authorized warehouse issues.",
+            "count": available_inventory,
+            "url": url_for("warehouse.warehouse"),
+        })
+
+    if role_name == "quality":
+        pending_inspections = tenant_query(QualityControl).filter(
+            QualityControl.status == InspectionStatus.pending
+        ).count()
+        operational_queues.append({
+            "title": "Quality inspections awaiting action",
+            "description": "Review source and receiving inspection records before material release.",
+            "count": pending_inspections,
+            "url": url_for("quality_control.quality_control"),
+        })
+
     return render_template(
         "dashboard/workspace_hub.html",
         workspace_role=role_name,
@@ -243,6 +333,76 @@ def my_workspace():
         workspace_actions=_workspace_actions(role_name),
         is_company_admin=is_company_admin,
         company_team_count=company_team_count,
+        operational_queues=operational_queues,
+    )
+
+
+@role_workspace_bp.get("/audit-log")
+@login_required
+def audit_log():
+    """Read-only, filterable and paginated audit history for the Company Admin."""
+    if not getattr(current_user, "is_company_admin", False):
+        abort(403)
+
+    try:
+        page = max(int(request.args.get("page", 1)), 1)
+        per_page = min(max(int(request.args.get("per_page", 25)), 10), 100)
+        actor_id = int(request.args["actor_user_id"]) if request.args.get("actor_user_id") else None
+    except (TypeError, ValueError):
+        abort(400)
+
+    action = (request.args.get("action") or "").strip()[:100]
+    entity_type = (request.args.get("entity_type") or "").strip()[:80]
+    from_value = (request.args.get("from_date") or "").strip()
+    to_value = (request.args.get("to_date") or "").strip()
+
+    query = tenant_query(DomainAuditEvent)
+    if actor_id is not None:
+        # Reject unknown/cross-tenant actors without disclosing whether they exist.
+        actor = tenant_query(User).filter_by(id=actor_id).first()
+        if not actor:
+            query = query.filter(DomainAuditEvent.id == -1)
+        else:
+            query = query.filter(DomainAuditEvent.actor_user_id == actor_id)
+    if action:
+        query = query.filter(DomainAuditEvent.action == action)
+    if entity_type:
+        query = query.filter(DomainAuditEvent.entity_type == entity_type)
+    try:
+        if from_value:
+            start_date = date.fromisoformat(from_value)
+            query = query.filter(DomainAuditEvent.created_at >= datetime.combine(start_date, time.min))
+        if to_value:
+            end_date = date.fromisoformat(to_value) + timedelta(days=1)
+            query = query.filter(DomainAuditEvent.created_at < datetime.combine(end_date, time.min))
+    except ValueError:
+        abort(400)
+
+    pagination = query.order_by(
+        DomainAuditEvent.created_at.desc(), DomainAuditEvent.id.desc()
+    ).paginate(page=page, per_page=per_page, error_out=False)
+    events = pagination.items
+    actor_ids = {row.actor_user_id for row in events if row.actor_user_id is not None}
+    actors = {
+        user.id: user.full_name
+        for user in tenant_query(User).filter(User.id.in_(actor_ids)).all()
+    } if actor_ids else {}
+    audit_users = tenant_query(User).order_by(User.full_name.asc()).all()
+    filters = {
+        "actor_user_id": actor_id or "",
+        "action": action,
+        "entity_type": entity_type,
+        "from_date": from_value,
+        "to_date": to_value,
+    }
+    return render_template(
+        "dashboard/audit_log.html",
+        audit_events=events,
+        audit_actors=actors,
+        audit_users=audit_users,
+        audit_pagination=pagination,
+        audit_limit=per_page,
+        audit_filters=filters,
     )
 
 

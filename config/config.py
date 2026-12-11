@@ -215,8 +215,11 @@ class TestingConfig(Config):
     DEBUG = True
     WTF_CSRF_ENABLED = False
     SECRET_KEY = 'materialhub-test-secret'  # nosec B105  # Test-only configuration
-    SQLALCHEMY_DATABASE_URI = (
-        'sqlite:///' + os.path.join(Config.INSTANCE_DIR, 'test.db')
+    # PostgreSQL integration tests opt in explicitly. Never inherit DATABASE_URL
+    # in testing mode because it may point at a real deployment database.
+    SQLALCHEMY_DATABASE_URI = _normalize_database_url(
+        os.getenv('TEST_DATABASE_URL')
+        or ('sqlite:///' + os.path.join(Config.INSTANCE_DIR, 'test.db'))
     )
     SESSION_COOKIE_SECURE = False
     SQLALCHEMY_ENGINE_OPTIONS = {

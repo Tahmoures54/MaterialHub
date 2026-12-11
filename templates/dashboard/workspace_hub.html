@@ -47,6 +47,26 @@
   </div>
   {% endif %}
 
+  {% if operational_queues %}
+  <section class="mh-card mh-mb-6" aria-labelledby="operational-queues-heading">
+    <div class="mh-card-header">
+      <div>
+        <h2 class="mh-card-title" id="operational-queues-heading">Operational queues</h2>
+        <p class="mh-card-subtitle">Tenant-scoped work waiting for your department.</p>
+      </div>
+    </div>
+    <div class="mh-fast-actions">
+      {% for queue in operational_queues %}
+      <a class="mh-fast-action" href="{{ queue.url }}">
+        <span class="mh-badge mh-badge-primary" aria-label="{{ queue.count }} items">{{ queue.count }}</span>
+        <strong>{{ queue.title }}</strong>
+        <small>{{ queue.description }}</small>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   <!-- Action cards — uses .mh-fast-actions grid -->
   <div class="mh-card mh-mb-6">
     <div class="mh-card-header">

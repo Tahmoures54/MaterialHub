@@ -9,6 +9,30 @@ from app import create_app
 from extensions import db
 
 
+def _reset_test_database():
+    """Reset an isolated test DB without DROP ordering failures on PostgreSQL FK cycles."""
+    db.session.remove()
+    if db.engine.dialect.name == "postgresql":
+        # Keep the migrated schema and DB triggers intact. TRUNCATE ... CASCADE
+        # safely clears the cyclic company_registry/project/user relationship.
+        db.create_all()
+        preparer = db.engine.dialect.identifier_preparer
+        table_names = []
+        for table in db.metadata.tables.values():
+            schema = table.schema or "public"
+            table_names.append(
+                f"{preparer.quote_schema(schema)}.{preparer.quote(table.name)}"
+            )
+        if table_names:
+            with db.engine.begin() as connection:
+                connection.exec_driver_sql(
+                    "TRUNCATE TABLE " + ", ".join(table_names) + " RESTART IDENTITY CASCADE"
+                )
+    else:
+        db.drop_all()
+        db.create_all()
+
+
 @pytest.fixture
 def app():
     application = create_app("testing")
@@ -17,12 +41,12 @@ def app():
     # push their own context so that per-request state (flask.g, including
     # flask-login's cached user) cannot leak between requests.
     with application.app_context():
-        db.drop_all()
-        db.create_all()
+        _reset_test_database()
     yield application
     with application.app_context():
         db.session.remove()
-        db.drop_all()
+        if db.engine.dialect.name != "postgresql":
+            db.drop_all()
 
 
 @pytest.fixture

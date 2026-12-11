@@ -15,22 +15,70 @@
 
     <div id="notifications" class="notifications-container" role="alert" aria-live="polite"></div>
 
+    {% if mode == 'create' %}
+    <section class="card shadow-sm border-0 mb-4" aria-labelledby="direct-po-heading">
+        <div class="card-body p-4">
+            <h2 class="h4 mb-3" id="direct-po-heading">Create Purchase Order from Approved MR</h2>
+            <p class="text-muted">Only a requisition from your company that is approved and has passed pre-purchase QC can be converted into a PO.</p>
+            <form method="post" action="{{ url_for('purchase_order.create_purchase_order') }}" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        {{ form.order_no.label(class_='form-label') }}
+                        {{ form.order_no(class_='form-control', placeholder='PO-0001') }}
+                        {% for error in form.order_no.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.project_id.label(class_='form-label') }}
+                        {{ form.project_id(class_='form-select') }}
+                        {% for error in form.project_id.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.material_requisition_id.label(class_='form-label') }}
+                        {{ form.material_requisition_id(class_='form-select') }}
+                        {% for error in form.material_requisition_id.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.supplier_id.label(class_='form-label') }}
+                        {{ form.supplier_id(class_='form-select') }}
+                        {% for error in form.supplier_id.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.total_price.label(class_='form-label') }}
+                        {{ form.total_price(class_='form-control', min='0', step='0.01', placeholder='Total PO value') }}
+                        {% for error in form.total_price.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary">Create Purchase Order</button>
+                    <a href="{{ url_for('purchase_order.purchase_order') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </section>
+    {% endif %}
+
     <section class="purchase-orders" aria-labelledby="orders-heading">
 
         <h2 id="orders-heading">Current Purchase Orders</h2>
 
         <div class="po-toolbar">
             <div class="po-actions">
-                {% if current_user.is_authenticated and current_user.access_level.name == 'purchase' and not read_only %}
-                <button class="btn btn-primary btn-po" data-bs-toggle="modal" data-bs-target="#addPOModal" id="createNewPO">
-                    <i class="fas fa-plus me-2"></i>New Purchase Order
-                </button>
+                {% if current_user.is_authenticated and current_user.access_level.name in ('purchase', 'project_manager') %}
+                <a class="btn btn-primary btn-po" href="{{ url_for('purchase_order.create_purchase_order') }}">
+                    <i class="fas fa-plus me-2"></i>Create Direct PO
+                </a>
+                {% endif %}
+                {% if current_user.is_authenticated and current_user.access_level.name == 'purchase' %}
+                <a class="btn btn-outline-primary btn-po" href="{{ url_for('purchase_order.manage_tenders') }}" id="manageTenders">
+                    <i class="fas fa-gavel me-2"></i>Manage Tenders
+                </a>
                 {% endif %}
                 <button class="btn btn-light btn-po" data-bs-toggle="modal" data-bs-target="#helpModal" id="showHelp">
                     <i class="fas fa-circle-question me-2"></i>How it works
                 </button>
                 {% if current_user.is_authenticated %}
-                <button id="exportCSV" class="btn btn-light btn-po"><i class="fas fa-file-export me-2"></i>Export</button>
+
                 {% endif %}
             </div>
             <div class="po-search">
@@ -40,15 +88,38 @@
             </div>
         </div>
         <div class="po-summary">
-            <div><strong id="poTotalCount">0</strong><span>Total Orders</span></div>
-            <div><strong id="poPendingCount">0</strong><span>Pending</span></div>
-            <div><strong id="poApprovedCount">0</strong><span>Approved</span></div>
-            <div><strong id="poDeliveredCount">0</strong><span>Delivered</span></div>
+            <div><strong>{{ purchase_orders|length }}</strong><span>Total Orders</span></div>
+            <div><strong>{{ purchase_orders|selectattr('status.value', 'equalto', 'pending')|list|length }}</strong><span>Pending</span></div>
+            <div><strong>{{ purchase_orders|selectattr('status.value', 'equalto', 'issued')|list|length }}</strong><span>Issued</span></div>
+            <div><strong>{{ purchase_orders|selectattr('status.value', 'equalto', 'delivered')|list|length }}</strong><span>Delivered</span></div>
         </div>
 
         <!-- Purchase Orders Cards -->
-        <div class="orders-container">
-            <div id="ordersList" class="row" role="list"></div>
+        <div class="orders-container table-responsive">
+            <table class="table table-hover align-middle" id="ordersList">
+                <thead><tr><th>PO Number</th><th>Project</th><th>Supplier</th><th>MR / Materials</th><th>Total</th><th>Status</th><th>Created</th></tr></thead>
+                <tbody>
+                {% for po in purchase_orders %}
+                    <tr class="po-row">
+                        <td><strong>{{ po.order_no }}</strong></td>
+                        <td>{{ po.project.project_name if po.project else '—' }}</td>
+                        <td>{{ po.supplier.company_name if po.supplier else '—' }}</td>
+                        <td>
+                            {% for item in po.items %}
+                                <div>{{ item.material_requisition.mr_no if item.material_requisition else 'MR unavailable' }} · {{ item.material.material_code if item.material else 'Material unavailable' }}</div>
+                            {% else %}
+                                <span class="text-muted">No linked MR item</span>
+                            {% endfor %}
+                        </td>
+                        <td>{{ '%.2f'|format(po.total_price or 0) }}</td>
+                        <td><span class="badge bg-light text-dark">{{ po.status.value|replace('_', ' ')|title }}</span></td>
+                        <td>{{ po.created_at.strftime('%Y-%m-%d') if po.created_at else '—' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No purchase orders yet. Create a tender from an approved, QC-cleared Material Requisition to issue the first PO.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
         </div>
     </section>
 
@@ -64,75 +135,6 @@
             </a>
         {% endif %}
     </section>
-
-    <!-- Professional PO creation wizard -->
-    <div class="modal fade" id="addPOModal" tabindex="-1" aria-labelledby="addPOModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl modal-dialog-centered">
-            <div class="modal-content po-wizard-modal">
-                <div class="modal-header po-wizard-header">
-                    <div>
-                        <span class="po-eyebrow">NEW PURCHASE ORDER</span>
-                        <h5 class="modal-title" id="addPOModalLabel">Create Purchase Order</h5>
-                        <p class="mb-0">Enter the essential information first. Technical details can be refined later.</p>
-                    </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="po-steps">
-                    <div class="po-step active" data-step="1"><span>1</span><b>Request</b></div>
-                    <div class="po-step" data-step="2"><span>2</span><b>Item</b></div>
-                    <div class="po-step" data-step="3"><span>3</span><b>Commercial</b></div>
-                    <div class="po-step" data-step="4"><span>4</span><b>Review</b></div>
-                </div>
-                <div class="modal-body">
-                    <form id="add-po-form">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <div class="po-wizard-pane active" data-pane="1">
-                            <div class="po-pane-title">Start with the request</div>
-                            <div class="po-field-grid">
-                                <div><label>PO Number</label><input id="wizPoNo" class="form-control" readonly placeholder="Generating..."></div>
-                                <div><label>Project Number *</label><input id="wizProjectNo" class="form-control" required placeholder="e.g. PRJ-001"></div>
-                                <div><label>MR Number *</label><input id="wizMrNo" class="form-control" required placeholder="e.g. MR-001"></div>
-                            </div>
-                            <div class="po-tip"><i class="fas fa-circle-info"></i> A PO can contain one or more materials. Add additional items after the first item is confirmed.</div>
-                        </div>
-                        <div class="po-wizard-pane" data-pane="2">
-                            <div class="po-pane-title">What are you purchasing?</div>
-                            <div class="po-field-grid">
-                                <div><label>Item Code *</label><input id="wizItemCode" class="form-control" required placeholder="Material / item code"></div>
-                                <div class="span-2"><label>Description *</label><textarea id="wizDescription" class="form-control" rows="3" required placeholder="Clear material description"></textarea></div>
-                                <div><label>Category</label><select id="wizCategory" class="form-select"><option value="">Select category</option><option>Valve</option><option>Gasket</option><option>Pipe</option><option>Fitting</option><option>Equipment</option><option>Electrical</option><option>Instrument</option><option>Other</option></select></div>
-                            </div>
-                        </div>
-                        <div class="po-wizard-pane" data-pane="3">
-                            <div class="po-pane-title">Commercial & delivery</div>
-                            <div class="po-field-grid">
-                                <div><label>Quantity *</label><input id="wizQty" type="number" min="0.01" step="any" class="form-control" required value="1"></div>
-                                <div><label>Unit Cost *</label><input id="wizUnitCost" type="number" min="0" step="0.01" class="form-control" required value="0"></div>
-                                <div><label>Vendor *</label><input id="wizVendor" class="form-control" required placeholder="Supplier name"></div>
-                                <div><label>Delivery Deadline *</label><input id="wizDeadline" type="date" class="form-control" required></div>
-                                <div><label>Invoice No.</label><input id="wizInvoice" class="form-control" placeholder="Optional"></div>
-                                <div><label>Remarks</label><input id="wizRemarks" class="form-control" placeholder="Optional note"></div>
-                            </div>
-                            <div class="po-total-box">Estimated total <strong id="wizTotal">0.00</strong></div>
-                        </div>
-                        <div class="po-wizard-pane" data-pane="4">
-                            <div class="po-pane-title">Review before creating</div>
-                            <div id="poReview" class="po-review"></div>
-                            <div class="po-tip"><i class="fas fa-shield-halved"></i> The order will be created as <strong>Pending / Purchase</strong> and can then move through approval and delivery workflow.</div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer po-wizard-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-outline-secondary d-none" id="poWizardBack">Back</button>
-                        <button type="button" class="btn btn-primary" id="poWizardNext">Continue</button>
-                        <button type="button" class="btn btn-primary d-none" id="submit-po">Create Purchase Order</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <!-- Modal for Editing PO -->
     <div class="modal fade" id="editPOModal" tabindex="-1" aria-labelledby="editPOModalLabel" aria-hidden="true">
@@ -445,522 +447,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js" integrity="sha512-JWejQEHkXb+BaqhXzB+gmiM7V3vKnG7xNXyDXZh/D5a2M/V/0K7EBQ1T6zT3Y2AfS6xJ7i4AAMj/2G2F86l/udg==" crossorigin="anonymous"></script>
     <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
     <script>
-        $(document).ready(function () {
-            const rawAccessLevel = '{{ current_user.access_level or "Not set" }}';
-            console.log('Raw Access Level:', rawAccessLevel);
-            const currentUserAccessLevel = rawAccessLevel.toLowerCase().replace('accesslevel.', '');
-            console.log('Processed Access Level:', currentUserAccessLevel);
-            let poDataCache = [];
-            const csrfToken = '{{ csrf_token() }}';
-
-            // Professional creation wizard
-            let poWizardStep = 1;
-            function wizardToday(){ return new Date().toISOString().split('T')[0]; }
-            function wizardValue(id){ return ($(id).val() || '').trim(); }
-            function renderWizard(){
-                $('.po-wizard-pane').removeClass('active').filter('[data-pane="'+poWizardStep+'"]').addClass('active');
-                $('.po-step').removeClass('active').filter('[data-step="'+poWizardStep+'"]').addClass('active');
-                $('#poWizardBack').toggleClass('d-none', poWizardStep === 1);
-                $('#poWizardNext').toggleClass('d-none', poWizardStep === 4);
-                $('#submit-po').toggleClass('d-none', poWizardStep !== 4);
-            }
-            function wizardReview(){
-                const qty=parseFloat($('#wizQty').val())||0, cost=parseFloat($('#wizUnitCost').val())||0;
-                $('#wizTotal').text((qty*cost).toFixed(2));
-                $('#poReview').html([
-                    ['PO Number',$('#wizPoNo').val()],['Project',$('#wizProjectNo').val()],['MR Number',$('#wizMrNo').val()],
-                    ['Item',$('#wizItemCode').val()],['Description',$('#wizDescription').val()],['Category',$('#wizCategory').val()||'-'],
-                    ['Quantity',qty],['Unit Cost',cost.toFixed(2)],['Vendor',$('#wizVendor').val()],['Delivery',$('#wizDeadline').val()],
-                    ['Estimated Total',(qty*cost).toFixed(2)],['Remarks',$('#wizRemarks').val()||'-']
-                ].map(x=>'<div class="review-card"><small>'+x[0]+'</small><div><strong>'+sanitizeInput(String(x[1]||'-'))+'</strong></div></div>').join(''));
-            }
-            function validateWizardStep(){
-                const required = poWizardStep===1 ? ['#wizProjectNo','#wizMrNo'] : poWizardStep===2 ? ['#wizItemCode','#wizDescription'] : ['#wizQty','#wizUnitCost','#wizVendor','#wizDeadline'];
-                for(const id of required){ if(!wizardValue(id)){ $(id).focus(); return false; } }
-                if(poWizardStep===3 && (parseFloat($('#wizQty').val())<=0 || parseFloat($('#wizUnitCost').val())<0)){ alert('Quantity must be greater than zero and Unit Cost cannot be negative.'); return false; }
-                return true;
-            }
-            $('#addPOModal').on('show.bs.modal',function(){
-                poWizardStep=1; $('#add-po-form')[0].reset(); $('#wizDeadline').val(wizardToday()); renderWizard(); showLoading(true);
-                $.get('/purchase_orders/api/generate_po_no').done(d=>$('#wizPoNo').val(d.po_no||'')).fail(xhr=>alert('Failed to generate PO No: '+sanitizeInput(xhr.responseJSON?.error||'Please try again later.'))).always(()=>showLoading(false));
-            });
-            $('#poWizardNext').on('click',function(){ if(!validateWizardStep()) return; if(poWizardStep<4) poWizardStep++; if(poWizardStep===4) wizardReview(); renderWizard(); });
-            $('#poWizardBack').on('click',function(){ if(poWizardStep>1){poWizardStep--;renderWizard();} });
-            $('#wizQty,#wizUnitCost').on('input',wizardReview);
-            // Show loading indicator
-            function showLoading(show) {
-                $('#loadingIndicator').toggleClass('d-none', !show);
-            }
-
-            // Sanitize input to prevent XSS
-            function sanitizeInput(input) {
-                return input.replace(/</g, '<').replace(/>/g, '>');
-            }
-
-            // Validate form row
-            function validateRow(row, rowIndex) {
-                const requiredFields = ['po_no', 'item_code', 'material_description', 'purchase_quantity', 
-                                       'unit_cost', 'vendor', 'delivery_deadline', 'project_no', 'mr_no'];
-                for (let field of requiredFields) {
-                    if (!row[field]) {
-                        alert(`Please fill required field: ${field.replace('_', ' ')} in row ${rowIndex}`);
-                        return false;
-                    }
-                }
-                if (row.purchase_quantity <= 0) {
-                    alert(`Purchase Quantity must be a positive number in row ${rowIndex}.`);
-                    return false;
-                }
-                if (row.unit_cost < 0) {
-                    alert(`Unit Cost cannot be negative in row ${rowIndex}.`);
-                    return false;
-                }
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(row.delivery_deadline)) {
-                    alert(`Delivery Deadline must be in YYYY-MM-DD format in row ${rowIndex}.`);
-                    return false;
-                }
-                return true;
-            }
-
-            // Update total cost
-            function updateTotalCost(tableId) {
-                $(`#${tableId} tbody tr`).each(function () {
-                    const quantity = parseFloat($(this).find('input[name="purchase_quantity"]').val()) || 0;
-                    const unitCost = parseFloat($(this).find('input[name="unit_cost"]').val()) || 0;
-                    $(this).find('input[name="total_cost"]').val((quantity * unitCost).toFixed(2));
+        document.addEventListener('DOMContentLoaded', function () {
+            const search = document.getElementById('searchBar');
+            const rows = Array.from(document.querySelectorAll('#ordersList tbody .po-row'));
+            if (!search) return;
+            search.addEventListener('input', function () {
+                const query = search.value.trim().toLowerCase();
+                rows.forEach(function (row) {
+                    row.hidden = !row.textContent.toLowerCase().includes(query);
                 });
-            }
-
-            // Get current date in YYYY-MM-DD format
-            function getCurrentDate() {
-                const today = new Date();
-                return today.toISOString().split('T')[0];
-            }
-
-            // Load purchase orders
-            function loadPurchaseOrders(search = '') {
-                showLoading(true);
-                const url = '/purchase_orders/api/purchase_orders' + 
-                            (search ? '?search=' + encodeURIComponent(search) : '');
-                $.ajax({
-                    url: url,
-                    type: 'GET',
-                    headers: { 'X-CSRFToken': csrfToken },
-                    success: function (data) {
-                        console.log('Purchase Orders loaded:', data);
-                        poDataCache = data;
-                        $('#poTotalCount').text(data.length);
-                        $('#poPendingCount').text(data.filter(x => String(x.status||'').toLowerCase()==='pending').length);
-                        $('#poApprovedCount').text(data.filter(x => String(x.status||'').toLowerCase()==='approved').length);
-                        $('#poDeliveredCount').text(data.filter(x => String(x.status||'').toLowerCase()==='delivered').length);
-                        const ordersList = $('#ordersList');
-                        ordersList.empty();
-                        if (data.length === 0) {
-                            ordersList.append('<p class="text-muted">No purchase orders found.</p>');
-                        } else {
-                            data.forEach(row => {
-                                const actions = currentUserAccessLevel === 'purchase' ? `
-                                    <div class="actions" role="group" aria-label="Purchase Order Actions">
-                                        <button class="edit-po" data-po-no="${sanitizeInput(row.po_no)}" title="Edit" aria-label="Edit Purchase Order"><i class="fas fa-edit" aria-hidden="true"></i></button>
-                                        <button class="delete-po" data-po-no="${sanitizeInput(row.po_no)}" title="Delete" aria-label="Delete Purchase Order"><i class="fas fa-trash" aria-hidden="true"></i></button>
-                                    </div>
-                                ` : currentUserAccessLevel === 'project_manager' ? `
-                                    <div class="actions" role="group" aria-label="Purchase Order Actions">
-                                        <button class="approve-po" data-po-no="${sanitizeInput(row.po_no)}" title="Approve/Reject" aria-label="Approve or Reject Purchase Order"><i class="fas fa-check-circle" aria-hidden="true"></i></button>
-                                    </div>
-                                ` : '';
-                                ordersList.append(`
-                                    <div class="col-md-4" role="listitem">
-                                        <div class="order-card">
-                                            ${actions}
-                                            <h5><a href="/purchase_orders/report/${sanitizeInput(row.po_no)}" target="_blank" class="po-no-link" aria-label="View Purchase Order ${sanitizeInput(row.po_no)}">${sanitizeInput(row.po_no || '-')}</a></h5>
-                                            <p><strong>Item Code:</strong> ${sanitizeInput(row.item_code || '-')}</p>
-                                            <p><strong>Description:</strong> ${sanitizeInput(row.material_description || '-')}</p>
-                                            <p><strong>Vendor:</strong> ${sanitizeInput(row.vendor || '-')}</p>
-                                            <p><strong>Delivery Deadline:</strong> ${sanitizeInput(row.delivery_deadline || '-')}</p>
-                                            <p><strong>Project No:</strong> ${sanitizeInput(row.project_no || '-')}</p>
-                                            <p><strong>MR No:</strong> ${sanitizeInput(row.mr_no || '-')}</p>
-                                            <p><strong>Status:</strong> ${sanitizeInput(row.status || '-')}</p>
-                                            <p><strong>Workflow Stage:</strong> ${sanitizeInput(row.workflow_status || '-')}</p>
-                                        </div>
-                                    </div>
-                                `);
-                            });
-                        }
-                    },
-                    error: function (xhr) {
-                        console.error('Error loading purchase orders:', xhr);
-                        $('#ordersList').html('<p class="text-danger" role="alert">Error loading purchase orders: ' + sanitizeInput(xhr.responseJSON?.error || 'Please try again later or contact support.') + '</p>');
-                    },
-                    complete: function () {
-                        showLoading(false);
-                    }
-                });
-            }
-
-            // Initial load
-            loadPurchaseOrders();
-
-            // Search bar input
-            $('#searchBar').on('input', function () {
-                const search = $(this).val();
-                loadPurchaseOrders(search);
-            });
-
-            // Add new row to table
-            function addNewRow(tableId, data = {}) {
-                const row = `
-                    <tr>
-                        <td><input type="text" class="form-control resizable-input" name="po_no" value="${sanitizeInput(data.po_no || '')}" readonly aria-label="PO Number"></td>
-                        <td><input type="text" class="form-control resizable-input" name="item_code" value="${sanitizeInput(data.item_code || '')}" required aria-label="Item Code"></td>
-                        <td><input type="text" class="form-control resizable-input" name="material_description" value="${sanitizeInput(data.material_description || '')}" required aria-label="Material Description"></td>
-                        <td>
-                            <select class="form-control resizable-input" name="material_category" aria-label="Category">
-                                <option value="" disabled ${!data.material_category ? 'selected' : ''}>Select Category</option>
-                                <option value="Valve" ${data.material_category === 'Valve' ? 'selected' : ''}>Valve</option>
-                                <option value="Gasket" ${data.material_category === 'Gasket' ? 'selected' : ''}>Gasket</option>
-                                <option value="Pipe" ${data.material_category === 'Pipe' ? 'selected' : ''}>Pipe</option>
-                                <option value="Other" ${data.material_category === 'Other' ? 'selected' : ''}>Other</option>
-                                <option value="add_new">Add New</option>
-                            </select>
-                        </td>
-                        <td><input type="number" class="form-control resizable-input" name="purchase_quantity" value="${data.purchase_quantity || 0}" min="0" required aria-label="Purchase Quantity"></td>
-                        <td><input type="number" step="0.01" class="form-control resizable-input" name="unit_cost" value="${data.unit_cost || 0}" min="0" required aria-label="Unit Cost"></td>
-                        <td><input type="number" step="0.01" class="form-control resizable-input" name="total_cost" value="${data.total_cost || 0}" readonly aria-label="Total Cost"></td>
-                        <td>
-                            <select class="form-control resizable-input" name="vendor" required aria-label="Vendor">
-                                <option value="" disabled ${!data.vendor ? 'selected' : ''}>Select Vendor</option>
-                                <option value="Vendor A" ${data.vendor === 'Vendor A' ? 'selected' : ''}>Vendor A</option>
-                                <option value="Vendor B" ${data.vendor === 'Vendor B' ? 'selected' : ''}>Vendor B</option>
-                                <option value="Vendor C" ${data.vendor === 'Vendor C' ? 'selected' : ''}>Vendor C</option>
-                                <option value="Other" ${data.vendor === 'Other' ? 'selected' : ''}>Other</option>
-                                <option value="add_new">Add New</option>
-                            </select>
-                        </td>
-                        <td><input type="date" class="form-control resizable-input" name="delivery_deadline" value="${sanitizeInput(data.delivery_deadline || getCurrentDate())}" required aria-label="Delivery Deadline"></td>
-                        <td><input type="text" class="form-control resizable-input" name="project_no" value="${sanitizeInput(data.project_no || '')}" required aria-label="Project Number"></td>
-                        <td><input type="text" class="form-control resizable-input" name="mr_no" value="${sanitizeInput(data.mr_no || '')}" required aria-label="MR Number"></td>
-                        <td>
-                            <select class="form-control resizable-input" name="status" aria-label="Status">
-                                <option value="Pending" ${data.status === 'Pending' ? 'selected' : ''}>Pending</option>
-                                <option value="Approved" ${data.status === 'Approved' ? 'selected' : ''}>Approved</option>
-                                <option value="Delivered" ${data.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
-                            </select>
-                        </td>
-                        <td><input type="text" class="form-control resizable-input" name="invoice_no" value="${sanitizeInput(data.invoice_no || '')}" aria-label="Invoice Number"></td>
-                        <td><textarea class="form-control resizable-input" name="remarks" rows="2" aria-label="Remarks">${sanitizeInput(data.remarks || '')}</textarea></td>
-                        <td><button type="button" class="btn btn-danger btn-sm delete-row" aria-label="Delete Row"><i class="fas fa-trash" aria-hidden="true"></i></button></td>
-                    </tr>
-                `;
-                $(`#${tableId} tbody`).append(row);
-                updateTotalCost(tableId);
-            }
-
-            // Legacy create handler removed: creation is handled by the professional wizard.
-
-            // Handle modal for edit
-            $(document).on('click', '.edit-po', function () {
-                const poNo = $(this).data('po-no');
-                const poData = poDataCache.find(row => row.po_no === poNo);
-                if (!poData) {
-                    alert('Selected PO not found. Please refresh the page or contact support.');
-                    return;
-                }
-                $('#edit-po-table tbody').empty();
-                addNewRow('edit-po-table', {
-                    po_no: poData.po_no || '',
-                    item_code: poData.item_code || '',
-                    material_description: poData.material_description || '',
-                    material_category: poData.material_category || '',
-                    purchase_quantity: poData.purchase_quantity || 0,
-                    unit_cost: poData.unit_cost || 0,
-                    total_cost: poData.total_cost || 0,
-                    vendor: poData.vendor || '',
-                    delivery_deadline: poData.delivery_deadline || getCurrentDate(),
-                    project_no: poData.project_no || '',
-                    mr_no: poData.mr_no || '',
-                    status: poData.status || 'Pending',
-                    invoice_no: poData.invoice_no || '',
-                    remarks: poData.remarks || ''
-                });
-                $('#editPOModal').modal('show');
-            });
-
-            // Handle modal for approval
-            $(document).on('click', '.approve-po', function () {
-                const poNo = $(this).data('po-no');
-                const poData = poDataCache.find(row => row.po_no === poNo);
-                if (!poData) {
-                    alert('Selected PO not found. Please refresh the page or contact support.');
-                    return;
-                }
-                $('#approve-po-form #po_no').val(sanitizeInput(poData.po_no));
-                $('#approve-po-form #workflow_status').val(sanitizeInput(poData.workflow_status || 'Purchase'));
-                $('#approve-po-form #approval_status').val('Pending');
-                $('#approve-po-form #comments').val('');
-                $('#approvePOModal').modal('show');
-            });
-
-            // Add row button
-            // Legacy add-row handler removed for the create wizard.
-
-            $('#edit-add-row').on('click', function () {
-                showLoading(true);
-                $.ajax({
-                    url: '/purchase_orders/api/generate_po_no',
-                    type: 'GET',
-                    headers: { 'X-CSRFToken': csrfToken },
-                    success: function (data) {
-                        addNewRow('edit-po-table', { po_no: data.po_no });
-                    },
-                    error: function (xhr) {
-                        console.error('Error generating PO No:', xhr);
-                        alert('Failed to generate PO No: ' + sanitizeInput(xhr.responseJSON?.error || 'Please try again later or contact support.'));
-                    },
-                    complete: function () {
-                        showLoading(false);
-                    }
-                });
-            });
-
-            // Delete row
-            $(document).on('click', '.delete-row', function () {
-                const tableId = $(this).closest('table').attr('id');
-                if ($(`#${tableId} tbody tr`).length > 1) {
-                    $(this).closest('tr').remove();
-                } else {
-                    alert('At least one row is required.');
-                }
-                updateTotalCost(tableId);
-            });
-
-            // Update total cost on input change
-            $(document).on('input', 'input[name="purchase_quantity"], input[name="unit_cost"]', function () {
-                updateTotalCost($(this).closest('table').attr('id'));
-            });
-
-            // Handle "Add New" for combo boxes
-            $('select').on('change', function () {
-                if ($(this).val() === 'add_new') {
-                    const field = $(this).attr('name');
-                    const newValue = prompt(`Enter new ${field.replace('_', ' ')}:`);
-                    if (newValue && newValue.trim()) {
-                        const sanitizedValue = sanitizeInput(newValue.trim());
-                        const newOption = `<option value="${sanitizedValue}">${sanitizedValue}</option>`;
-                        $(this).find('option[value="add_new"]').before(newOption);
-                        $(this).val(sanitizedValue);
-                    } else {
-                        $(this).val('');
-                    }
-                }
-            });
-
-            // Handle CSV import
-            $('#csvFile').on('change', function (e) {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                const formData = new FormData();
-                formData.append('file', file);
-                formData.append('csrf_token', csrfToken);
-
-                showLoading(true);
-                $.ajax({
-                    url: '/purchase_orders/api/upload_csv',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    success: function (response) {
-                        loadPurchaseOrders();
-                        $('#addPOModal').modal('hide');
-                        alert(response.message || 'CSV file imported successfully!');
-                    },
-                    error: function (xhr) {
-                        console.error('Error uploading CSV:', xhr);
-                        alert('Failed to import CSV file: ' + sanitizeInput(xhr.responseJSON?.error || 'Please check the file format or try again later.'));
-                    },
-                    complete: function () {
-                        showLoading(false);
-                    }
-                });
-            });
-
-            // Handle new PO submission
-            $('#submit-po').on('click', function () {
-                if (![1,2,3].every((s)=>{const old=poWizardStep;poWizardStep=s;const ok=validateWizardStep();poWizardStep=old;return ok;})) return;
-                const qty=parseFloat($('#wizQty').val())||0, cost=parseFloat($('#wizUnitCost').val())||0;
-                const row={po_no:wizardValue('#wizPoNo'),item_code:wizardValue('#wizItemCode'),material_description:wizardValue('#wizDescription'),
-                    material_category:$('#wizCategory').val()||null,purchase_quantity:qty,unit_cost:cost,total_cost:qty*cost,
-                    vendor:wizardValue('#wizVendor'),delivery_deadline:$('#wizDeadline').val(),project_no:wizardValue('#wizProjectNo'),
-                    mr_no:wizardValue('#wizMrNo'),status:'Pending',invoice_no:wizardValue('#wizInvoice')||null,
-                    remarks:wizardValue('#wizRemarks')||null,workflow_status:'Purchase'};
-                showLoading(true);
-                $.ajax({url:'/purchase_orders/api/purchase_orders',type:'POST',contentType:'application/json',headers:{'X-CSRFToken':csrfToken},data:JSON.stringify([row]),
-                    success:function(response){loadPurchaseOrders();$('#addPOModal').modal('hide');alert(response.message||'Purchase Order created successfully!');},
-                    error:function(xhr){alert('Failed to create Purchase Order: '+sanitizeInput(xhr.responseJSON?.error||'Please try again later or contact support.'));},
-                    complete:function(){showLoading(false);}
-                });
-            });
-
-            // Handle update PO
-            $('#update-po').on('click', function () {
-                const rows = [];
-                $('#edit-po-table tbody tr').each(function (index) {
-                    const row = {
-                        po_no: sanitizeInput($(this).find('input[name="po_no"]').val().trim()),
-                        item_code: sanitizeInput($(this).find('input[name="item_code"]').val().trim()),
-                        material_description: sanitizeInput($(this).find('input[name="material_description"]').val().trim()),
-                        material_category: $(this).find('select[name="material_category"]').val() || null,
-                        purchase_quantity: parseFloat($(this).find('input[name="purchase_quantity"]').val()) || 0,
-                        unit_cost: parseFloat($(this).find('input[name="unit_cost"]').val()) || 0,
-                        total_cost: parseFloat($(this).find('input[name="total_cost"]').val()) || 0,
-                        vendor: $(this).find('select[name="vendor"]').val() || null,
-                        delivery_deadline: $(this).find('input[name="delivery_deadline"]').val(),
-                        project_no: sanitizeInput($(this).find('input[name="project_no"]').val().trim()),
-                        mr_no: sanitizeInput($(this).find('input[name="mr_no"]').val().trim()),
-                        status: $(this).find('select[name="status"]').val() || 'Pending',
-                        invoice_no: sanitizeInput($(this).find('input[name="invoice_no"]').val().trim()) || null,
-                        remarks: sanitizeInput($(this).find('textarea[name="remarks"]').val().trim()) || null
-                    };
-
-                    if (!validateRow(row, index + 1)) return false;
-                    rows.push(row);
-                });
-
-                if (rows.length === 0) {
-                    alert('Please add at least one row.');
-                    return;
-                }
-
-                showLoading(true);
-                $.ajax({
-                    url: `/purchase_orders/api/purchase_orders/${rows[0].po_no}`,
-                    type: 'PUT',
-                    contentType: 'application/json',
-                    headers: { 'X-CSRFToken': csrfToken },
-                    data: JSON.stringify(rows[0]),
-                    success: function (response) {
-                        loadPurchaseOrders();
-                        $('#editPOModal').modal('hide');
-                        alert(response.message || 'Purchase Order updated successfully!');
-                    },
-                    error: function (xhr) {
-                        console.error('Error updating PO:', xhr);
-                        alert('Failed to update Purchase Order: ' + sanitizeInput(xhr.responseJSON?.error || 'Please try again later or contact support.'));
-                    },
-                    complete: function () {
-                        showLoading(false);
-                    }
-                });
-            });
-
-            // Handle approval submission
-            $('#submit-approval').on('click', function () {
-                const approvalData = {
-                    po_no: sanitizeInput($('#approve-po-form #po_no').val()),
-                    workflow_status: sanitizeInput($('#approve-po-form #workflow_status').val()),
-                    approval_status: $('#approve-po-form #approval_status').val(),
-                    comments: sanitizeInput($('#approve-po-form #comments').val()),
-                    csrf_token: csrfToken
-                };
-
-                if (!approvalData.approval_status) {
-                    alert('Please select an approval status.');
-                    return;
-                }
-
-                showLoading(true);
-                $.ajax({
-                    url: '/purchase_orders/api/approve',
-                    type: 'POST',
-                    contentType: 'application/json',
-                    headers: { 'X-CSRFToken': csrfToken },
-                    data: JSON.stringify(approvalData),
-                    success: function (response) {
-                        loadPurchaseOrders();
-                        $('#approvePOModal').modal('hide');
-                        alert(response.message || 'Approval submitted successfully!');
-                    },
-                    error: function (xhr) {
-                        console.error('Error submitting approval:', xhr);
-                        alert('Failed to submit approval: ' + sanitizeInput(xhr.responseJSON?.error || 'Please try again later or contact support.'));
-                    },
-                    complete: function () {
-                        showLoading(false);
-                    }
-                });
-            });
-
-            // Handle delete PO
-            $(document).on('click', '.delete-po', function () {
-                const poNo = $(this).data('po-no');
-                if (confirm(`Are you sure you want to delete PO ${poNo}?`)) {
-                    showLoading(true);
-                    $.ajax({
-                        url: `/purchase_orders/api/purchase_orders/${poNo}`,
-                        type: 'DELETE',
-                        headers: { 'X-CSRFToken': csrfToken },
-                        success: function (response) {
-                            loadPurchaseOrders();
-                            alert(response.message || `PO ${poNo} deleted successfully!`);
-                        },
-                        error: function (xhr) {
-                            console.error('Error deleting PO:', xhr);
-                            alert('Failed to delete PO: ' + sanitizeInput(xhr.responseJSON?.error || 'Please verify the PO number exists or try again later.'));
-                        },
-                        complete: function () {
-                            showLoading(false);
-                        }
-                    });
-                }
-            });
-
-            // Export to CSV
-            $('#exportCSV').on('click', function () {
-                const search = $('#searchBar').val();
-                showLoading(true);
-                const url = '/purchase_orders/api/export_csv' + 
-                            (search ? '?search=' + encodeURIComponent(search) : '');
-                $.ajax({
-                    url: url,
-                    type: 'GET',
-                    headers: { 'X-CSRFToken': csrfToken },
-                    success: function (data, status, xhr) {
-                        const disposition = xhr.getResponseHeader('Content-Disposition');
-                        const filename = disposition ? disposition.match(/filename="(.+)"/)[1] : 'purchase_orders.csv';
-                        const blob = new Blob([data], { type: 'text/csv;charset=utf-8;' });
-                        const link = document.createElement('a');
-                        link.href = URL.createObjectURL(blob);
-                        link.download = filename;
-                        link.click();
-                        URL.revokeObjectURL(link.href);
-                    },
-                    error: function (xhr) {
-                        console.error('Error exporting CSV:', xhr);
-                        alert('Failed to export CSV: ' + sanitizeInput(xhr.responseJSON?.error || 'Please try again later or contact support.'));
-                    },
-                    complete: function () {
-                        showLoading(false);
-                    }
-                });
-            });
-
-            // Modal minimize/maximize functionality
-            $('.minimize-modal').on('click', function () {
-                const modal = $(this).closest('.modal');
-                modal.toggleClass('modal-minimized');
-                modal.find('.modal-body, .modal-footer').toggle();
-            });
-
-            $('.maximize-modal').on('click', function () {
-                const modal = $(this).closest('.modal');
-                modal.toggleClass('modal-maximized');
-            });
-
-            // Focus management for modals
-            $('.modal').on('shown.bs.modal', function () {
-                $(this).find('[autofocus], input, select, textarea').first().focus();
             });
         });
     </script>

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, send_file
+from flask import Blueprint, render_template, request, jsonify, send_file, Response, stream_with_context
 from flask_login import login_required, current_user
 from flask_wtf.csrf import validate_csrf, CSRFError
 from io import StringIO
@@ -8,7 +8,9 @@ import hashlib
 import json
 from datetime import datetime
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 from utils import tenant_query
+from services.audit import record_domain_event
 from models import (db, WarehouseInventory, WarehouseTransaction, Delivery, MaterialMaster,
                     WorkflowStatus, AccessLevel, ValidationError, PurchaseOrder, InspectionStatus,
                     PackingList, PackingListLine, GoodsReceipt, GoodsReceiptLine,
@@ -43,6 +45,18 @@ def warehouse_operations():
         return render_template('errors/500.html', error='An unexpected error occurred.'), 500
 
 
+def _safe_csv_cell(value):
+    """Neutralize spreadsheet formulas without changing numeric values."""
+    if value is None:
+        return ""
+    if isinstance(value, (int, float, bool)):
+        return value
+    text = str(value)
+    if text.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+
 def _resolve_material(data):
     """Resolve a required Material Master identity; legacy free-text codes are rejected."""
     material_id = data.get('material_id')
@@ -63,8 +77,30 @@ def api_get_inventory():
     """Fetch all warehouse inventory entries for the current user's company."""
     try:
         logger.info(f"User {current_user.id} fetching inventory")
-        inventory = tenant_query(WarehouseInventory).all()
-        return jsonify([item.to_dict() for item in inventory]), 200
+        query = tenant_query(WarehouseInventory)
+        project_no = (request.args.get("project_no") or "").strip()[:50]
+        warehouse_id = (request.args.get("warehouse_id") or "").strip()[:50]
+        if project_no:
+            query = query.filter(WarehouseInventory.project_no == project_no)
+        if warehouse_id:
+            query = query.filter(WarehouseInventory.warehouse_id == warehouse_id)
+        query = query.order_by(WarehouseInventory.id.asc())
+
+        def generate_inventory_json():
+            yield "["
+            first = True
+            for item in query.yield_per(500):
+                if not first:
+                    yield ","
+                yield json.dumps(item.to_dict(), ensure_ascii=False, default=str)
+                first = False
+            yield "]"
+
+        return Response(
+            stream_with_context(generate_inventory_json()),
+            mimetype="application/json",
+            status=200,
+        )
     except Exception as e:
         logger.error(f"Error fetching inventory for user {current_user.id}: {str(e)}")
         return jsonify({'error': 'Failed to fetch inventory'}), 500
@@ -273,6 +309,21 @@ def api_issue_inventory():
                 user_id=current_user.id,
             )
             db.session.add(tx)
+            db.session.flush()
+            record_domain_event(
+                entity=tx,
+                tenant=inventory,
+                action="warehouse.issue_recorded",
+                before={"available_qty": float(inventory.available_qty or 0) + issue_quantity},
+                after={
+                    "transaction_no": tx.transaction_no,
+                    "warehouse_id": inventory.warehouse_id,
+                    "material_id": inventory.material_id,
+                    "issued_quantity": issue_quantity,
+                    "remaining_available_qty": float(inventory.available_qty or 0),
+                    "project_no": tx.project_no,
+                },
+            )
         db.session.commit()
         logger.info(f"User {current_user.id} issued {len(data)} inventory items")
         return jsonify({'message': 'Materials issued successfully'}), 200
@@ -581,22 +632,43 @@ def api_export_csv():
     """Export inventory as CSV."""
     try:
         logger.info(f"User {current_user.id} exporting inventory as CSV")
-        inventory = tenant_query(WarehouseInventory).all()
-        output = StringIO()
-        writer = csv.writer(output)
-        writer.writerow(WarehouseInventory.csv_headers())
-        for item in inventory:
-            writer.writerow([
-                getattr(item, field) if field != 'workflow_status' else item.workflow_status.value
-                for field in WarehouseInventory.csv_fields()
-            ])
-        output.seek(0)
-        logger.info(f"User {current_user.id} exported {len(inventory)} inventory items as CSV")
-        return send_file(
-            output,
-            mimetype='text/csv',
-            as_attachment=True,
-            download_name=f'warehouse_inventory_{datetime.now().strftime("%Y%m%d")}.csv'
+        query = tenant_query(WarehouseInventory)
+        project_no = (request.args.get("project_no") or "").strip()[:50]
+        warehouse_id = (request.args.get("warehouse_id") or "").strip()[:50]
+        if project_no:
+            query = query.filter(WarehouseInventory.project_no == project_no)
+        if warehouse_id:
+            query = query.filter(WarehouseInventory.warehouse_id == warehouse_id)
+        query = query.order_by(WarehouseInventory.id.asc())
+        export_count = query.count()
+
+        def generate_inventory_csv():
+            output = StringIO()
+            writer = csv.writer(output)
+            writer.writerow(WarehouseInventory.csv_headers())
+            yield output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+            for item in query.yield_per(500):
+                writer.writerow([
+                    _safe_csv_cell(
+                        getattr(item, field) if field != 'workflow_status' else item.workflow_status.value
+                    )
+                    for field in WarehouseInventory.csv_fields()
+                ])
+                yield output.getvalue()
+                output.seek(0)
+                output.truncate(0)
+
+        logger.info(f"User {current_user.id} exporting {export_count} inventory items as CSV")
+        return Response(
+            stream_with_context(generate_inventory_csv()),
+            mimetype="text/csv",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="warehouse_inventory_{datetime.now().strftime("%Y%m%d")}.csv"'
+                )
+            },
         )
     except Exception as e:
         logger.error(f"Error exporting CSV for user {current_user.id}: {str(e)}")
@@ -651,11 +723,15 @@ def api_get_opi():
     """Fetch Operational Performance Indicators (OPI) data."""
     try:
         logger.info(f"User {current_user.id} fetching OPI data")
-        inventory = tenant_query(WarehouseInventory).all()
-        total_items = len(inventory)
+        inventory_query = tenant_query(WarehouseInventory)
+        total_items = inventory_query.count()
         low_stock_threshold = 10.0  # Example threshold
-        low_stock_items = sum(1 for item in inventory if (item.received_qty or 0) <= low_stock_threshold)
-        accurate_items = sum(1 for item in inventory if item.workflow_status == WorkflowStatus.approved)
+        low_stock_items = inventory_query.filter(
+            func.coalesce(WarehouseInventory.received_qty, 0) <= low_stock_threshold
+        ).count()
+        accurate_items = inventory_query.filter(
+            WarehouseInventory.workflow_status == WorkflowStatus.approved
+        ).count()
         turnover_data = [4.5, 5.2, 4.8, 5.0]  # Placeholder; replace with real data
         opi_data = {
             'accuracy': {
@@ -780,7 +856,7 @@ def api_create_packing_list():
             if qty <= 0:
                 raise ValidationError('Packing List line quantity must be positive.')
             pl.lines.append(PackingListLine(
-                company_id=current_user.company_id,
+                 company_id=current_user.company_id,
                 material_id=material.id,
                 item_code=material.material_code,
                 material_description=material.description,
@@ -923,7 +999,7 @@ def api_create_goods_receipt():
             cumulative_qty = float(previous_qty) + received_qty
 
             line = GoodsReceiptLine(
-                company_id=current_user.company_id,
+                 company_id=current_user.company_id,
                 goods_receipt_id=receipt.id,
                 packing_list_line_id=pl_line.id,
                 material_id=pl_line.material_id,
@@ -1044,7 +1120,7 @@ def api_create_goods_receipt():
             db.session.flush()
             for line, variance in osd_candidates:
                 db.session.add(OSDReportLine(
-                    company_id=current_user.company_id,
+                     company_id=current_user.company_id,
                     osd_report_id=osd.id,
                     goods_receipt_line_id=line.id,
                     material_id=line.material_id,
@@ -1121,6 +1197,8 @@ def api_update_osd_report(osd_id):
         ).first()
         if not row:
             return jsonify({'error': 'OS&D report not found'}), 404
+        previous_status = row.status.value if row.status else None
+        previous_remarks = row.remarks
         if data.get('status'):
             row.status = OSDStatus(str(data['status']).lower())
         if 'remarks' in data:
@@ -1137,6 +1215,16 @@ def api_update_osd_report(osd_id):
                 line.action_required = raw.get('action_required')
             if raw.get('discrepancy_type'):
                 line.discrepancy_type = str(raw['discrepancy_type']).upper()
+        record_domain_event(
+            entity=row,
+            action="warehouse.disposition_updated",
+            before={"status": previous_status, "remarks": previous_remarks},
+            after={
+                "status": row.status.value if row.status else None,
+                "remarks": row.remarks,
+                "osd_no": row.osd_no,
+            },
+        )
         db.session.commit()
         return jsonify(row.to_dict()), 200
     except (ValueError, TypeError):
