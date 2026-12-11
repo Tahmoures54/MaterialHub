@@ -92,7 +92,7 @@ Earlier CI failures were corrected on the branch; Run #961 is the current full g
 - PostgreSQL CI confirms fresh install and forward upgrade. PostgreSQL append-only trigger rejects direct UPDATE/DELETE. SQLite/non-PostgreSQL dialects rely on ORM mutation guards; privileged raw SQL is not equivalently protected there. Production configuration requires PostgreSQL.
 - **Production Alembic revision has not been queried.** No Production DB connection or migration was performed.
 - Important: repository `vercel.json` sets `buildCommand` to `python scripts/vercel_migrate.py`. The runner applies Alembic migrations on a Production Vercel build. Therefore merging/deploying can cause a Production schema migration. Do not deploy until an authorized operator verifies the live revision, confirms a backup/restore plan and explicitly approves the migration window.
-- The Vercel commit status currently reports a build-rate-limit failure. This is separate from GitHub Actions CI; it means deployment has not been verified and must not be represented as successful.
+- An earlier Vercel check reported a build-rate-limit failure; the Vercel check on the current closeout SHA is now successful. This is a Preview check, not proof that the Production deployment or Production migration has run. Production deployment remains unverified.
 
 ## Decisions intentionally left open
 
