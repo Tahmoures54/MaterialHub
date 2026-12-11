@@ -1,0 +1,45 @@
+{# Reusable lifecycle breadcrumb — shows the 7-stage material journey.
+
+   Usage in any operational template:
+
+     {% include "_lifecycle_breadcrumb.html" with context %}
+
+   Or with an explicit active stage:
+
+     {% set lifecycle_stage = "po" %}
+     {% include "_lifecycle_breadcrumb.html" %}
+
+   Valid stages: "need", "mr", "approval", "tender", "po", "delivery", "qc", "warehouse"
+   (use "mr" for Material Requisition pages, "po" for Purchase Order pages, etc.)
+#}
+{% set stages = [
+  ("need",      "Need",      "fas fa-clipboard-list"),
+  ("mr",        "MR",        "fas fa-file-alt"),
+  ("approval",  "Approval",  "fas fa-check-circle"),
+  ("tender",    "Tender",    "fas fa-gavel"),
+  ("po",        "PO",        "fas fa-shopping-cart"),
+  ("delivery",  "Delivery",  "fas fa-truck"),
+  ("qc",        "QC",        "fas fa-clipboard-check"),
+  ("warehouse", "Warehouse", "fas fa-warehouse"),
+] %}
+{% set current = lifecycle_stage | default("") %}
+<nav class="mh-lifecycle-breadcrumb" aria-label="Material lifecycle progress">
+  {% for key, label, icon in stages %}
+    {% set is_active = key == current %}
+    {% set is_done = false %}
+    {% if current %}
+      {% for s_key, _, _ in stages %}
+        {% if s_key == current %}{% set loop_done = true %}{% endif %}
+        {% if s_key == key and loop_done is defined and s_key != current %}
+          {% set is_done = true %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    <span class="mh-lifecycle-step {{ 'active' if is_active else ('done' if is_done else '') }}">
+      <i class="{{ icon }}" aria-hidden="true"></i> {{ label }}
+    </span>
+    {% if not loop.last %}
+      <span class="mh-lifecycle-sep"><i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+    {% endif %}
+  {% endfor %}
+</nav>
