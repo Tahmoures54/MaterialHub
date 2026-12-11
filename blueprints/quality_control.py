@@ -3,7 +3,7 @@ from datetime import datetime
 from flask_login import login_required, current_user
 from models import db, QualityControl, InspectionStatus, AccessLevel, GoodsReceiptLine, WarehouseInventory, GoodsReceipt, MaterialRequisition
 from forms.material_forms import QualityControlForm
-from utils import parse_enum, tenant_query
+from utils import parse_enum, tenant_query, company_filter
 import logging
 
 logger = logging.getLogger(__name__)
@@ -73,13 +73,19 @@ def update_receipt_inspection(receipt_line_id):
         data = request.get_json() or {}
         from flask_wtf.csrf import validate_csrf, CSRFError
         validate_csrf(data.get('csrf_token'))
-        line = GoodsReceiptLine.query.filter_by(id=receipt_line_id).first()
+        # Load the line through a tenant-scoped join to the parent GoodsReceipt
+        # so the child row is never materialised before authorization is confirmed.
+        line = (
+            company_filter(
+                GoodsReceiptLine.query
+                .join(GoodsReceipt, GoodsReceiptLine.goods_receipt_id == GoodsReceipt.id)
+                .filter(GoodsReceiptLine.id == receipt_line_id),
+                GoodsReceipt,
+            ).first()
+        )
         if not line:
             return jsonify({'error': 'Receipt Line not found'}), 404
-        # Enforce tenant via parent GoodsReceipt
-        receipt = tenant_query(GoodsReceipt).filter_by(id=line.goods_receipt_id).first()
-        if not receipt:
-            return jsonify({'error': 'Receipt Line not found'}), 404
+        receipt = line.goods_receipt
         result = str(data.get('status') or '').lower()
         if result not in ('passed', 'failed', 'pending'):
             return jsonify({'error': 'Status must be passed, failed, or pending'}), 400
