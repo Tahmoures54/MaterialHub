@@ -595,6 +595,7 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
         assert tx.goods_receipt_id == receipt["id"]
         audit_events = DomainAuditEvent.query.filter_by(company_name=company).all()
         actions = {event.action for event in audit_events}
+        assert sum(event.action == "delivery.created" for event in audit_events) == 1
         assert {
             "material.created",
             "mr.created",
