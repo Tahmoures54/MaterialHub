@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
-from models import ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus, InspectionStatus, MaterialRequisition, QualityControl, User, DomainAuditEvent
+from models import ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus, InspectionStatus, MaterialRequisition, QualityControl, User, DomainAuditEvent, Tender, TenderStatus, PurchaseOrder, PurchaseOrderStatus, GoodsReceiptLine, WarehouseInventory
 from utils import tenant_query
 
 
@@ -271,6 +271,48 @@ def my_workspace():
             "count": delayed_deliveries,
             "url": url_for("delivery.get_deliveries"),
         })
+
+    if role_name in {"company_admin", "procurement"}:
+        open_tenders = tenant_query(Tender).filter(Tender.status == TenderStatus.open).count()
+        pending_pos = tenant_query(PurchaseOrder).filter(
+            PurchaseOrder.status == PurchaseOrderStatus.pending
+        ).count()
+        operational_queues.extend([
+            {
+                "title": "Open tenders",
+                "description": "Monitor sourcing events awaiting supplier bids and award decisions.",
+                "count": open_tenders,
+                "url": url_for("purchase_order.manage_tenders"),
+            },
+            {
+                "title": "Purchase orders awaiting release",
+                "description": "Review pending orders and complete the controlled release step.",
+                "count": pending_pos,
+                "url": url_for("purchase_order.purchase_order"),
+            },
+        ])
+
+    if role_name in {"company_admin", "warehouse"}:
+        pending_receipts = tenant_query(GoodsReceiptLine).filter(
+            GoodsReceiptLine.inspection_status == InspectionStatus.pending
+        ).count()
+        available_inventory = tenant_query(WarehouseInventory).filter(
+            WarehouseInventory.available_qty > 0
+        ).count()
+        operational_queues.extend([
+            {
+                "title": "Goods receipt lines awaiting QC",
+                "description": "Coordinate receiving inspection and release of quarantined material.",
+                "count": pending_receipts,
+                "url": url_for("warehouse.warehouse"),
+            },
+            {
+                "title": "Inventory available for issue",
+                "description": "Review available stock and process authorized warehouse issues.",
+                "count": available_inventory,
+                "url": url_for("warehouse.warehouse"),
+            },
+        ])
 
     if role_name == "quality":
         pending_inspections = tenant_query(QualityControl).filter(
