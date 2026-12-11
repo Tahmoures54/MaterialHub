@@ -5,18 +5,18 @@
 
 :root {
   /* Core palette — Iranian sky industrial */
-  --mh-primary:        #0E7490;   /* deep turquoise */
+  --mh-primary:        #0E7490;
   --mh-primary-hover:  #0C637A;
   --mh-primary-light:  #ECFEFF;
-  --mh-accent:         #0891B2;   /* sky cyan */
-  --mh-sky:            #38BDF8;   /* highlight */
+  --mh-accent:         #0891B2;
+  --mh-sky:            #38BDF8;
 
-  --mh-sidebar:        #0B1622;   /* industrial navy */
+  --mh-sidebar:        #0B1622;
   --mh-sidebar-2:      #122033;
   --mh-sidebar-text:   #94A3B8;
   --mh-sidebar-active: #E0F2FE;
 
-  --mh-bg:             #F1F5F9;   /* cool gray-blue */
+  --mh-bg:             #F1F5F9;
   --mh-surface:        #FFFFFF;
   --mh-surface-2:      #F8FAFC;
   --mh-text:           #0F172A;
@@ -33,11 +33,9 @@
   --mh-info:           #0284C7;
   --mh-info-bg:        #F0F9FF;
 
-  /* Typography */
   --mh-font:           "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mh-font-mono:      "JetBrains Mono", "Fira Code", ui-monospace, monospace;
 
-  /* Spacing & radius — industrial (tighter, more serious) */
   --mh-radius:         10px;
   --mh-radius-sm:      6px;
   --mh-radius-lg:      14px;
@@ -55,7 +53,6 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Auto-fit track minimums */
   --mh-track-sm: 180px;
   --mh-track-md: 240px;
   --mh-track-lg: 320px;
@@ -146,14 +143,11 @@ img { max-width: 100%; display: block; }
   padding: var(--space-6);
 }
 
-/* Fixed-column grids (forms, structured layouts) */
 .mh-grid { display: grid; gap: var(--space-4); }
 .mh-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mh-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .mh-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
-/* Auto-fit grids — fluid columns for cards, KPIs, feature tiles
-   min(100%, Npx) prevents overflow on narrow viewports */
 .mh-grid-auto,
 .mh-grid-auto-sm,
 .mh-grid-auto-lg {
@@ -173,7 +167,6 @@ img { max-width: 100%; display: block; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--mh-track-lg)), 1fr));
 }
 
-/* Optional denser / looser gaps for auto grids */
 .mh-grid-auto.gap-sm,
 .mh-grid-auto-sm.gap-sm,
 .mh-grid-auto-lg.gap-sm { gap: var(--space-3); }
@@ -609,7 +602,7 @@ img { max-width: 100%; display: block; }
   }
 }
 
-/* ---------- Empty state (improved) ---------- */
+/* ---------- Empty state ---------- */
 .mh-empty {
   text-align: center;
   padding: 3rem 1.75rem;
@@ -721,4 +714,265 @@ img { max-width: 100%; display: block; }
 .mh-theme-toggle {
   min-width: 40px;
   justify-content: center;
+}
+
+/* =========================================================
+   NEW: Simplified Dashboard Components (Phase 1 UX)
+   ========================================================= */
+
+/* ---------- Search bar ---------- */
+.mh-search-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.6rem 1rem;
+  background: var(--mh-surface);
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-sm);
+  margin-bottom: var(--space-4);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mh-search-bar:focus-within {
+  border-color: var(--mh-primary);
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12);
+}
+
+.mh-search-bar i {
+  color: var(--mh-muted);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.mh-search-bar input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--mh-text);
+  padding: 0;
+}
+
+.mh-search-bar input::placeholder {
+  color: #94A3B8;
+}
+
+/* ---------- Filter chips ---------- */
+.mh-filter-chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.mh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--mh-border);
+  border-radius: 999px;
+  background: var(--mh-surface);
+  color: var(--mh-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+
+.mh-chip:hover {
+  border-color: var(--mh-primary);
+  color: var(--mh-primary);
+}
+
+.mh-chip.active {
+  background: var(--mh-primary);
+  border-color: var(--mh-primary);
+  color: #fff;
+}
+
+.mh-chip .count {
+  font-size: 0.72rem;
+  opacity: 0.8;
+  font-weight: 700;
+}
+
+/* ---------- Lifecycle breadcrumb ---------- */
+.mh-lifecycle-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--mh-surface);
+  border: 1px solid var(--mh-border-soft);
+  border-radius: var(--mh-radius-sm);
+  margin-bottom: var(--space-5);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.mh-lifecycle-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--mh-muted);
+  flex-shrink: 0;
+}
+
+.mh-lifecycle-step.active {
+  color: var(--mh-primary);
+  font-weight: 800;
+}
+
+.mh-lifecycle-step.done {
+  color: var(--mh-success);
+}
+
+.mh-lifecycle-sep {
+  color: var(--mh-border);
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+/* ---------- Simplified KPI row (3 items max) ---------- */
+.mh-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+@media (max-width: 768px) {
+  .mh-kpi-row { grid-template-columns: 1fr; }
+}
+
+/* ---------- Attention table ---------- */
+.mh-attention-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.mh-attention-table th {
+  text-align: left;
+  padding: 0.7rem 1rem;
+  background: var(--mh-surface-2);
+  color: var(--mh-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--mh-border-soft);
+}
+
+.mh-attention-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--mh-border-soft);
+  vertical-align: middle;
+}
+
+.mh-attention-table tr:last-child td { border-bottom: none; }
+.mh-attention-table tr:hover { background: var(--mh-surface-2); }
+
+.mh-attention-priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.mh-attention-priority.urgent { color: var(--mh-danger); }
+.mh-attention-priority.high { color: var(--mh-warning); }
+.mh-attention-priority.normal { color: var(--mh-muted); }
+
+/* ---------- Fast actions grid ---------- */
+.mh-fast-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .mh-fast-actions { grid-template-columns: 1fr; }
+}
+
+.mh-fast-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: var(--space-4);
+  border: 1px solid var(--mh-border-soft);
+  border-radius: var(--mh-radius-sm);
+  background: var(--mh-surface);
+  text-decoration: none;
+  color: var(--mh-text);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mh-fast-action:hover {
+  border-color: var(--mh-primary);
+  box-shadow: var(--mh-shadow);
+}
+
+.mh-fast-action i {
+  font-size: 1.1rem;
+  color: var(--mh-primary);
+  margin-bottom: 0.2rem;
+}
+
+.mh-fast-action strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.mh-fast-action small {
+  font-size: 0.78rem;
+  color: var(--mh-muted);
+}
+
+/* ---------- Dark mode for new components ---------- */
+[data-theme="dark"] .mh-search-bar {
+  background: #0F172A;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .mh-search-bar input {
+  color: var(--mh-text);
+}
+
+[data-theme="dark"] .mh-chip {
+  background: #1E293B;
+  border-color: #334155;
+  color: #94A3B8;
+}
+
+[data-theme="dark"] .mh-chip.active {
+  background: var(--mh-primary);
+  border-color: var(--mh-primary);
+  color: #fff;
+}
+
+[data-theme="dark"] .mh-lifecycle-breadcrumb {
+  background: var(--mh-surface);
+  border-color: var(--mh-border-soft);
+}
+
+[data-theme="dark"] .mh-attention-table tr:hover {
+  background: #1E293B;
+}
+
+[data-theme="dark"] .mh-fast-action {
+  background: var(--mh-surface);
+  border-color: var(--mh-border-soft);
+}
+
+[data-theme="dark"] .mh-fast-action:hover {
+  border-color: var(--mh-primary);
 }

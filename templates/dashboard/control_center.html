@@ -1,83 +1,169 @@
 {% extends "base.html" %}
 {% block title %}Control Center - MaterialHub{% endblock %}
 {% block content %}
-<style>
-.cc { max-width: 1400px; margin: 0 auto; }
-.subscription-card { display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(250px,1fr) auto; align-items:center; gap:22px; margin:18px 0; padding:22px 24px; background:#fff; border:1px solid #dbe7eb; border-radius:18px; box-shadow:0 8px 25px rgba(15,23,42,.045); }
-.subscription-eyebrow { color:#0e7490; font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
-.subscription-copy h2 { margin:5px 0 6px; color:#0f172a; font-size:1.15rem; }
-.subscription-copy p { margin:0; color:#64748b; font-size:.84rem; line-height:1.5; }
-.subscription-facts { display:flex; flex-wrap:wrap; gap:18px; }
-.subscription-facts div { min-width:105px; }
-.subscription-facts span { display:block; color:#64748b; font-size:.74rem; margin-bottom:5px; }
-.subscription-facts strong { color:#0f172a; font-size:.94rem; }
-.subscription-action { display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:11px 15px; border-radius:10px; background:#0e7490; color:#fff; font-size:.84rem; font-weight:750; white-space:nowrap; }
-.subscription-action:hover { background:#0c637a; color:#fff; }
-.cc-hero { display:flex; justify-content:space-between; gap:20px; align-items:center; padding:28px; border-radius:22px; background:linear-gradient(135deg,#0f766e,#134e4a); color:#fff; box-shadow:0 16px 40px rgba(15,118,110,.18); }
-.cc-hero h1 { margin:0 0 7px; font-size:2rem; } .cc-hero p { margin:0; opacity:.84; }
-.cc-date { padding:10px 14px; background:rgba(255,255,255,.12); border-radius:12px; white-space:nowrap; }
-.kpi-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin:18px 0; }
-.kpi { background:#fff; border:1px solid #e6edf0; border-radius:18px; padding:18px; box-shadow:0 8px 25px rgba(15,23,42,.05); }
-.kpi .label { color:#64748b; font-size:.84rem; } .kpi .value { font-size:1.8rem; font-weight:800; margin:7px 0; color:#0f172a; } .kpi .hint { font-size:.78rem; color:#0f766e; }
-.cc-grid { display:grid; grid-template-columns:1.45fr 1fr; gap:18px; }
-.panel { background:#fff; border:1px solid #e6edf0; border-radius:18px; padding:20px; box-shadow:0 8px 25px rgba(15,23,42,.04); }
-.panel h2 { margin:0 0 15px; font-size:1.1rem; color:#0f172a; }
-.table-wrap { overflow:auto; } table { width:100%; border-collapse:collapse; } th,td { text-align:left; padding:11px 9px; border-bottom:1px solid #eef2f4; font-size:.88rem; } th { color:#64748b; font-weight:600; }
-.badge { display:inline-flex; padding:5px 9px; border-radius:999px; font-size:.74rem; font-weight:700; background:#ecfeff; color:#0f766e; } .badge.danger { background:#fef2f2;color:#b91c1c; } .badge.warn { background:#fffbeb;color:#a16207; }
-.risk-item { padding:13px 0; border-bottom:1px solid #eef2f4; } .risk-row { display:flex; justify-content:space-between; gap:10px; } .risk-bar { height:7px; background:#edf2f3; border-radius:10px; margin-top:8px; overflow:hidden; } .risk-bar span { display:block; height:100%; background:#ef4444; border-radius:10px; }
-.quick { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:18px; } .quick a { text-decoration:none; padding:15px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; color:#0f172a; font-weight:700; } .quick small { display:block; color:#64748b; margin-top:5px; font-weight:400; }
-@media(max-width:1050px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.cc-grid{grid-template-columns:1fr}}
-@media(max-width:900px){.subscription-card{grid-template-columns:1fr;align-items:start}.subscription-action{justify-self:start}}
-@media(max-width:650px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.cc-hero{flex-direction:column;align-items:flex-start}.quick{grid-template-columns:1fr}.kpi .value{font-size:1.4rem}.subscription-facts{gap:14px}}
-</style>
-<div class="cc">
-  <section class="cc-hero">
-    <div><h1>MaterialHub Control Center</h1><p>One operational view from requisition to procurement, delivery and warehouse receipt.</p></div>
-    <div class="cc-date">{{ today.strftime('%d %b %Y') }}</div>
-  </section>
+<div class="mh-page">
 
-  <section class="kpi-grid">
-    <div class="kpi"><div class="label">Material Requisitions</div><div class="value">{{ overview.counts.requisitions }}</div><div class="hint">{{ overview.counts.pending_requisitions }} awaiting approval</div></div>
-    <div class="kpi"><div class="label">Open Purchase Orders</div><div class="value">{{ overview.counts.open_purchase_orders }}</div><div class="hint">{{ '%.2f'|format(overview.total_pipeline_value) }} pipeline value</div></div>
-    <div class="kpi"><div class="label">Delivery Risk</div><div class="value">{{ overview.counts.delayed_deliveries }}</div><div class="hint">high-risk / delayed shipments</div></div>
-    <div class="kpi"><div class="label">Low Stock Signals</div><div class="value">{{ overview.counts.low_stock }}</div><div class="hint">AI reorder candidates</div></div>
-    <div class="kpi"><div class="label">Open Tenders</div><div class="value">{{ overview.counts.open_tenders }}</div><div class="hint">supplier competition</div></div>
-  </section>
+  <!-- Hero -->
+  <div class="mh-workspace-hero">
+    <div class="mh-flex-between">
+      <div>
+        <h1>Control Center</h1>
+        <p>One operational view from requisition to procurement, delivery and warehouse receipt.</p>
+      </div>
+      <span class="mh-muted mh-fw-700">{{ today.strftime('%d %b %Y') }}</span>
+    </div>
+  </div>
 
+  <!-- 3 Key KPIs (simplified from 5) -->
+  <div class="mh-kpi-row">
+    <div class="mh-kpi {% if overview.counts.pending_requisitions > 0 %}warning{% endif %}">
+      <div class="label">Pending Approvals</div>
+      <div class="value">{{ overview.counts.pending_requisitions }}</div>
+      <div class="meta">{{ overview.counts.requisitions }} total requisitions</div>
+    </div>
+    <div class="mh-kpi {% if overview.counts.open_purchase_orders > 0 %}info{% endif %}">
+      <div class="label">Open Purchase Orders</div>
+      <div class="value">{{ overview.counts.open_purchase_orders }}</div>
+      <div class="meta">{{ '%.2f'|format(overview.total_pipeline_value) }} pipeline value</div>
+    </div>
+    <div class="mh-kpi {% if overview.counts.delayed_deliveries > 0 %}danger{% endif %}">
+      <div class="label">Delayed Deliveries</div>
+      <div class="value">{{ overview.counts.delayed_deliveries }}</div>
+      <div class="meta">{{ overview.counts.low_stock }} low-stock signals</div>
+    </div>
+  </div>
+
+  <!-- Subscription card (if applicable) -->
   {% if subscription %}
-  <section class="subscription-card" aria-labelledby="subscription-heading">
-    <div class="subscription-copy">
-      <span class="subscription-eyebrow">Company account</span>
-      <h2 id="subscription-heading">Subscription &amp; Plan</h2>
-      <p>Review your company's current access and compare available plans when you are ready.</p>
+  <div class="mh-card mh-mb-6">
+    <div class="mh-flex-between">
+      <div>
+        <span class="mh-muted" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">Company account</span>
+        <h2 class="mh-section-title" style="margin-top:0.3rem;">Subscription &amp; Plan</h2>
+        <p class="mh-section-desc">Review your company's current access and compare available plans when you are ready.</p>
+      </div>
+      <div class="mh-flex mh-gap-4">
+        <div>
+          <div class="mh-muted" style="font-size:0.74rem;">Current plan</div>
+          <strong>{{ "Free Trial" if subscription.subscription_plan == "trial" else subscription.subscription_plan|replace("_", " ")|title }}</strong>
+        </div>
+        <div>
+          <div class="mh-muted" style="font-size:0.74rem;">Status</div>
+          <strong>{{ subscription.subscription_status|replace("_", " ")|title }}{% if subscription.subscription_status == "trial" and subscription.trial_ends_at and not subscription.trial_active %} - Ended{% endif %}</strong>
+        </div>
+        {% if subscription.subscription_status == "trial" and subscription.trial_ends_at %}
+        <div>
+          <div class="mh-muted" style="font-size:0.74rem;">Trial remaining</div>
+          <strong>{{ subscription.trial_days_remaining }} days</strong>
+        </div>
+        {% endif %}
+      </div>
+      <a class="mh-btn mh-btn-primary" href="{{ url_for('growth.pricing') }}">View Plans <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
     </div>
-    <div class="subscription-facts">
-      <div><span>Current plan</span><strong>{{ "Free Trial" if subscription.subscription_plan == "trial" else subscription.subscription_plan|replace("_", " ")|title }}</strong></div>
-      <div><span>Status</span><strong>{{ subscription.subscription_status|replace("_", " ")|title }}{% if subscription.subscription_status == "trial" and subscription.trial_ends_at and not subscription.trial_active %} · Ended{% endif %}</strong></div>
-      {% if subscription.subscription_status == "trial" and subscription.trial_ends_at %}
-      <div><span>Trial remaining</span><strong>{{ subscription.trial_days_remaining }} days</strong></div>
-      {% endif %}
-    </div>
-    <a class="subscription-action" href="{{ url_for('growth.pricing') }}">View Available Plans <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-  </section>
+  </div>
   {% endif %}
 
-  <div class="cc-grid">
-    <section class="panel">
-      <h2>Procurement Pipeline</h2>
-      <div class="table-wrap"><table><thead><tr><th>MR</th><th>Material</th><th>Project</th><th>Priority</th><th>Status</th></tr></thead><tbody>
-      {% for r in overview.requisitions %}<tr><td><strong>{{ r.no }}</strong></td><td>{{ r.description|truncate(42) }}</td><td>{{ r.project }}</td><td>{{ r.priority }}</td><td><span class="badge">{{ r.status }}</span></td></tr>{% else %}<tr><td colspan="5">No requisitions yet.</td></tr>{% endfor %}
-      </tbody></table></div>
-    </section>
-    <section class="panel">
-      <h2>Delivery Risk Radar</h2>
-      {% for d in overview.delivery_risks %}<div class="risk-item"><div class="risk-row"><strong>{{ d.id }}</strong><span class="badge danger">{{ (d.risk*100)|round|int }}% risk</span></div><div class="risk-bar"><span style="width:{{ (d.risk*100)|round|int }}%"></span></div><small>{{ d.status|replace('_',' ')|capitalize }}{% if d.expected %} · {{ d.expected }}{% endif %}</small></div>{% else %}<p>No material delivery risk detected.</p>{% endfor %}
-    </section>
+  <!-- Attention Table: what needs action now -->
+  <div class="mh-card mh-mb-6">
+    <div class="mh-card-header">
+      <div>
+        <h2 class="mh-card-title">Needs Your Attention</h2>
+        <p class="mh-card-subtitle">Items sorted by priority - handle urgent items first.</p>
+      </div>
+    </div>
+    {% if overview.requisitions or overview.delivery_risks or overview.low_stock %}
+    <div class="mh-table-wrap">
+      <table class="mh-attention-table">
+        <thead>
+          <tr>
+            <th>Priority</th>
+            <th>Item</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in overview.delivery_risks %}
+          <tr>
+            <td><span class="mh-attention-priority urgent"><i class="fas fa-exclamation-circle"></i> Urgent</span></td>
+            <td><strong>{{ d.id }}</strong></td>
+            <td>Delivery</td>
+            <td><span class="mh-badge mh-badge-danger">{{ (d.risk*100)|round|int }}% risk</span></td>
+            <td><a href="{{ url_for('delivery.delivery_order') }}" class="mh-btn btn-sm btn-secondary">Review</a></td>
+          </tr>
+          {% endfor %}
+          {% for r in overview.requisitions %}
+          <tr>
+            <td><span class="mh-attention-priority high"><i class="fas fa-clock"></i> High</span></td>
+            <td><strong>{{ r.no }}</strong> - {{ r.description|truncate(30) }}</td>
+            <td>Requisition</td>
+            <td><span class="mh-badge mh-badge-warning">{{ r.status }}</span></td>
+            <td><a href="{{ url_for('material_requisitions.material_requisitions') }}" class="mh-btn btn-sm btn-secondary">Open</a></td>
+          </tr>
+          {% endfor %}
+          {% for i in overview.low_stock %}
+          <tr>
+            <td><span class="mh-attention-priority normal"><i class="fas fa-box"></i> Normal</span></td>
+            <td><strong>{{ i.item_code }}</strong> - {{ i.description|truncate(30) }}</td>
+            <td>Low Stock</td>
+            <td><span class="mh-badge mh-badge-warning">{{ i.qty }} {{ i.unit }}</span></td>
+            <td><a href="{{ url_for('warehouse.warehouse') }}" class="mh-btn btn-sm btn-secondary">Reorder</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="mh-empty">
+      <i class="fas fa-check-circle"></i>
+      <strong>All clear</strong>
+      <p>No items need your attention right now.</p>
+    </div>
+    {% endif %}
   </div>
 
-  <div class="cc-grid" style="margin-top:18px">
-    <section class="panel"><h2>Low Stock / Reorder Signals</h2><div class="table-wrap"><table><thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Location</th></tr></thead><tbody>{% for i in overview.low_stock %}<tr><td><strong>{{ i.item_code }}</strong></td><td>{{ i.description|truncate(38) }}</td><td><span class="badge warn">{{ i.qty }} {{ i.unit }}</span></td><td>{{ i.location or 'Unassigned' }}</td></tr>{% else %}<tr><td colspan="4">No low-stock signals.</td></tr>{% endfor %}</tbody></table></div></section>
-    <section class="panel"><h2>Fast Actions</h2><div class="quick"><a href="{{ url_for('material_requisitions.material_requisitions') }}">New MR<small>Request project materials</small></a><a href="{{ url_for('purchase_order.purchase_order') }}">Purchase Orders<small>Review procurement</small></a><a href="{{ url_for('warehouse.warehouse') }}">Warehouse<small>Receive & control stock</small></a><a href="{{ url_for('delivery.delivery_order') }}">Deliveries<small>Track shipments</small></a><a href="{{ url_for('quality_control.quality_control') }}">Quality<small>Inspect incoming materials</small></a><a href="{{ url_for('supplier.supplier_dashboard') }}">Suppliers<small>Marketplace & tenders</small></a></div></section>
+  <!-- Fast Actions -->
+  <div class="mh-card">
+    <div class="mh-card-header">
+      <div>
+        <h2 class="mh-card-title">Quick Actions</h2>
+        <p class="mh-card-subtitle">Jump to the most common tasks.</p>
+      </div>
+    </div>
+    <div class="mh-fast-actions">
+      <a class="mh-fast-action" href="{{ url_for('material_requisitions.material_requisitions') }}">
+        <i class="fas fa-file-alt"></i>
+        <strong>New Material Requisition</strong>
+        <small>Request project materials</small>
+      </a>
+      <a class="mh-fast-action" href="{{ url_for('purchase_order.purchase_order') }}">
+        <i class="fas fa-shopping-cart"></i>
+        <strong>Purchase Orders</strong>
+        <small>Review procurement</small>
+      </a>
+      <a class="mh-fast-action" href="{{ url_for('warehouse.warehouse') }}">
+        <i class="fas fa-warehouse"></i>
+        <strong>Warehouse</strong>
+        <small>Receive &amp; control stock</small>
+      </a>
+      <a class="mh-fast-action" href="{{ url_for('delivery.delivery_order') }}">
+        <i class="fas fa-truck"></i>
+        <strong>Deliveries</strong>
+        <small>Track shipments</small>
+      </a>
+      <a class="mh-fast-action" href="{{ url_for('quality_control.quality_control') }}">
+        <i class="fas fa-clipboard-check"></i>
+        <strong>Quality Control</strong>
+        <small>Inspect incoming materials</small>
+      </a>
+      <a class="mh-fast-action" href="{{ url_for('supplier.supplier_dashboard') }}">
+        <i class="fas fa-handshake"></i>
+        <strong>Suppliers</strong>
+        <small>Marketplace &amp; tenders</small>
+      </a>
+    </div>
   </div>
+
 </div>
 {% endblock %}
