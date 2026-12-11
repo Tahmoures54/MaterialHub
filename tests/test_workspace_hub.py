@@ -194,3 +194,14 @@ def test_procurement_and_warehouse_roles_get_distinct_tenant_scoped_queues(clien
     assert "Goods receipt lines awaiting QC" in warehouse_html
     assert "Open tenders" not in warehouse_html
     assert "Purchase orders awaiting release" not in warehouse_html
+
+
+def test_quality_role_sees_receiving_qc_queue_but_not_stock_issue_queue(client, app):
+    from tests.test_app_integration import _persist_user, _authenticate_session
+
+    quality_user = _persist_user(app, "queue-quality@example.com", AccessLevel.quality, "Queue Quality EPC")
+    _authenticate_session(client, quality_user)
+    html = client.get("/workspace/").get_data(as_text=True)
+    assert "Goods receipt lines awaiting QC" in html
+    assert "Inventory available for issue" not in html
+    assert "Open tenders" not in html
