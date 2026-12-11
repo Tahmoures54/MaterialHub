@@ -429,6 +429,15 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
     assert duplicate_delivery.status_code == 200
     assert duplicate_delivery.get_json()["idempotent"] is True
     assert duplicate_delivery.get_json()["delivery"]["id"] == delivery_id
+    conflicting_delivery = client.post("/delivery/api/deliveries", json={
+        "csrf_token": csrf,
+        "order_id": po_id,
+        "delivery_id": "DLV-9901",
+        "status": "delivered",
+        "delivered_date": date.today().isoformat(),
+        "remarks": "Conflicting retry payload",
+    })
+    assert conflicting_delivery.status_code == 409
 
     _authenticate_session(client, buyer)
     csrf = _csrf(client, app)
@@ -839,3 +848,38 @@ def test_tender_award_rejects_foreign_tender_and_non_supplier_bidder(client, app
         assert tender.status == TenderStatus.open
         assert bid.status == BidStatus.pending
         assert PurchaseOrder.query.filter_by(company_name=buyer_b.company_name).count() == 0
+
+
+def test_delivery_api_rejects_foreign_tenant_purchase_order(client, app):
+    from models import PurchaseOrder, PurchaseOrderStatus
+
+    delivery_user = _persist_user(app, "delivery-tenant-a@example.com", AccessLevel.delivery, "Delivery Tenant A")
+    buyer = _persist_user(app, "delivery-tenant-b@example.com", AccessLevel.purchase, "Delivery Tenant B")
+    supplier = _persist_user(app, "delivery-supplier-b@example.com", AccessLevel.supplier, "Delivery Supplier B")
+    with app.app_context():
+        project = Project(
+            project_no="DLV-TEN-001", project_name="Foreign Delivery Project",
+            company_name=buyer.company_name,
+        )
+        db.session.add(project)
+        db.session.flush()
+        po = PurchaseOrder(
+            order_no="PO-9301", project_id=project.id, user_id=buyer.id,
+            supplier_id=supplier.id, total_price=900,
+            status=PurchaseOrderStatus.issued, company_name=buyer.company_name,
+            company_id=buyer.company_id,
+        )
+        db.session.add(po)
+        db.session.commit()
+        po_id = po.id
+
+    _authenticate_session(client, delivery_user)
+    csrf = _csrf(client, app)
+    response = client.post("/delivery/api/deliveries", json={
+        "csrf_token": csrf, "order_id": po_id,
+        "delivery_id": "DLV-9301", "status": "delivered",
+        "delivered_date": date.today().isoformat(),
+    })
+    assert response.status_code == 404
+    with app.app_context():
+        assert Delivery.query.filter_by(order_id=po_id).count() == 0
