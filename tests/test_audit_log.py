@@ -78,3 +78,69 @@ def test_audit_snapshot_redacts_secret_fields():
     assert "also-secret" not in serialized
     assert "[REDACTED]" in serialized
     assert "MAT-1" in serialized
+
+
+def test_audit_filters_and_pagination_remain_tenant_scoped(client, app):
+    from datetime import datetime
+    from tests.test_app_integration import _persist_user, _authenticate_session
+
+    admin = _persist_user(app, "audit-filter-admin@example.com", AccessLevel.project_manager, "Audit Filter EPC")
+    actor = _persist_user(app, "audit-filter-actor@example.com", AccessLevel.engineering, "Audit Filter EPC")
+    foreign_actor = _persist_user(app, "audit-filter-foreign@example.com", AccessLevel.engineering, "Foreign Audit EPC")
+    with app.app_context():
+        admin_row = db.session.get(User, admin.id)
+        admin_row.is_company_admin = True
+        for index in range(12):
+            db.session.add(DomainAuditEvent(
+                company_id=admin_row.company_id,
+                company_name=admin_row.company_name,
+                actor_user_id=actor.id,
+                entity_type="material_master",
+                entity_id=str(index + 1),
+                action="material.created",
+                after_data='{"material_code":"FILTER-MAT"}',
+                created_at=datetime(2026, 12, 10, 12, index),
+            ))
+        db.session.add(DomainAuditEvent(
+            company_id=admin_row.company_id,
+            company_name=admin_row.company_name,
+            actor_user_id=actor.id,
+            entity_type="material_requisition",
+            entity_id="MR-1",
+            action="mr.created",
+            created_at=datetime(2026, 12, 11, 12, 0),
+        ))
+        db.session.add(DomainAuditEvent(
+            company_id=foreign_actor.company_id,
+            company_name=foreign_actor.company_name,
+            actor_user_id=foreign_actor.id,
+            entity_type="material_master",
+            entity_id="foreign-1",
+            action="material.created",
+            created_at=datetime(2026, 12, 10, 12, 0),
+        ))
+        db.session.commit()
+
+    _authenticate_session(client, admin)
+    filtered = client.get(
+        f"/workspace/audit-log?actor_user_id={actor.id}&action=material.created"
+        "&entity_type=material_master&from_date=2026-12-10&to_date=2026-12-10"
+    )
+    assert filtered.status_code == 200
+    filtered_html = filtered.get_data(as_text=True)
+    assert "FILTER-MAT" in filtered_html
+    assert "mr.created" not in filtered_html
+    assert "foreign-1" not in filtered_html
+
+    first_page = client.get("/workspace/audit-log?per_page=10&page=1")
+    assert first_page.status_code == 200
+    first_html = first_page.get_data(as_text=True)
+    assert "Page 1 of 2" in first_html
+    assert "Next" in first_html
+    second_page = client.get("/workspace/audit-log?per_page=10&page=2")
+    assert second_page.status_code == 200
+    assert "Page 2 of 2" in second_page.get_data(as_text=True)
+
+    foreign_filter = client.get(f"/workspace/audit-log?actor_user_id={foreign_actor.id}")
+    assert foreign_filter.status_code == 200
+    assert "foreign-1" not in foreign_filter.get_data(as_text=True)
