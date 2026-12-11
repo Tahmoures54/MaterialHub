@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from extensions import db
 from models import (
-    AccessLevel, Delivery, DeliveryStatus, InspectionStatus, Project,
+    AccessLevel, Delivery, DeliveryStatus, InspectionStatus, Project, MaterialMaster,
     PurchaseOrder, PurchaseOrderStatus, QualityControl,
 )
 from tests.test_app_integration import _persist_user
@@ -24,6 +24,16 @@ def test_supplier_quality_uses_qc_linked_to_supplier_po_not_inspector_id(app):
         )
         db.session.add(project)
         db.session.flush()
+        material = MaterialMaster(
+            material_code="SCORE-PIPE-001", family_code="PIP",
+            material_name="Supplier Score Pipe", description="Supplier score material",
+            unit="EA", discipline="Piping", fingerprint="b" * 64,
+            company_name=buyer_company, company_id=buyer.company_id,
+            created_by=buyer.id, status="active", lifecycle_status="active",
+            inspection_required=True,
+        )
+        db.session.add(material)
+        db.session.flush()
         po = PurchaseOrder(
             order_no="PO-88001", project_id=project.id, user_id=buyer.id,
             supplier_id=supplier.id, total_price=1250,
@@ -34,8 +44,9 @@ def test_supplier_quality_uses_qc_linked_to_supplier_po_not_inspector_id(app):
         db.session.add(po)
         db.session.flush()
         db.session.add(Delivery(
-            order_id=po.id, user_id=buyer.id, delivery_id="DLV-88001",
-            status=DeliveryStatus.delayed, delivered_date=date.today(),
+            order_id=po.id, material_id=material.id, user_id=buyer.id,
+            delivery_id="DLV-88001", status=DeliveryStatus.delayed,
+            delivered_date=date.today(), company_id=buyer.company_id,
             company_name=buyer_company,
         ))
         db.session.add(QualityControl(
@@ -75,6 +86,16 @@ def test_supplier_performance_query_count_is_bounded_with_many_deliveries(app):
         )
         db.session.add(project)
         db.session.flush()
+        material = MaterialMaster(
+            material_code="SUP-Q-PIPE", family_code="PIP",
+            material_name="Supplier Query Pipe", description="Supplier query material",
+            unit="EA", discipline="Piping", fingerprint="c" * 64,
+            company_name=buyer_company, company_id=buyer.company_id,
+            created_by=buyer.id, status="active", lifecycle_status="active",
+            inspection_required=True,
+        )
+        db.session.add(material)
+        db.session.flush()
         for index in range(12):
             po = PurchaseOrder(
                 order_no=f"PO-{9200 + index}", project_id=project.id,
@@ -85,10 +106,11 @@ def test_supplier_performance_query_count_is_bounded_with_many_deliveries(app):
             db.session.add(po)
             db.session.flush()
             db.session.add(Delivery(
-                order_id=po.id, user_id=buyer.id,
+                order_id=po.id, material_id=material.id, user_id=buyer.id,
                 delivery_id=f"DLV-{9200 + index:04d}",
                 status=DeliveryStatus.delayed if index % 2 else DeliveryStatus.delivered,
-                delivered_date=date.today(), company_name=buyer_company,
+                delivered_date=date.today(), company_id=buyer.company_id,
+                company_name=buyer_company,
             ))
             db.session.add(QualityControl(
                 order_id=po.id, user_id=inspector.id,
