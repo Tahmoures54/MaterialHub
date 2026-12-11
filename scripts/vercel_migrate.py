@@ -75,7 +75,7 @@ except ModuleNotFoundError as exc:  # pragma: no cover
 
 
 BASELINE_REVISION = "20260901_0000"
-EXPECTED_REVISION = "20261209_0024"
+EXPECTED_REVISION = "20261210_0025"
 BASELINE_MIGRATION = (
     PROJECT_ROOT
     / "migrations"

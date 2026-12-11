@@ -290,6 +290,7 @@ def _handle_bid_decision(tender):
                 qty = float(mr.quantity or 1)
                 unit_price = float(bid.bid_amount) / max(qty, 1e-9)
                 item = PurchaseOrderItem(
+                    company_id=current_user.company_id,
                     purchase_order_id=po.id,
                     material_requisition_id=mr.id,
                     material_id=mr.material_id,
