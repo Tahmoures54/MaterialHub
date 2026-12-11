@@ -1,11 +1,12 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from models import (
-    db, PurchaseOrder, PurchaseOrderStatus, AccessLevel, User,
+    db, PurchaseOrder, PurchaseOrderStatus, AccessLevel, User, Project,
     MaterialRequisition, ApprovalStatus, Tender, TenderStatus, Bid, BidStatus,
     ValidationError, PurchaseOrderItem,
 )
 from forms.material_forms import PurchaseOrderForm
+from services.audit import record_domain_event
 from utils import generate_next_po_no, generate_next_tender_no, tenant_query, compute_supplier_performance
 import logging
 from datetime import date
@@ -31,16 +32,35 @@ def _can_manage_procurement():
 @login_required
 def purchase_order():
     logger.info("Accessing purchase order dashboard")
-    return render_template('procurement/purchase_order.html', mode='dashboard')
+    purchase_orders = (
+        _company_pos()
+        .order_by(PurchaseOrder.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    return render_template(
+        'procurement/purchase_order.html',
+        mode='dashboard',
+        purchase_orders=purchase_orders,
+    )
 
 
 @purchase_order_bp.route('/get_purchase_orders')
 @login_required
 def get_purchase_orders():
     try:
-        purchase_orders = _company_pos().order_by(PurchaseOrder.created_at.desc()).all()
+        purchase_orders = (
+            _company_pos()
+            .order_by(PurchaseOrder.created_at.desc())
+            .limit(100)
+            .all()
+        )
         logger.info("Fetched purchase orders from database")
-        return render_template('procurement/purchase_order.html', mode='list', purchase_orders=purchase_orders)
+        return render_template(
+            'procurement/purchase_order.html',
+            mode='list',
+            purchase_orders=purchase_orders,
+        )
     except Exception as e:
         logger.error(f"Error fetching purchase orders: {e}")
         return render_template('errors/500.html'), 500
@@ -53,27 +73,89 @@ def create_purchase_order():
         flash('Only procurement users can create purchase orders.', 'danger')
         return redirect(url_for('purchase_order.purchase_order'))
     form = PurchaseOrderForm()
+    purchase_orders = (
+        _company_pos()
+        .order_by(PurchaseOrder.created_at.desc())
+        .limit(100)
+        .all()
+    )
     if form.validate_on_submit():
         try:
+            # Re-authorize every submitted identifier on the server. A PO must
+            # originate from an approved, tenant-owned MR whose pre-purchase QC
+            # has passed (or has explicitly been marked not required).
+            mr = tenant_query(MaterialRequisition).filter_by(
+                id=form.material_requisition_id.data
+            ).first()
+            if not mr or mr.status != ApprovalStatus.approved:
+                flash('Select an approved material requisition from your company.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
+            if mr.quality_status not in ('not_required', 'passed'):
+                flash('Pre-purchase QC must pass before a purchase order can be created.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
+
+            project = tenant_query(Project).filter_by(id=mr.project_id).first()
+            if not project or form.project_id.data != project.id:
+                flash('The selected project does not match the approved requisition.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
+
+            supplier = User.query.filter_by(
+                id=form.supplier_id.data,
+                access_level=AccessLevel.supplier,
+            ).first()
+            if not supplier:
+                flash('Select a valid supplier account.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
+
+            total_price = float(form.total_price.data)
+            if total_price < 0 or float(mr.quantity or 0) <= 0:
+                flash('The purchase amount and requisition quantity must be valid.', 'danger')
+                return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
+
             purchase_order = PurchaseOrder(
+                company_id=current_user.company_id,
                 order_no=form.order_no.data or generate_next_po_no(current_user.company_name),
-                project_id=form.project_id.data,
+                project_id=mr.project_id,
                 user_id=current_user.id,
-                supplier_id=form.supplier_id.data,
-                total_price=form.total_price.data,
+                supplier_id=supplier.id,
+                total_price=total_price,
                 status=PurchaseOrderStatus.pending,
                 company_name=current_user.company_name,
             )
             db.session.add(purchase_order)
+            db.session.flush()
+            db.session.add(PurchaseOrderItem(
+                company_id=current_user.company_id,
+                purchase_order_id=purchase_order.id,
+                material_requisition_id=mr.id,
+                material_id=mr.material_id,
+                quantity=float(mr.quantity),
+                unit_price=total_price / float(mr.quantity),
+            ))
+            record_domain_event(
+                entity=purchase_order,
+                action="purchase_order.created",
+                after={
+                    "order_no": purchase_order.order_no,
+                    "material_requisition_id": mr.id,
+                    "supplier_id": supplier.id,
+                    "total_price": total_price,
+                    "status": purchase_order.status.value,
+                },
+            )
             db.session.commit()
-            logger.info("Created new purchase order")
-            flash('Purchase order created.', 'success')
+            logger.info("Created purchase order linked to approved MR %s", mr.mr_no)
+            flash('Purchase order created from the approved requisition.', 'success')
             return redirect(url_for('purchase_order.purchase_order'))
-        except Exception as e:
+        except (ValidationError, ValueError, TypeError) as e:
             db.session.rollback()
-            logger.error(f"Error creating purchase order: {e}")
+            flash(str(e), 'danger')
+            return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
+        except Exception:
+            db.session.rollback()
+            logger.exception("Error creating purchase order")
             return render_template('errors/500.html'), 500
-    return render_template('procurement/purchase_order.html', mode='create', form=form)
+    return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders)
 
 
 # ---------------------------------------------------------------------------
@@ -179,6 +261,7 @@ def _create_tender_from_form():
             return redirect(url_for('purchase_order.manage_tenders'))
 
         tender = Tender(
+            company_id=current_user.company_id,
             tender_no=generate_next_tender_no(current_user.company_name),
             project_id=mr.project_id,
             material_requisition_id=mr.id,
@@ -259,6 +342,18 @@ def _handle_bid_decision(tender):
                 flash('Tender is not open.', 'danger')
                 return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
 
+            mr = tenant_query(MaterialRequisition).filter_by(
+                id=tender.material_requisition_id
+            ).first()
+            if (
+                not mr
+                or mr.status != ApprovalStatus.approved
+                or mr.quality_status not in ('not_required', 'passed')
+                or mr.project_id != tender.project_id
+            ):
+                flash('The linked requisition must remain approved, tenant-owned and QC-cleared before a bid can be awarded.', 'danger')
+                return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
+
             bid.status = BidStatus.accepted
             for other in Bid.query.filter(
                 Bid.tender_id == tender.id,
@@ -268,12 +363,9 @@ def _handle_bid_decision(tender):
                 other.status = BidStatus.rejected
 
             tender.status = TenderStatus.closed
-            mr = tender.material_requisition
-            if mr and mr.quality_status not in ('not_required', 'passed'):
-                flash('QC review must pass before a purchase order can be issued.', 'danger')
-                return redirect(url_for('purchase_order.tender_detail', tender_id=tender.id))
 
             po = PurchaseOrder(
+                company_id=current_user.company_id,
                 order_no=generate_next_po_no(current_user.company_name),
                 project_id=tender.project_id,
                 user_id=current_user.id,
@@ -298,6 +390,19 @@ def _handle_bid_decision(tender):
                     unit_price=unit_price,
                 )
                 db.session.add(item)
+            record_domain_event(
+                entity=po,
+                action="purchase_order.awarded_from_tender",
+                after={
+                    "order_no": po.order_no,
+                    "tender_id": tender.id,
+                    "bid_id": bid.id,
+                    "material_requisition_id": mr.id,
+                    "supplier_id": bid.supplier_id,
+                    "total_price": float(bid.bid_amount),
+                    "status": po.status.value,
+                },
+            )
 
             db.session.commit()
             # Refresh OTIF snapshot for the winning supplier
