@@ -627,3 +627,116 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
     assert client.get(f"/warehouse/api/goods-receipts/{receipt['id']}").status_code == 404
     assert client.get(f"/warehouse/api/osd-reports/{gr_payload['osd']['id']}").status_code == 404
 
+
+
+def _po_gate_fixture(app, company="PO Server Gate EPC"):
+    from models import Project, MaterialMaster, MaterialRequisition, ApprovalStatus
+    buyer = _persist_user(app, "po-server-buyer@example.com", AccessLevel.purchase, company)
+    supplier = _persist_user(app, "po-server-supplier@example.com", AccessLevel.supplier, "PO Server Supplier")
+    other = _persist_user(app, "po-server-other@example.com", AccessLevel.engineering, "Other PO Server EPC")
+    with app.app_context():
+        project = Project(project_no="PSG-001", project_name="PO Server Gate", company_name=company)
+        other_project = Project(project_no="PSG-002", project_name="Other PO Server Gate", company_name=other.company_name)
+        db.session.add_all([project, other_project])
+        db.session.flush()
+
+        def make_mr(mr_no, owner, owner_project, approval, qc):
+            material = MaterialMaster(
+                material_code=f"MAT-{mr_no}", family_code="PIP",
+                material_name="Gate Pipe", description="Gate test pipe", unit="EA",
+                discipline="Piping",
+                fingerprint=(f"po-server:{mr_no}").encode().hex().ljust(64, "0")[:64],
+                company_name=owner.company_name, created_by=owner.id,
+                status="active", lifecycle_status="active", inspection_required=True,
+            )
+            db.session.add(material)
+            db.session.flush()
+            mr = MaterialRequisition.from_dict({
+                "mr_no": mr_no, "material_id": material.id,
+                "item_code": material.material_code,
+                "material_description": material.description,
+                "quantity": 4, "project_no": owner_project.project_no,
+                "discipline": "Piping", "status": approval,
+            }, owner.company_name, owner.id)
+            mr.status = ApprovalStatus(approval)
+            mr.quality_status = qc
+            db.session.add(mr)
+            db.session.flush()
+            return mr
+
+        pending_mr = make_mr("MR-PSG-1", buyer, project, "pending", "passed")
+        failed_qc_mr = make_mr("MR-PSG-2", buyer, project, "approved", "failed")
+        valid_mr = make_mr("MR-PSG-3", buyer, project, "approved", "passed")
+        foreign_mr = make_mr("MR-PSG-4", other, other_project, "approved", "passed")
+        ids = {
+            "project": project.id,
+            "other_project": other_project.id,
+            "pending": pending_mr.id,
+            "failed_qc": failed_qc_mr.id,
+            "valid": valid_mr.id,
+            "foreign": foreign_mr.id,
+        }
+        db.session.commit()
+    return buyer, supplier, ids
+
+
+def test_po_server_side_gate_rejects_forged_mr_and_project_choices(client, app, monkeypatch):
+    from forms.material_forms import PurchaseOrderForm
+
+    buyer, supplier, ids = _po_gate_fixture(app)
+    # Bypass WTForms choice validation deliberately: the route must re-authorize IDs.
+    monkeypatch.setattr(PurchaseOrderForm, "validate_on_submit", lambda self: True)
+    _authenticate_session(client, buyer)
+    base = {
+        "project_id": str(ids["project"]),
+        "supplier_id": str(supplier.id),
+        "total_price": "4000",
+    }
+    for mr_id, order_no in (
+        (ids["pending"], "PO-PSG-1"),
+        (ids["failed_qc"], "PO-PSG-2"),
+        (ids["foreign"], "PO-PSG-3"),
+    ):
+        response = client.post(
+            "/purchase_order/create_purchase_order",
+            data={**base, "order_no": order_no, "material_requisition_id": str(mr_id)},
+        )
+        assert response.status_code == 400
+    mismatch = client.post(
+        "/purchase_order/create_purchase_order",
+        data={
+            **base, "order_no": "PO-PSG-4",
+            "project_id": str(ids["other_project"]),
+            "material_requisition_id": str(ids["valid"]),
+        },
+    )
+    assert mismatch.status_code == 400
+    with app.app_context():
+        assert PurchaseOrder.query.filter_by(company_name=buyer.company_name).count() == 0
+
+
+def test_po_and_item_roll_back_together_if_audit_recording_fails(client, app, monkeypatch):
+    from forms.material_forms import PurchaseOrderForm
+
+    buyer, supplier, ids = _po_gate_fixture(app, company="PO Atomic Gate EPC")
+    monkeypatch.setattr(PurchaseOrderForm, "validate_on_submit", lambda self: True)
+
+    def fail_audit(**_kwargs):
+        raise RuntimeError("simulated audit persistence failure")
+
+    monkeypatch.setattr("blueprints.purchase_order.record_domain_event", fail_audit)
+    _authenticate_session(client, buyer)
+    response = client.post(
+        "/purchase_order/create_purchase_order",
+        data={
+            "order_no": "PO-ATOMIC-1",
+            "project_id": str(ids["project"]),
+            "supplier_id": str(supplier.id),
+            "material_requisition_id": str(ids["valid"]),
+            "total_price": "4000",
+        },
+    )
+    assert response.status_code == 500
+    with app.app_context():
+        assert PurchaseOrder.query.filter_by(company_name=buyer.company_name).count() == 0
+        assert PurchaseOrderItem.query.count() == 0
