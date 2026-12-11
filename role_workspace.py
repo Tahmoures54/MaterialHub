@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, abort, request
 from flask_login import current_user, login_required
+from datetime import date, datetime, time, timedelta
 from models import ApprovalStatus, CompanyRegistry, Delivery, DeliveryStatus, InspectionStatus, MaterialRequisition, QualityControl, User, DomainAuditEvent, Tender, TenderStatus, PurchaseOrder, PurchaseOrderStatus, GoodsReceiptLine, WarehouseInventory
 from utils import tenant_query
 
@@ -339,29 +340,69 @@ def my_workspace():
 @role_workspace_bp.get("/audit-log")
 @login_required
 def audit_log():
-    """Read-only, tenant-scoped audit history for the Company Admin."""
+    """Read-only, filterable and paginated audit history for the Company Admin."""
     if not getattr(current_user, "is_company_admin", False):
         abort(403)
+
     try:
-        limit = min(max(int(request.args.get("limit", 100)), 1), 200)
+        page = max(int(request.args.get("page", 1)), 1)
+        per_page = min(max(int(request.args.get("per_page", 25)), 10), 100)
+        actor_id = int(request.args["actor_user_id"]) if request.args.get("actor_user_id") else None
     except (TypeError, ValueError):
-        limit = 100
-    events = (
-        tenant_query(DomainAuditEvent)
-        .order_by(DomainAuditEvent.created_at.desc(), DomainAuditEvent.id.desc())
-        .limit(limit)
-        .all()
-    )
+        abort(400)
+
+    action = (request.args.get("action") or "").strip()[:100]
+    entity_type = (request.args.get("entity_type") or "").strip()[:80]
+    from_value = (request.args.get("from_date") or "").strip()
+    to_value = (request.args.get("to_date") or "").strip()
+
+    query = tenant_query(DomainAuditEvent)
+    if actor_id is not None:
+        # Reject unknown/cross-tenant actors without disclosing whether they exist.
+        actor = tenant_query(User).filter_by(id=actor_id).first()
+        if not actor:
+            query = query.filter(DomainAuditEvent.id == -1)
+        else:
+            query = query.filter(DomainAuditEvent.actor_user_id == actor_id)
+    if action:
+        query = query.filter(DomainAuditEvent.action == action)
+    if entity_type:
+        query = query.filter(DomainAuditEvent.entity_type == entity_type)
+    try:
+        if from_value:
+            start_date = date.fromisoformat(from_value)
+            query = query.filter(DomainAuditEvent.created_at >= datetime.combine(start_date, time.min))
+        if to_value:
+            end_date = date.fromisoformat(to_value) + timedelta(days=1)
+            query = query.filter(DomainAuditEvent.created_at < datetime.combine(end_date, time.min))
+    except ValueError:
+        abort(400)
+
+    pagination = query.order_by(
+        DomainAuditEvent.created_at.desc(), DomainAuditEvent.id.desc()
+    ).paginate(page=page, per_page=per_page, error_out=False)
+    events = pagination.items
     actor_ids = {row.actor_user_id for row in events if row.actor_user_id is not None}
     actors = {
         user.id: user.full_name
         for user in tenant_query(User).filter(User.id.in_(actor_ids)).all()
     } if actor_ids else {}
+    audit_users = tenant_query(User).order_by(User.full_name.asc()).all()
+    filters = {
+        "actor_user_id": actor_id or "",
+        "action": action,
+        "entity_type": entity_type,
+        "from_date": from_value,
+        "to_date": to_value,
+    }
     return render_template(
         "dashboard/audit_log.html",
         audit_events=events,
         audit_actors=actors,
-        audit_limit=limit,
+        audit_users=audit_users,
+        audit_pagination=pagination,
+        audit_limit=per_page,
+        audit_filters=filters,
     )
 
 
