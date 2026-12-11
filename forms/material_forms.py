@@ -50,7 +50,7 @@ class QualityControlForm(FlaskForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.order_id.choices = [(p.id, p.order_no) for p in PurchaseOrder.query.all()]
+        self.order_id.choices = [(p.id, p.order_no) for p in tenant_query(PurchaseOrder).filter(PurchaseOrder.status == PurchaseOrderStatus.issued).order_by(PurchaseOrder.created_at.desc()).all()]
 
 class DeliveryForm(FlaskForm):
     order_id = SelectField("Purchase Order", coerce=int, validators=[DataRequired()])
