@@ -403,7 +403,7 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
     # Stage 5 — Logistics creates a delivery through the public API.
     _authenticate_session(client, delivery_user)
     csrf = _csrf(client, app)
-    delivery_response = client.post("/api/deliveries", json={
+    delivery_response = client.post("/delivery/api/deliveries", json={
         "csrf_token": csrf,
         "order_id": po_id,
         "status": "delivered",
