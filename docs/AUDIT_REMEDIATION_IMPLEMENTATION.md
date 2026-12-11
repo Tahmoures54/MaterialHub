@@ -97,8 +97,6 @@ The following fixes had already been made on the source branch and were carried 
 14. `scripts/vercel_migrate.py`
 15. `services/audit.py`
 16. `templates/dashboard/audit_log.html`
-16. `templates/dashboard/audit_log.html`
-17. `tests/test_audit_log.py`
 17. `templates/procurement/purchase_order.html`
 18. `tests/test_audit_log.py`
 19. `tests/test_inbound_e2e.py`
