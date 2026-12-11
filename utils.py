@@ -98,7 +98,7 @@ def require_same_tenant(record, *, allow_admin: bool = False):
 # Supplier performance / OTIF
 # ---------------------------------------------------------------------------
 
-def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_company_id=None, sla_days=30, persist=True):
+def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_company_id=None, sla_days=30, persist=True, include_identity=True):
     """Compute On-Time In-Full and quality metrics for a supplier.
 
     OTIF definition (practical):
@@ -110,6 +110,12 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
     - OTIF% = on_time_orders / evaluated_orders * 100
 
     When *persist* is True, upserts ``SupplierScore`` for the current month.
+
+    When *include_identity* is True (default), the returned dict includes
+    ``supplier_name`` and ``company_name`` from the supplier's User record.
+    Callers that only need the numeric score should pass
+    ``include_identity=False`` to avoid exposing supplier identity fields
+    to buyers who do not need them.
 
     Returns a dict with otif_score, quality_score, overall_score, counts.
     """
@@ -250,10 +256,8 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
         except Exception:
             db.session.rollback()
 
-    return {
+    result = {
         'supplier_id': supplier_id,
-        'supplier_name': getattr(supplier, 'full_name', None) or getattr(supplier, 'company_name', None),
-        'company_name': supplier.company_name,
         'otif_score': otif,
         'quality_score': quality,
         'overall_score': overall,
@@ -265,6 +269,10 @@ def compute_supplier_performance(supplier_id, *, buyer_company=None, buyer_compa
         'sla_days': sla_days,
         'orders': detail_rows[:50],
     }
+    if include_identity:
+        result['supplier_name'] = getattr(supplier, 'full_name', None) or getattr(supplier, 'company_name', None)
+        result['company_name'] = supplier.company_name
+    return result
 
 
 def generate_document_number(prefix: str, last_number: int = 0) -> str:
