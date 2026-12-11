@@ -1,114 +1,129 @@
 # Audit Remediation Integration — Implementation and Acceptance Report
 
-**Status: BLOCKED — review and integration branch prepared; feature code is not yet accepted or merged.**  
+**Status: BLOCKED — source branch contains substantial remediation, but cannot yet be safely integrated or merged.**  
 **Review date:** 2026-12-11  
 **Target:** `main`  
 **Source candidate:** `audit/remediation-20261210`  
-**Integration branch:** `feature/audit-remediation-integration`
+**Assessment branch:** `feature/audit-remediation-integration`  
+**Integration PR:** [#60](https://github.com/Tahmoures54/MaterialHub/pull/60) (Draft; GitHub reports mergeable=false)
 
 ## Baseline and Git state
 
 - Initial `main` SHA: `ad69e965da3579eaee0acf60949af5c2c7446de2`.
 - Source branch SHA reviewed: `636cbc7572024bb58a36be4ffaa913a9d8c107d5`.
-- Source branch divergence at review: 65 commits ahead, 10 behind; merge base `48d0aa42b1e4bece668a5ea26b81be092119b5b9`.
-- Existing PR #47 is closed, unmerged, and reports `mergeable=false`; it is not a safe integration mechanism.
-- Only `main` and `audit/remediation-20261210` existed before this task. The integration branch was created from `main`.
-- The last green CI run visible on the reviewed main SHA is run #893: https://github.com/Tahmoures54/MaterialHub/actions/runs/48752453288.
-- No GitHub Actions run exists for source SHA `636cbc7572024bb58a36be4ffaa913a9d8c107d5`. Its only reported status is a successful Vercel check, which is not a substitute for CI.
+- Source branch divergence: 65 commits ahead, 10 behind; merge base `48d0aa42b1e4bece668a5ea26b81be092119b5b9`.
+- Original PR #47 is closed and unmerged. Its final comments document several reconciliations already made on the source branch.
+- PR #55 is already merged but covers architecture docs, delivery prediction, and pilot onboarding; it is not the audit-remediation integration.
+- PR #60 was opened from the source branch to current `main` as a Draft to use GitHub's suggested PR workflow. GitHub currently reports `mergeable=false`.
+- The separate assessment branch `feature/audit-remediation-integration` is one documentation-only commit ahead of `main`; it is not the feature integration branch.
+- Last green CI evidence visible for the earlier main SHA is run #893: https://github.com/Tahmoures54/MaterialHub/actions/runs/48752453288. This does not validate the source branch.
+- No GitHub Actions workflow run is present for source SHA `636cbc7572024bb58a36be4ffaa913a9d8c107d5`. The Vercel status is not CI evidence.
 
-## Review findings
+## What the source branch already implements
 
-The source branch contains useful implementation work, but it is not safe to transplant wholesale.
+The source branch contains meaningful work and should remain the implementation candidate rather than be discarded:
 
-### A. Purchase Order security
+- PO creation checks tenant-scoped MR ownership, approval, pre-purchase QC state and project consistency; PO and PO item are committed together.
+- Tender award rechecks the MR approval/QC/project gate.
+- Source PR review confirms supplier-account validation is present; the final acceptance suite must still exercise invalid, unauthorized and cross-tenant supplier/bid identifiers at both PO creation and Tender award.
+- Audit model/service, PostgreSQL append-only trigger, read-only Company Admin page, and audit tests exist.
+- Material/MR/QC/PO/receiving/warehouse changes and an expanded public-route lifecycle test exist.
+- Supplier performance batches Delivery queries and attributes QC through supplier-linked POs.
+- Warehouse JSON/CSV exports use streaming and OPI calculations use SQL aggregation.
+- Workspace queue cards and role-visibility tests exist.
+- Legacy PO page API calls were replaced with a server-rendered register/tender workflow.
 
-**Partial; not accepted.** The source validates that the MR is tenant-scoped, approved, QC-cleared, and associated with the selected project, and flushes the PO before adding its item in the same SQLAlchemy transaction. However, supplier validation is a global `User.query` lookup by ID and supplier role. It does not establish that the supplier is an eligible/authorized supplier for the buyer's company or the relevant tender/sourcing scope. This must be resolved before accepting the PO path. Tests must cover cross-tenant supplier identifiers and rollback of the header/item pair.
+## Confirmed reconciliation already completed on source branch
 
-### B. Tender award
+PR #47 comments explicitly record these fixes at source head `636cbc7572024bb58a36be4ffaa913a9d8c107d5`:
 
-**Partial; not accepted.** The source rechecks MR tenant, approval, QC and project at award time. The reviewed award path does not independently prove that the winning bid's supplier is valid and eligible for the tender/company, and the bid lookup is not visibly tenant-scoped. Add authorization at award time and tests for forged bid/supplier IDs and cross-company tender references.
+1. Audit migration was renumbered to `20261210_0026`, chained after main's `20261210_0025`.
+2. `scripts/vercel_migrate.py` and CI migration assertions were updated to expect `20261210_0026`.
+3. `company_id=current_user.company_id` was added to direct and tender-award PO headers, Tender creation, and both PurchaseOrderItem creation paths.
+4. The PostgreSQL audit trigger was adjusted for referential `ON DELETE SET NULL` updates while retaining append-only payload protection.
 
-### C. Audit Trail
+These are not outstanding implementation tasks and must not be reverted or duplicated.
 
-**Schema/service/UI present in source; coverage and portability incomplete.**
+## Remaining blockers and acceptance work
 
-- Source adds `DomainAuditEvent`, `services/audit.py`, a PostgreSQL append-only trigger and an Audit Trail page.
-- Source service records only explicitly supplied snapshots; no central recursive redaction/scrubbing policy was found in the reviewed service. Callers must not be trusted to remember every secret-bearing field. Add allowlisted snapshots or centralized redaction and tests for passwords, tokens, API keys and secrets.
-- Source PR description itself lists missing event coverage for MR import, delivery, warehouse issue and disposition. Receiving QC and all delivery/warehouse mutation paths also need a call-site inventory.
-- PostgreSQL has a database trigger; equivalent database-level immutability is not established for other supported dialects. Document the exact guarantee per dialect and test ORM bypass/raw SQL behavior where supported.
-- Review whether FK-driven `SET NULL` updates are acceptable for immutable event metadata, and ensure the tenant identity remains durable if a CompanyRegistry row is deleted.
-- Audit filters, pagination, role permissions and tenant isolation require dedicated tests, including a user who is not a Company Admin and a company administrator from another tenant.
+### A. PO and Tender authorization
 
-### D. Audit dashboard
+The primary server-side gate exists. The earlier PR review identified a quality gap: existing negative tests can be rejected by WTForms choice filtering without proving the server-side re-authorization. Add tests that bypass/forge form choice values and assert that unapproved MRs, failed-QC MRs, cross-company MR/project/supplier identifiers, and invalid tender bids are rejected server-side. Verify transaction rollback leaves neither PO header nor item after any failure.
 
-**Partial; not accepted.** A template and route exist in the source. Acceptance still requires tests for every filter (actor, action, date range, entity type), pagination boundaries, role/permission checks and tenant isolation. Ensure the UI does not expose email addresses or sensitive before/after payload fields to unauthorized viewers.
+### B. Audit Trail coverage and hardening
 
-### E. Seven-stage lifecycle
+The source includes the model, service, PostgreSQL trigger, UI and baseline tests. Remaining work:
+- add events for MR CSV import, Delivery creation, Warehouse Issue and Disposition changes;
+- inventory all receiving-QC and delivery/warehouse mutation paths for missing audit calls;
+- centrally redact/allowlist snapshot fields so callers cannot accidentally persist passwords, tokens, API keys or secrets;
+- test ORM and raw SQL UPDATE/DELETE rejection on PostgreSQL;
+- document the exact immutability guarantee on each supported non-PostgreSQL dialect;
+- test Company Admin permission, unauthorized user denial, tenant isolation, filters and pagination.
 
-**Partial; not accepted.** The source expands inbound tests, but the existing test structure still creates key records directly through ORM fixtures/setup and does not yet prove every stage through the intended public API/UI. The required PostgreSQL E2E must cover material creation, MR creation/approval, technical review/pre-purchase QC, tender/PO creation and release, delivery creation, packing list, goods receipt, receiving QC, inventory posting and warehouse issue. Verify idempotency, cross-tenant foreign keys, quantities, and stock availability.
+### C. Seven-stage lifecycle
 
-### F. Supplier performance
+The source E2E exercises public routes for Material, MR, pre-purchase QC, approval, PO, receipt QC and warehouse issue. The PR's remaining-gates section explicitly calls for making Delivery creation and PO release API-driven in the full seven-stage E2E and running it against PostgreSQL. Add those steps and assert tenant/project/MR/PO linkage, quantities, idempotency, stock and audit records.
 
-**Candidate improvement present.** Source adds supplier-performance tests and changes query/attribution logic. Run the tests on the integration branch and verify query count/statement count plus correct QC attribution for multiple supplier POs and tenants before acceptance.
+### D. Supplier performance
 
-### G. Warehouse exports and OPI
+The N+1 batching and supplier QC attribution improvements are present. Still run correctness tests with multiple POs, suppliers and tenants, and add a query-count assertion demonstrating bounded query growth.
 
-**Candidate improvement present.** Source changes JSON/CSV inventory output and OPI aggregation. Validate bounded memory/streaming behavior, CSV formula injection, tenant/project/warehouse filters, content types, and output correctness on large fixtures.
+### E. Warehouse exports and OPI
 
-### H. Role dashboards
+Streaming and SQL aggregation improvements are present. Verify large-result memory behavior, mid-stream serialization failure handling (the original review noted the generator can fail after the response starts), CSV formula injection, tenant/project/warehouse filters, and exact JSON/CSV content.
 
-**Partial; not accepted.** Source adds role queue cards and tests, but the required role matrix includes Engineering, Purchasing/Procurement, QC, Warehouse, Logistics and Company Admin. Verify every queue is permission-driven, tenant-scoped, and backed by the correct operational status/count. Do not infer access from a display role label alone.
+### F. Role dashboards
 
-### I. Purchase Order UI
+Source adds role-scoped pending MR, pre-purchase QC and delayed-delivery cards, while quality users retain their inspection queue. Acceptance must verify the full requested matrix: Engineering, Purchasing/Procurement, QC, Warehouse, Logistics and Company Admin. Any missing queue must be implemented; each count and card must be permission-based and tenant-scoped.
 
-**Regression risk.** The source replaces a large legacy template and removes substantial code. The PR description says broken unregistered endpoints were removed, but the replacement must be compared against the current `main` user-visible workflows. Do not accept the large deletion until every existing PO, tender, bid, export, search, modal, and mobile workflow has an explicit replacement test.
+### G. Purchase Order UI
 
-### J. Migrations and database integrity
+The source replaces broken legacy API calls with a bounded server-rendered register/tender workflow, but the template diff removes 594 lines. Compare against current main's workflows and add route/template tests for existing PO listing, create, tender, bid decisions, exports, search, and mobile behavior before accepting the replacement.
 
-**Not accepted pending PostgreSQL verification.**
+### H. Migration, CI and current-main conflicts
 
-- Source adds revision `20261210_0026` after `20261210_0025`.
-- The source drift report lists legacy schema mismatches across many existing tables. Do not generate a blanket autogenerate migration from that report.
-- Validate fresh install, upgrade from the actual prior supported revision, rerun/failure recovery, backfill row counts, foreign keys, indexes, and final Alembic head on PostgreSQL.
-- No live Production database revision was queried. Production migration must remain an operator-approved action; no production migration was run as part of this review.
+The migration revision collision and PO/Tender child-company stamping were fixed on the source branch. The remaining issue is integration with the newer current main: PR #47's final comment names overlapping changes in `quality_control.py`, `warehouse.py`, `utils.py`, `workspace_hub.html` and CI that still require three-way reconciliation. GitHub confirms the source PR is currently not mergeable. Resolve those conflicts against the actual current-main versions without overwriting main-only fixes, then run PostgreSQL fresh-install and upgrade tests, verify Alembic head, and test the production migration runner with a non-production database.
 
-### K. CI and production migration runner
+### I. Legacy schema drift and Production
 
-**Not accepted.** The last successful run is on an earlier main SHA, not the source branch head. The source SHA has no GitHub Actions run. Validate that CI runs all new tests against PostgreSQL, that the migration runner expects the exact Alembic head, and that logs do not reveal connection strings or secrets.
+Do not create a blanket migration from `MIGRATION_DRIFT_REPORT.md`. Reconcile each drift item against intended model semantics and an authorized, sanitized schema snapshot. No live Production revision was queried and no Production migration was run. Production migration remains an operator-approved step.
 
 ## Acceptance matrix
 
-| Capability | Source branch evidence | Acceptance required | Current result |
+| Capability | Source status | Required acceptance evidence | Result |
 |---|---|---|---|
-| A. PO security | PO route validation and transaction | Authorized supplier scope, tenant attacks, atomic rollback tests | BLOCKED |
-| B. Tender award | MR/QC/project recheck | Tenant-scoped bid and supplier eligibility at award | BLOCKED |
-| C. Audit event store | Model, service, migration, PostgreSQL trigger | Full coverage, redaction, immutability tests on supported DBs | PARTIAL |
-| D. Audit UI | Route and template | Filters, pagination, permission and tenant tests | PARTIAL |
-| E. Seven-stage lifecycle | Expanded inbound E2E | Full public-route E2E on PostgreSQL | BLOCKED |
-| F. Supplier performance | Query changes and tests | Correctness and query-count evidence | NOT RUN |
-| G. Warehouse/OPI | Streaming and SQL aggregation changes | Large-data, security and filter tests | NOT RUN |
-| H. Role dashboards | Workspace changes and tests | Full six-role permission/tenant matrix | PARTIAL |
-| I. PO UI | Replacement template | Regression parity and responsive UI tests | BLOCKED |
-| J. Migrations | Revisions 0025/0026 and drift report | PostgreSQL fresh/upgrade/rerun tests and operator review | BLOCKED |
-| K. CI/runner | Workflow and runner changes | Green CI on final integration SHA | BLOCKED |
+| PO security | Gate implemented | Server-side bypass/forged-ID negative tests; atomic rollback | PARTIAL |
+| Tender award | Rechecks MR gate | Cross-tenant tender/bid/supplier negative tests | PARTIAL |
+| Audit event store | Model/service/trigger present | Missing event coverage, redaction, raw SQL immutability tests | PARTIAL |
+| Audit UI | Read-only page present | Filter, pagination, permission and tenant tests | PARTIAL |
+| Seven-stage lifecycle | Public-route E2E partial | API-driven PO release + Delivery + PostgreSQL E2E | BLOCKED |
+| Supplier performance | N+1 and QC attribution fix present | Correctness + query-count test run | NOT VERIFIED |
+| Warehouse/OPI | Streaming and SQL aggregation present | Large-data, mid-stream, injection and tenant-filter tests | NOT VERIFIED |
+| Role dashboards | Several role queues present | Complete six-role matrix + tenant/permission tests | PARTIAL |
+| PO UI | Legacy endpoint calls replaced | Regression parity and responsive UI acceptance | PARTIAL |
+| Migrations | 0025/0026 chain reconciled on source | Three-way integration + PostgreSQL fresh/upgrade/rerun tests | BLOCKED |
+| CI/runner | Revision assertions updated on source | Green Actions on final integration SHA | BLOCKED |
 
 ## Product decisions intentionally not made
 
-1. **In-process QC:** no schema or workflow policy change should be made until the product owner decides whether this is configurable per material/material family or mandatory by default.
-2. **Company Admin onboarding:** define the required sequence for company registration, team setup, invitations, role assignment and first engineering action before declaring onboarding complete.
-3. **Legacy schema drift:** reconcile each reported mismatch against the intended model and a sanitized Production schema snapshot; no blanket migration.
-4. **Production revision:** requires an authorized operator to verify the live revision and deployment configuration. Do not guess or mutate Production.
+1. **In-process QC:** decide whether the policy is configurable per material/material family or mandatory by default before changing schema/workflow behavior.
+2. **Company Admin onboarding:** define company registration, team setup, invitations, role assignment and first engineering action.
+3. **Legacy schema drift:** reconcile against intended schema and authorized sanitized Production evidence.
+4. **Production revision:** must be checked by an authorized operator; do not infer or mutate it.
 
 ## Test and build execution record
 
-No dependency installation, lint, type check, unit test, integration test, PostgreSQL migration test, lifecycle E2E, production build or security scan was executed by this review session. GitHub connector inspection can read repository state and workflow metadata but does not provide a local application runtime or PostgreSQL service. The previous CI run #893 is evidence for its own SHA only; it does not validate this candidate.
+- No local dependency installation, lint, type-check, unit test, integration test, PostgreSQL migration test, lifecycle E2E, production build or security scan was executed in this session.
+- No GitHub Actions run exists for source SHA `636cbc7572024bb58a36be4ffaa913a9d8c107d5`.
+- The Vercel Preview status on that source SHA was successful, but it is not a substitute for CI or PostgreSQL acceptance.
+- PR #60 is Draft and GitHub currently reports `mergeable=false`.
 
-## Changed files in this integration branch
+## Assessment branch contents
 
-At the time this report was prepared, no application source files have been transplanted or changed. This report is the integration assessment. Feature implementation must be performed in small, reviewable changes from this main-based branch, with test evidence attached to the exact resulting SHA.
+Only this report has been committed to `feature/audit-remediation-integration`; no application source has been transplanted there. The actual feature candidate is PR #60 from `audit/remediation-20261210`.
 
 ## Release decision
 
-**DO NOT MERGE. DO NOT RUN PRODUCTION MIGRATIONS.**
+**BLOCKED — DO NOT MERGE PR #60 AND DO NOT RUN PRODUCTION MIGRATIONS YET.**
 
-The integration is complete only when each blocked/partial matrix row has implementation and passing acceptance tests on the same final branch SHA, the PR is mergeable, required CI checks are green, and the post-merge main CI is green. No force-push or production data reset is permitted.
+Next work is to reconcile the named overlapping files with current main, close the acceptance gaps above, run full PostgreSQL-backed CI on the final PR head, and verify the post-merge main SHA. No force-push, reset or production data mutation is permitted.
