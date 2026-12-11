@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Company Audit Trail | MaterialHub{% endblock %}
+{% block content %}
+<main class="container py-4" style="max-width:1200px">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+      <p class="text-uppercase small fw-bold text-success mb-1">Company governance</p>
+      <h1 class="h3 mb-1">Audit Trail</h1>
+      <p class="text-muted mb-0">Latest {{ audit_limit }} recorded material, approval, procurement and QC events for {{ current_user.company_name }}.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('role_workspace.my_workspace') }}">Back to workspace</a>
+  </div>
+  <div class="table-responsive bg-body rounded border">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Time (UTC)</th><th>Action</th><th>Record</th><th>Actor</th><th>Change details</th></tr></thead>
+      <tbody>
+      {% for item in audit_events %}
+        <tr>
+          <td class="text-nowrap">{{ item.created_at.strftime('%Y-%m-%d %H:%M:%S') if item.created_at else '—' }}</td>
+          <td><span class="badge text-bg-light">{{ item.action }}</span></td>
+          <td><strong>{{ item.entity_type }}</strong><div class="small text-muted">#{{ item.entity_id }}</div></td>
+          <td>{{ audit_actors.get(item.actor_user_id, 'Former / unavailable user') }}</td>
+          <td><details><summary class="small">View recorded change</summary>
+            {% if item.before_data %}<div class="small fw-semibold mt-2">Before</div><pre class="small text-wrap mb-2">{{ item.before_data }}</pre>{% endif %}
+            {% if item.after_data %}<div class="small fw-semibold">After</div><pre class="small text-wrap mb-0">{{ item.after_data }}</pre>{% endif %}
+          </details></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-5">No audit events have been recorded yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-muted mt-3 mb-0">This view is read-only. Audit events are append-only and are not editable from the application.</p>
+</main>
+{% endblock %}
