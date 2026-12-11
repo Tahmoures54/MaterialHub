@@ -111,6 +111,16 @@ The following fixes had already been made on the source branch and were carried 
 22. `tests/test_workspace_hub.py`
 23. `templates/dashboard/workspace_hub.html`
 24. `utils.py`
+25. `MIGRATION_DRIFT_REPORT.md`
+
+## Legacy schema drift review
+
+The source branch's `MIGRATION_DRIFT_REPORT.md` was located and preserved at the repository root. It records a PostgreSQL 16 CI schema observation at Alembic revision `20261210_0025`. The report explicitly says the new audit-event table was not itself drifted, but lists legacy mismatches in:
+
+- `account_recovery_token`, `delivery`, `goods_receipt`, `material_master`, `material_receipt`, `material_requisition`, `material_trace`, `osd_report`, `packing_list`, `project`, `purchase_order`, `quality_control`, `rfq`, `supplier_invoice`, `tender`, `warehouse_inventory`, and `warehouse_transaction`.
+- Difference types include nullable mismatches, VARCHAR-vs-Enum storage, unique constraint/index representation, missing/extra indexes, FK definition/name differences, and FK dependency cycles among `company_registry`, `project`, and `user`.
+
+**Decision:** no blanket autogenerate migration was created. The report is a CI schema snapshot, not proof of the live Production schema. Each difference must be classified against intended behavior and a sanitized Production schema snapshot before explicit forward-only migrations are authored. Strict drift checking should be re-enabled only after the baseline is reconciled.
 
 ## Product decisions intentionally not made
 
