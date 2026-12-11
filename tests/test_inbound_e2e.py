@@ -532,7 +532,7 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
     assert restored.get_json()["inventory"]["quarantine_qty"] == 0
 
     # Resolve the generated OS&D disposition through its public endpoint.
-    _authenticate_session(client, quality)
+    _authenticate_session(client, warehouse)
     csrf = _csrf(client, app)
     disposition_response = client.patch(
         f"/warehouse/api/osd-reports/{gr_payload['osd']['id']}",
@@ -664,10 +664,10 @@ def _po_gate_fixture(app, company="PO Server Gate EPC"):
             db.session.flush()
             return mr
 
-        pending_mr = make_mr("MR-PSG-1", buyer, project, "pending", "passed")
-        failed_qc_mr = make_mr("MR-PSG-2", buyer, project, "approved", "failed")
-        valid_mr = make_mr("MR-PSG-3", buyer, project, "approved", "passed")
-        foreign_mr = make_mr("MR-PSG-4", other, other_project, "approved", "passed")
+        pending_mr = make_mr("MR-9101", buyer, project, "pending", "passed")
+        failed_qc_mr = make_mr("MR-9102", buyer, project, "approved", "failed")
+        valid_mr = make_mr("MR-9103", buyer, project, "approved", "passed")
+        foreign_mr = make_mr("MR-9104", other, other_project, "approved", "passed")
         ids = {
             "project": project.id,
             "other_project": other_project.id,
