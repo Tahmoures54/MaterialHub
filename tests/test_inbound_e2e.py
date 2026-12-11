@@ -96,6 +96,7 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
         db.session.flush()
 
         item = PurchaseOrderItem(
+            company_id=buyer.company_id,
             purchase_order_id=po.id,
             material_requisition_id=mr.id,
             material_id=material.id,
