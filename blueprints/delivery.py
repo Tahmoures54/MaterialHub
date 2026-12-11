@@ -115,16 +115,32 @@ def api_create_delivery():
         elif status == DeliveryStatus.delivered:
             from datetime import date
             delivered_date = date.today()
+        remarks = str(data.get("remarks") or "")[:2000] or None
+        requested_delivery_id = str(data.get("delivery_id") or "").strip()
+        if requested_delivery_id:
+            suffix = requested_delivery_id[4:] if requested_delivery_id.startswith("DLV-") else ""
+            if len(suffix) < 4 or not suffix.isdigit():
+                return {"error": "Delivery ID must use DLV- followed by at least four digits"}, 400
+            existing = tenant_query(Delivery).filter_by(delivery_id=requested_delivery_id).first()
+            if existing:
+                if (
+                    existing.order_id == po.id
+                    and existing.status == status
+                    and existing.delivered_date == delivered_date
+                    and existing.remarks == remarks
+                ):
+                    return {"delivery": existing.to_dict(), "idempotent": True}, 200
+                return {"error": "Delivery ID already exists with different data"}, 409
         item = tenant_query(PurchaseOrderItem).filter_by(purchase_order_id=po.id).first()
         delivery = Delivery(
             company_id=current_user.company_id,
             order_id=po.id,
             material_id=item.material_id if item else None,
             user_id=current_user.id,
-            delivery_id=generate_next_delivery_id(current_user.company_name),
+            delivery_id=requested_delivery_id or generate_next_delivery_id(current_user.company_name),
             status=status,
             delivered_date=delivered_date,
-            remarks=str(data.get("remarks") or "")[:2000] or None,
+            remarks=remarks,
             company_name=current_user.company_name,
         )
         db.session.add(delivery)
