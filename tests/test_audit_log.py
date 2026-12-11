@@ -62,3 +62,19 @@ def test_domain_audit_event_rejects_orm_mutation_and_deletion(app):
             assert False, "ORM delete should be rejected"
         except ValueError:
             db.session.rollback()
+
+
+
+def test_audit_snapshot_redacts_secret_fields():
+    from services.audit import _serialize_snapshot
+
+    payload = {
+        "material_code": "MAT-1",
+        "api_token": "must-not-persist",
+        "nested": {"password": "also-secret", "description": "visible"},
+    }
+    serialized = _serialize_snapshot(payload)
+    assert "must-not-persist" not in serialized
+    assert "also-secret" not in serialized
+    assert "[REDACTED]" in serialized
+    assert "MAT-1" in serialized
