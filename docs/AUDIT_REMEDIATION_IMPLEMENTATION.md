@@ -77,7 +77,7 @@ The following fixes had already been made on the source branch and were carried 
 - **Run #903:** Ruff, Mypy and shell syntax checks passed. Pytest reported 161 passed and one failure: the new Delivery API test used `/api/deliveries` without the registered `/delivery` blueprint prefix. The test now uses `/delivery/api/deliveries`.
 - **Run #906:** started on an intermediate SHA before the Delivery URL correction; not final acceptance evidence.
 - **Run #907:** failed before the route-prefix correction was included; this failure was fixed.
-- **Run #921:** Ruff, Mypy and shell checks passed. Pytest reported 162 passed and 6 failures, all caused by comparing a string-backed receiving-inspection column to an Enum object in the newly added Warehouse queue. The filter now compares against `InspectionStatus.pending.value`; the role queue test is retained and a fresh run is required.
+- **Run #921:** Ruff, Mypy and shell checks passed. Pytest reported 162 passed and 6 failures, all caused by comparing a string-backed receiving-inspection column to an Enum object in the newly added Warehouse queue. The filter now compares against `InspectionStatus.pending.value`; cross-tenant Tender and invalid supplier-role tests, Audit filters/pagination tests, and Warehouse export tests have since been added. A fresh run on the updated head is required.
 - PostgreSQL integration, audit-trigger SQL test, Bandit, pip-audit and Docker/Trivy results are not yet accepted until the latest run completes successfully.
 
 ## Files changed on the integration branch
