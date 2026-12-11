@@ -43,8 +43,8 @@ class CheckResult:
 class SmokeReport:
     target_url: str
     timestamp: str
-    results: list = field(default_factory(list)
-    
+    results: list = field(default_factory=list)
+
     @property
     def passed_count(self):
         return sum(1 for r in self.results if r.passed)
@@ -233,7 +233,7 @@ def check_redirects(base_url: str) -> list:
             if expected_location_fragment:
                 location_ok = expected_location_fragment in location
             passed = code_ok and location_ok
-            details = f"HTTP {resp.status_code} → {location[:60]}"
+            details = f"HTTP {resp.status_code} -> {location[:60]}"
             if not code_ok:
                 details += f" (expected {expected_code})"
             if not location_ok:
@@ -268,7 +268,7 @@ def check_workspace_requires_auth(base_url: str) -> list:
         details = f"HTTP {resp.status_code}"
         if resp.status_code == 302:
             location = resp.headers.get("Location", "")
-            details += f" → {location[:60]}"
+            details += f" -> {location[:60]}"
         results.append(CheckResult(
             name="GET /workspace/ (auth required)",
             passed=passed,
@@ -351,8 +351,8 @@ def run_smoke_test(base_url: str, verbose: bool = False) -> SmokeReport:
 
         for result in results:
             report.results.append(result)
-            status = "✅ PASS" if result.passed else "❌ FAIL"
-            print(f"  {status}  {result.name}")
+            status = "PASS" if result.passed else "FAIL"
+            print(f"  [{status}]  {result.name}")
             if verbose or not result.passed:
                 if result.details:
                     print(f"          {result.details}")
@@ -363,9 +363,9 @@ def run_smoke_test(base_url: str, verbose: bool = False) -> SmokeReport:
     print(f"\n{'=' * 60}")
     print(f"SUMMARY: {report.passed_count} passed, {report.failed_count} failed")
     if report.all_passed:
-        print("✅ All checks passed — deployment is ready for go-live acceptance testing.")
+        print("All checks passed — deployment is ready for go-live acceptance testing.")
     else:
-        print("❌ Some checks failed — review the output above before proceeding.")
+        print("Some checks failed — review the output above before proceeding.")
     print(f"{'=' * 60}\n")
 
     return report
