@@ -1,0 +1,49 @@
+{# Reusable list toolbar — search bar + filter chips for any list page.
+
+   Usage:
+
+     {% include "_list_toolbar.html" with context %}
+
+   Or with custom filter chips:
+
+     {% set toolbar_search_placeholder = "Search by MR number, item code..." %}
+     {% set toolbar_filters = [
+       ("all", "All", total_count),
+       ("pending", "Pending", pending_count),
+       ("approved", "Approved", approved_count),
+       ("rejected", "Rejected", rejected_count),
+     ] %}
+     {% set toolbar_active_filter = request.args.get("status", "all") %}
+     {% include "_list_toolbar.html" %}
+
+   The search bar submits to the current URL with a ?q= parameter.
+   The filter chips link to the current URL with ?status= parameter.
+   Both work without JavaScript (progressive enhancement).
+#}
+<div class="mh-flex-between" style="margin-bottom: var(--space-4); flex-wrap: wrap; gap: var(--space-3);">
+  {# Search bar #}
+  <form method="GET" action="" class="mh-search-bar" style="flex: 1; min-width: 240px; max-width: 400px;">
+    <i class="fas fa-search" aria-hidden="true"></i>
+    <input type="text"
+           name="q"
+           value="{{ request.args.get('q', '') }}"
+           placeholder="{{ toolbar_search_placeholder | default('Search...') }}"
+           aria-label="Search">
+  </form>
+
+  {# Filter chips #}
+  {% if toolbar_filters is defined and toolbar_filters %}
+  <div class="mh-filter-chips" style="margin-bottom: 0;">
+    {% for key, label, count in toolbar_filters %}
+      {% set is_active = (toolbar_active_filter | default(request.args.get('status', 'all'))) == key %}
+      <a class="mh-chip {{ 'active' if is_active else '' }}"
+         href="?status={{ key }}{% if request.args.get('q') %}&q={{ request.args.get('q') }}{% endif %}">
+        {{ label }}
+        {% if count is defined and count is not none %}
+        <span class="count">{{ count }}</span>
+        {% endif %}
+      </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
