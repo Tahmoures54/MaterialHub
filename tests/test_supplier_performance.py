@@ -86,7 +86,7 @@ def test_supplier_performance_query_count_is_bounded_with_many_deliveries(app):
             db.session.flush()
             db.session.add(Delivery(
                 order_id=po.id, user_id=buyer.id,
-                delivery_id=f"DLV-Q-{index:04d}",
+                delivery_id=f"DLV-{9200 + index:04d}",
                 status=DeliveryStatus.delayed if index % 2 else DeliveryStatus.delivered,
                 delivered_date=date.today(), company_name=buyer_company,
             ))
