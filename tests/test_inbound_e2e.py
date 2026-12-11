@@ -411,12 +411,24 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
     delivery_response = client.post("/delivery/api/deliveries", json={
         "csrf_token": csrf,
         "order_id": po_id,
+        "delivery_id": "DLV-9901",
         "status": "delivered",
         "delivered_date": date.today().isoformat(),
         "remarks": "Public API E2E delivery",
     })
     assert delivery_response.status_code == 201, delivery_response.get_json()
     delivery_id = delivery_response.get_json()["delivery"]["id"]
+    duplicate_delivery = client.post("/delivery/api/deliveries", json={
+        "csrf_token": csrf,
+        "order_id": po_id,
+        "delivery_id": "DLV-9901",
+        "status": "delivered",
+        "delivered_date": date.today().isoformat(),
+        "remarks": "Public API E2E delivery",
+    })
+    assert duplicate_delivery.status_code == 200
+    assert duplicate_delivery.get_json()["idempotent"] is True
+    assert duplicate_delivery.get_json()["delivery"]["id"] == delivery_id
 
     _authenticate_session(client, buyer)
     csrf = _csrf(client, app)
