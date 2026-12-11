@@ -45,7 +45,7 @@ The following fixes had already been made on the source branch and were carried 
 - Added PO tests that deliberately bypass WTForms choice validation to exercise server-side authorization, plus a rollback test simulating audit persistence failure. Tender tests reject cross-tenant tender IDs and bidders without a Supplier role.
 - Added a public-route lifecycle E2E covering Material, MR, pre-purchase QC, approval, PO creation, API PO release, API Delivery creation, Packing List, Goods Receipt, receiving QC, disposition and Warehouse Issue.
 - Replaced the broken PO template's unregistered AJAX endpoints with a server-rendered tenant-scoped PO register, a validated direct-PO form and a Tender workspace link; preserved mobile responsive styling and server-side business rules.
-- Added procurement queues for open tenders and pending PO release, plus warehouse queues for pending receiving QC and available stock; all counts use tenant-scoped queries.
+- Added procurement queues for open tenders and pending PO release, plus warehouse queues for pending receiving QC and available stock; all counts use tenant-scoped queries. Added their responsive operational-queue card renderer to the Workspace Hub template.
 - Added CSV formula neutralization and project/warehouse filters to streaming inventory exports, with tests for tenant isolation and CSV/JSON output.
 
 ## Important current-main safeguards retained
@@ -109,7 +109,8 @@ The following fixes had already been made on the source branch and were carried 
 20. `tests/test_supplier_performance.py`
 21. `tests/test_warehouse_exports.py`
 22. `tests/test_workspace_hub.py`
-23. `utils.py`
+23. `templates/dashboard/workspace_hub.html`
+24. `utils.py`
 
 ## Product decisions intentionally not made
 
