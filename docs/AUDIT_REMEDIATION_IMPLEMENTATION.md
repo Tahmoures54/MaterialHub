@@ -83,7 +83,10 @@ The following fixes had already been made on the source branch and were carried 
 - **Run #906:** started on an intermediate SHA before the Delivery URL correction; not final acceptance evidence.
 - **Run #907:** failed before the route-prefix correction was included; this failure was fixed.
 - **Run #921:** Ruff, Mypy and shell checks passed. Pytest reported 162 passed and 6 failures, all caused by comparing a string-backed receiving-inspection column to an Enum object in the newly added Warehouse queue. The filter now compares against `InspectionStatus.pending.value`; cross-tenant Tender and invalid supplier-role tests, Audit filters/pagination tests, and Warehouse export tests have since been added. A fresh run on the updated head is required.
-- PostgreSQL integration, audit-trigger SQL test, Bandit, pip-audit and Docker/Trivy results are not yet accepted until the latest run completes successfully.
+- **Run #931:** Ruff, Mypy and shell checks passed. Pytest reported 169 passed and 2 failures: the Workspace Hub queue data was not rendered, and a supplier test fixture used an invalid Delivery ID. Both were corrected.
+- **Run #943:** quality passed, including Ruff, Mypy, shell validation, full SQLite pytest, Bandit and pip-audit. PostgreSQL migration to `20261210_0026`, raw SQL append-only trigger checks, TOTP concurrency, forward upgrade, backup/restore and production readiness smoke checks all passed. The PostgreSQL acceptance suite then exposed an existing FK-cycle issue in the shared test fixture: `db.drop_all()` cannot sort the `company_registry` / `project` / `user` cycle. The test fixture now resets only the isolated PostgreSQL test database using `TRUNCATE ... RESTART IDENTITY CASCADE`, preserving the migrated schema and audit trigger; SQLite behavior is unchanged.
+- **Run #944:** was started before the PostgreSQL fixture correction and is not final acceptance evidence.
+- **Next run:** must verify the PostgreSQL test-fixture correction and complete the Docker/Trivy job on the current head.
 
 ## Files changed on the integration branch
 
@@ -110,8 +113,9 @@ The following fixes had already been made on the source branch and were carried 
 21. `tests/test_warehouse_exports.py`
 22. `tests/test_workspace_hub.py`
 23. `templates/dashboard/workspace_hub.html`
-24. `utils.py`
-25. `MIGRATION_DRIFT_REPORT.md`
+24. `tests/conftest.py`
+25. `utils.py`
+26. `MIGRATION_DRIFT_REPORT.md`
 
 ## Legacy schema drift review
 
