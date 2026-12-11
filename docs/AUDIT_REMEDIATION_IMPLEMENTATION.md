@@ -128,6 +128,28 @@ The source branch's `MIGRATION_DRIFT_REPORT.md` was located and preserved at the
 
 **Decision:** no blanket autogenerate migration was created. The report is a CI schema snapshot, not proof of the live Production schema. Each difference must be classified against intended behavior and a sanitized Production schema snapshot before explicit forward-only migrations are authored. Strict drift checking should be re-enabled only after the baseline is reconciled.
 
+## Product decisions and technical consequences
+
+### In-process QC policy — not changed
+
+- **Option A: mandatory for every material.** Strongest uniform control and simplest policy to explain; increases cycle time and inspection workload for low-risk consumables and bulk materials.
+- **Option B: configurable by material or material family.** Supports risk-based inspection plans and is the most flexible; requires a governed configuration model, defaults, auditability and a test matrix for each policy combination.
+- **Option C: optional, default off.** Lowest operational friction and smallest implementation; creates inconsistent controls and makes downstream PO eligibility harder to reason about.
+- **Recommendation for product review:** Option B with a conservative default based on material family. No default or schema was silently changed.
+
+### Company Admin onboarding — not changed
+
+- **Option A: mandatory guided wizard** (company profile → team setup → invitations → role assignment → first Engineering MR). Strong activation guidance; adds onboarding gates and more UI/state handling.
+- **Option B: progressive Workspace checklist.** Lets administrators enter the product immediately and complete setup in context; smaller release risk and easier recovery for partially configured teams.
+- **Option C: unrestricted workspace entry.** Simplest implementation but leaves teams unsure how to invite users or start the first workflow.
+- **Recommendation for product review:** Option B, with an explicit first-MR call to action and visible setup completion. No onboarding gate was introduced.
+
+### Legacy schema drift — blocked on canonical schema evidence
+
+- **Option A: compare against sanitized Production schema and create explicit forward-only migrations.** Safest because it reconciles actual deployed state with intended behavior; requires authorized schema access and careful per-table review.
+- **Option B: treat the CI database as canonical and normalize all listed differences.** Easier to automate but risks breaking existing Production data or compatibility with deployed constraints.
+- **Recommendation:** Option A. The source report is a CI snapshot at revision 0025 and cannot establish Production truth.
+
 ## Product decisions intentionally not made
 
 1. **In-process QC:** decide whether QC policy is configurable per material/material family or mandatory by default.
