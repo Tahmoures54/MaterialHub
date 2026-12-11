@@ -283,6 +283,11 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
         ).one()
         assert inventory.received_qty == 8
         assert inventory.available_qty == 5
+        issue_event = DomainAuditEvent.query.filter_by(
+            company_name=company,
+            action="warehouse.issue_recorded",
+        ).one()
+        assert issue_event.actor_user_id == warehouse.id
 
     # Another tenant cannot read the inbound chain.
     other = _persist_user(app, "flow-other@example.com", AccessLevel.warehouse, "Other Inbound EPC")
@@ -578,7 +583,6 @@ def test_full_public_api_lifecycle_with_release_and_delivery(client, app):
             "purchase_order.released",
             "delivery.created",
             "receipt.qc_disposition_changed",
-            "warehouse.issue_recorded",
             "warehouse.disposition_updated",
         }.issubset(actions)
         assert all(event.actor_user_id is not None for event in audit_events)
@@ -729,7 +733,7 @@ def test_po_and_item_roll_back_together_if_audit_recording_fails(client, app, mo
     response = client.post(
         "/purchase_order/create_purchase_order",
         data={
-            "order_no": "PO-ATOMIC-1",
+            "order_no": "PO-9105",
             "project_id": str(ids["project"]),
             "supplier_id": str(supplier.id),
             "material_requisition_id": str(ids["valid"]),
