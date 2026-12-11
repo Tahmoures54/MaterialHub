@@ -59,3 +59,58 @@ def test_supplier_quality_uses_qc_linked_to_supplier_po_not_inspector_id(app):
     assert score["overall_score"] == 10.0
     assert "supplier_name" not in score
     assert "company_name" not in score
+
+
+def test_supplier_performance_query_count_is_bounded_with_many_deliveries(app):
+    from sqlalchemy import event
+
+    buyer_company = "Supplier Query EPC"
+    supplier = _persist_user(app, "supplier-query@example.com", AccessLevel.supplier, "Supplier Query Org")
+    buyer = _persist_user(app, "buyer-query@example.com", AccessLevel.purchase, buyer_company)
+    inspector = _persist_user(app, "inspector-query@example.com", AccessLevel.quality, buyer_company)
+    with app.app_context():
+        project = Project(
+            project_no="SUP-Q-001", project_name="Supplier Query Project",
+            company_name=buyer_company,
+        )
+        db.session.add(project)
+        db.session.flush()
+        for index in range(12):
+            po = PurchaseOrder(
+                order_no=f"PO-{9200 + index}", project_id=project.id,
+                user_id=buyer.id, supplier_id=supplier.id, total_price=1000 + index,
+                status=PurchaseOrderStatus.delivered, issued_date=date.today() - timedelta(days=40),
+                delivered_date=date.today(), company_name=buyer_company,
+            )
+            db.session.add(po)
+            db.session.flush()
+            db.session.add(Delivery(
+                order_id=po.id, user_id=buyer.id,
+                delivery_id=f"DLV-Q-{index:04d}",
+                status=DeliveryStatus.delayed if index % 2 else DeliveryStatus.delivered,
+                delivered_date=date.today(), company_name=buyer_company,
+            ))
+            db.session.add(QualityControl(
+                order_id=po.id, user_id=inspector.id,
+                status=InspectionStatus.failed if index % 3 == 0 else InspectionStatus.passed,
+                company_name=buyer_company,
+            ))
+        db.session.commit()
+
+        statements = []
+        def count_select(_conn, _cursor, statement, _parameters, _context, _executemany):
+            if statement.lstrip().lower().startswith("select"):
+                statements.append(statement)
+
+        event.listen(db.engine, "before_cursor_execute", count_select)
+        try:
+            score = compute_supplier_performance(
+                supplier.id, buyer_company=buyer_company,
+                persist=False, include_identity=False,
+            )
+        finally:
+            event.remove(db.engine, "before_cursor_execute", count_select)
+
+    assert score["orders_count"] == 12
+    assert score["evaluated_count"] == 12
+    assert len(statements) <= 6
