@@ -237,7 +237,7 @@ def test_full_mr_po_delivery_pl_grn_qc_warehouse_flow(client, app):
     assert restored.get_json()["inventory"]["quarantine_qty"] == 0
 
     _authenticate_session(client, warehouse)
-    assert client.get("/warehouse/api/inventory").status_code == 200
+    assert client.get("/warehouse/api/inventory", buffered=True).status_code == 200
     assert client.get("/warehouse/api/transactions").status_code == 200
     assert client.get(f"/warehouse/api/goods-receipts/{receipt['id']}").status_code == 200
     assert client.get(f"/warehouse/api/osd-reports/{gr_payload['osd']['id']}").status_code == 200
