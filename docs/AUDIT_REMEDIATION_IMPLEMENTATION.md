@@ -55,6 +55,11 @@ The following fixes had already been made on the source branch and were carried 
 - Restored required `company_id` values on warehouse child-line constructors that were missing from the source branch.
 - Kept the main branch as the merge base; no main-only functionality was intentionally removed.
 
+## Audit immutability by database dialect
+
+- **PostgreSQL:** revision `20261210_0026` installs a database trigger rejecting direct UPDATE/DELETE. The trigger permits only FK-driven `ON DELETE SET NULL` updates when PostgreSQL reports nested trigger depth; direct SQL nulling at ordinary trigger depth is rejected. CI exercises raw SQL payload mutation and deletion after applying the migration.
+- **SQLite and other non-PostgreSQL development/test dialects:** ORM `before_update` and `before_delete` listeners reject normal SQLAlchemy mutation. There is no equivalent database-level trigger guarantee in this migration for these dialects; privileged raw SQL can bypass ORM hooks. Production configuration requires PostgreSQL, so SQLite is not an approved Production audit store.
+
 ## Acceptance matrix
 
 | Capability | Implementation status | Acceptance evidence still required | Current result |
