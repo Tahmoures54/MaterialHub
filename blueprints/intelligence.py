@@ -7,7 +7,7 @@ from extensions import db
 from models import MaterialRequisition, SupplierMaterial, User, AccessLevel, PurchaseOrder, ApprovalStatus, PurchaseOrderStatus, WarehouseInventory
 from models_intelligence import (MaterialTrace, MaterialDocument, SupplierScore, RFQ, RFQSupplier,
     Receipt, SupplierInvoice, ThreeWayMatch, MaterialPriceHistory, ScheduleRisk, RFQStatus, MatchStatus, DocumentType)
-from utils import company_filter, compute_supplier_performance
+from utils import company_filter, compute_supplier_performance, tenant_query
 
 intelligence_bp=Blueprint('intelligence',__name__)
 
@@ -19,6 +19,7 @@ def score_supplier(supplier_id):
         buyer_company=buyer,
         buyer_company_id=None if getattr(current_user, 'is_admin', False) else current_user.company_id,
         persist=True,
+        include_identity=False,
     )
     return result.get('overall_score', 0)
 
@@ -150,6 +151,11 @@ def qr_code(trace_code):
 @intelligence_bp.route('/supplier-score/<int:supplier_id>',methods=['POST'])
 @login_required
 def supplier_score(supplier_id):
+    # Validate that the supplier has a real trading relationship with the
+    # caller's company before computing. An arbitrary supplier_id from the
+    # URL path should not allow probing users outside the buyer's supplier set.
+    if not tenant_query(PurchaseOrder, allow_admin=True).filter_by(supplier_id=supplier_id).first():
+        return jsonify({'error': 'Supplier not found'}), 404
     score=score_supplier(supplier_id)
     return jsonify({'supplier_id':supplier_id,'overall_score':score})
 
