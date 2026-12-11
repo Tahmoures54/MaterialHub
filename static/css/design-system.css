@@ -1,10 +1,9 @@
 /* =========================================================
    MaterialHub Design System
-   Theme: Industrial · Serious · Iranian Sky Turquoise
+   Theme: Industrial - Serious - Iranian Sky Turquoise
    ========================================================= */
 
 :root {
-  /* Core palette — Iranian sky industrial */
   --mh-primary:        #0E7490;
   --mh-primary-hover:  #0C637A;
   --mh-primary-light:  #ECFEFF;
@@ -192,6 +191,11 @@ img { max-width: 100%; display: block; }
   border-radius: var(--mh-radius);
   box-shadow: var(--mh-shadow);
   padding: var(--space-6);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.mh-card:hover {
+  box-shadow: var(--mh-shadow-md);
 }
 
 .mh-card-header {
@@ -226,6 +230,12 @@ img { max-width: 100%; display: block; }
   border-left: 4px solid var(--mh-primary);
   padding: 1.15rem 1.25rem;
   box-shadow: var(--mh-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mh-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mh-shadow-md);
 }
 
 .mh-kpi .label {
@@ -272,8 +282,13 @@ img { max-width: 100%; display: block; }
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
   white-space: nowrap;
+}
+
+.btn:active:not(:disabled),
+.mh-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn:disabled,
@@ -294,6 +309,7 @@ img { max-width: 100%; display: block; }
 .mh-btn-primary:hover:not(:disabled) {
   background: var(--mh-primary-hover);
   border-color: var(--mh-primary-hover);
+  box-shadow: 0 2px 8px rgba(14, 116, 144, 0.25);
 }
 
 .btn-secondary,
@@ -498,6 +514,7 @@ img { max-width: 100%; display: block; }
   border: 1px solid transparent;
   font-size: 0.9rem;
   margin-bottom: 0.75rem;
+  animation: mh-slide-down 0.3s ease;
 }
 
 .mh-alert-success { background: var(--mh-success-bg); color: #166534; border-color: #A7F3D0; }
@@ -610,6 +627,7 @@ img { max-width: 100%; display: block; }
   background: var(--mh-surface);
   border: 1px dashed var(--mh-border);
   border-radius: var(--mh-radius);
+  animation: mh-fade-in 0.3s ease;
 }
 
 .mh-empty i {
@@ -644,6 +662,7 @@ img { max-width: 100%; display: block; }
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.5rem;
+  animation: mh-fade-in 0.25s ease;
 }
 
 .mh-page-header h1 {
@@ -717,7 +736,7 @@ img { max-width: 100%; display: block; }
 }
 
 /* =========================================================
-   NEW: Simplified Dashboard Components (Phase 1 UX)
+   Phase 1 UX: Simplified Dashboard Components
    ========================================================= */
 
 /* ---------- Search bar ---------- */
@@ -840,7 +859,7 @@ img { max-width: 100%; display: block; }
   flex-shrink: 0;
 }
 
-/* ---------- Simplified KPI row (3 items max) ---------- */
+/* ---------- Simplified KPI row ---------- */
 .mh-kpi-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -913,12 +932,13 @@ img { max-width: 100%; display: block; }
   background: var(--mh-surface);
   text-decoration: none;
   color: var(--mh-text);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .mh-fast-action:hover {
   border-color: var(--mh-primary);
-  box-shadow: var(--mh-shadow);
+  box-shadow: var(--mh-shadow-md);
+  transform: translateY(-2px);
 }
 
 .mh-fast-action i {
@@ -937,42 +957,215 @@ img { max-width: 100%; display: block; }
   color: var(--mh-muted);
 }
 
-/* ---------- Dark mode for new components ---------- */
-[data-theme="dark"] .mh-search-bar {
-  background: #0F172A;
-  border-color: #334155;
+/* =========================================================
+   Phase 3 UX: Animations + Mobile Navigation + Polish
+   ========================================================= */
+
+/* ---------- Page transition animations ---------- */
+.mh-main {
+  animation: mh-fade-in 0.3s ease;
 }
 
-[data-theme="dark"] .mh-search-bar input {
+@keyframes mh-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mh-slide-down {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mh-slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mh-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Staggered card animations ---------- */
+.mh-card:nth-child(1) { animation: mh-slide-up 0.25s ease 0s both; }
+.mh-card:nth-child(2) { animation: mh-slide-up 0.25s ease 0.05s both; }
+.mh-card:nth-child(3) { animation: mh-slide-up 0.25s ease 0.1s both; }
+.mh-card:nth-child(4) { animation: mh-slide-up 0.25s ease 0.15s both; }
+.mh-card:nth-child(5) { animation: mh-slide-up 0.25s ease 0.2s both; }
+.mh-card:nth-child(6) { animation: mh-slide-up 0.25s ease 0.25s both; }
+
+/* ---------- KPI staggered entrance ---------- */
+.mh-kpi-row .mh-kpi:nth-child(1) { animation: mh-scale-in 0.3s ease 0s both; }
+.mh-kpi-row .mh-kpi:nth-child(2) { animation: mh-scale-in 0.3s ease 0.08s both; }
+.mh-kpi-row .mh-kpi:nth-child(3) { animation: mh-scale-in 0.3s ease 0.16s both; }
+
+/* ---------- Fast action staggered entrance ---------- */
+.mh-fast-actions .mh-fast-action:nth-child(1) { animation: mh-slide-up 0.25s ease 0s both; }
+.mh-fast-actions .mh-fast-action:nth-child(2) { animation: mh-slide-up 0.25s ease 0.05s both; }
+.mh-fast-actions .mh-fast-action:nth-child(3) { animation: mh-slide-up 0.25s ease 0.1s both; }
+.mh-fast-actions .mh-fast-action:nth-child(4) { animation: mh-slide-up 0.25s ease 0.15s both; }
+.mh-fast-actions .mh-fast-action:nth-child(5) { animation: mh-slide-up 0.25s ease 0.2s both; }
+.mh-fast-actions .mh-fast-action:nth-child(6) { animation: mh-slide-up 0.25s ease 0.25s both; }
+
+/* ---------- Table row hover refinement ---------- */
+.mh-table tbody tr,
+.mh-attention-table tbody tr {
+  transition: background 0.12s ease;
+}
+
+/* ---------- Focus ring consistency ---------- */
+.mh-btn:focus-visible,
+.btn:focus-visible,
+.mh-chip:focus-visible,
+.mh-fast-action:focus-visible,
+.mh-search-bar input:focus-visible {
+  outline: 2px solid var(--mh-primary);
+  outline-offset: 2px;
+}
+
+.mh-form input:focus-visible,
+.mh-form textarea:focus-visible,
+.mh-form select:focus-visible,
+.mh-input:focus-visible,
+.mh-select:focus-visible,
+.mh-textarea:focus-visible {
+  outline: none;
+  border-color: var(--mh-primary);
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
+}
+
+/* ---------- Mobile hamburger menu ---------- */
+.mh-mobile-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--mh-border);
+  border-radius: var(--mh-radius-sm);
+  background: var(--mh-surface);
   color: var(--mh-text);
+  cursor: pointer;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
 }
 
-[data-theme="dark"] .mh-chip {
-  background: #1E293B;
-  border-color: #334155;
-  color: #94A3B8;
+.mh-mobile-toggle:hover {
+  background: var(--mh-surface-2);
 }
 
-[data-theme="dark"] .mh-chip.active {
+.mh-mobile-toggle[aria-expanded="true"] {
   background: var(--mh-primary);
   border-color: var(--mh-primary);
   color: #fff;
 }
 
-[data-theme="dark"] .mh-lifecycle-breadcrumb {
+.mh-mobile-menu {
+  display: none;
+  position: fixed;
+  top: var(--mh-topbar-h, 64px);
+  left: 0;
+  right: 0;
   background: var(--mh-surface);
-  border-color: var(--mh-border-soft);
+  border-bottom: 1px solid var(--mh-border);
+  box-shadow: var(--mh-shadow-md);
+  z-index: 999;
+  padding: var(--space-3) var(--space-4);
+  flex-direction: column;
+  gap: var(--space-2);
+  animation: mh-slide-down 0.2s ease;
 }
 
-[data-theme="dark"] .mh-attention-table tr:hover {
+.mh-mobile-menu.open {
+  display: flex;
+}
+
+.mh-mobile-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--mh-radius-sm);
+  color: var(--mh-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.12s ease;
+}
+
+.mh-mobile-menu a:hover {
+  background: var(--mh-surface-2);
+}
+
+.mh-mobile-menu a.primary {
+  background: var(--mh-primary);
+  color: #fff;
+}
+
+.mh-mobile-menu a.primary:hover {
+  background: var(--mh-primary-hover);
+}
+
+.mh-mobile-menu .mh-menu-divider {
+  height: 1px;
+  background: var(--mh-border-soft);
+  margin: var(--space-2) 0;
+}
+
+[data-theme="dark"] .mh-mobile-toggle {
+  background: #1E293B;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .mh-mobile-menu {
+  background: #0F172A;
+  border-bottom-color: #1E293B;
+}
+
+[data-theme="dark"] .mh-mobile-menu a:hover {
   background: #1E293B;
 }
 
-[data-theme="dark"] .mh-fast-action {
-  background: var(--mh-surface);
-  border-color: var(--mh-border-soft);
+/* ---------- Responsive: show hamburger on small screens ---------- */
+@media (max-width: 950px) {
+  .mh-mobile-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .mh-top-actions {
+    display: none !important;
+  }
+
+  .mh-public-nav {
+    display: none !important;
+  }
 }
 
-[data-theme="dark"] .mh-fast-action:hover {
-  border-color: var(--mh-primary);
+@media (max-width: 600px) {
+  .mh-mobile-toggle {
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mh-card:hover,
+  .mh-kpi:hover,
+  .mh-fast-action:hover {
+    transform: none;
+  }
 }
