@@ -86,7 +86,8 @@ The following fixes had already been made on the source branch and were carried 
 - **Run #931:** Ruff, Mypy and shell checks passed. Pytest reported 169 passed and 2 failures: the Workspace Hub queue data was not rendered, and a supplier test fixture used an invalid Delivery ID. Both were corrected.
 - **Run #943:** quality passed, including Ruff, Mypy, shell validation, full SQLite pytest, Bandit and pip-audit. PostgreSQL migration to `20261210_0026`, raw SQL append-only trigger checks, TOTP concurrency, forward upgrade, backup/restore and production readiness smoke checks all passed. The PostgreSQL acceptance suite then exposed an existing FK-cycle issue in the shared test fixture: `db.drop_all()` cannot sort the `company_registry` / `project` / `user` cycle. The test fixture now resets only the isolated PostgreSQL test database using `TRUNCATE ... RESTART IDENTITY CASCADE`, preserving the migrated schema and audit trigger; SQLite behavior is unchanged.
 - **Run #944:** was started before the PostgreSQL fixture correction and is not final acceptance evidence.
-- **Next run:** must verify the PostgreSQL test-fixture correction and complete the Docker/Trivy job on the current head.
+- **Run #949:** SQLite quality suite and security checks passed. PostgreSQL migration, revision, raw SQL audit trigger, TOTP concurrency, forward upgrade, backup/restore and readiness smoke checks passed. The PostgreSQL application suite then reported 4 fixture-only failures: direct test inserts omitted the now-required `Delivery.material_id`, `WarehouseInventory.material_id`, and `PurchaseOrderItem.company_id`. The fixtures now seed real MaterialMaster references and the required tenant ID; application constraints were not weakened.
+- **Next run:** must verify these PostgreSQL fixture corrections and complete the Docker/Trivy job on the current head.
 
 ## Files changed on the integration branch
 
