@@ -7,8 +7,8 @@
 - Source SHA reviewed: `636cbc7572024bb58a36be4ffaa913a9d8c107d5`
 - Integration branch: `feature/audit-remediation-integration`
 - Pull request: [#59](https://github.com/Tahmoures54/MaterialHub/pull/59)
-- Last fully green functional-code SHA: `e04231d8d1226c1ff14bc3dd4c9c78e2988b7970`
-- Last fully green CI: [Run #961](https://github.com/Tahmoures54/MaterialHub/actions/runs/48823086740)
+- Final PR head SHA: `936861195e9cfc0b0439888ba018b533f887f4f2`
+- Final fully green CI: [Run #963](https://github.com/Tahmoures54/MaterialHub/actions/runs/48836581124) — all three jobs passed
 - No force-push, Production data reset, or Production migration was performed.
 
 ## Integration approach
@@ -76,7 +76,7 @@ The source branch diverged from current main, so the useful capabilities were se
 
 ## CI verification
 
-Latest fully green functional-code run: [GitHub Actions #961](https://github.com/Tahmoures54/MaterialHub/actions/runs/48823086740), on SHA `e04231d8d1226c1ff14bc3dd4c9c78e2988b7970`.
+Latest final-head run: [GitHub Actions #963](https://github.com/Tahmoures54/MaterialHub/actions/runs/48836581124), on SHA `936861195e9cfc0b0439888ba018b533f887f4f2`. The first Docker attempt timed out downloading a dependency from files.pythonhosted.org; the failed Docker job was rerun and all three final-head jobs passed.
 
 All three jobs completed successfully:
 
@@ -90,7 +90,7 @@ Earlier CI failures were corrected on the branch; Run #961 is the current full g
 
 - Migration `20261210_0026_domain_audit_events.py` follows `20261210_0025`; previous migrations were not rewritten.
 - PostgreSQL CI confirms fresh install and forward upgrade. PostgreSQL append-only trigger rejects direct UPDATE/DELETE. SQLite/non-PostgreSQL dialects rely on ORM mutation guards; privileged raw SQL is not equivalently protected there. Production configuration requires PostgreSQL.
-- **Production Alembic revision has not been queried.** No Production DB connection or migration was performed.
+- **Production Alembic revision verified from the latest Production Vercel build log:** `20261210_0025`, 40 tables, on deployment `dpl_8hChqWyiPMrVt4rrPHYfC5NGDM8b` (main SHA `ad69e965da3579eaee0acf60949af5c2c7446de2`). This is direct deployment-runner evidence, not a new live SQL query. No Production DB migration was performed.
 - Important: repository `vercel.json` sets `buildCommand` to `python scripts/vercel_migrate.py`. The runner applies Alembic migrations on a Production Vercel build. Therefore merging/deploying can cause a Production schema migration. Do not deploy until an authorized operator verifies the live revision, confirms a backup/restore plan and explicitly approves the migration window.
 - An earlier Vercel check reported a build-rate-limit failure; the Vercel check on the current closeout SHA is now successful. This is a Preview check, not proof that the Production deployment or Production migration has run. Production deployment remains unverified.
 
@@ -113,7 +113,7 @@ The report describes CI schema differences across legacy tables, including nulla
 
 ## Remaining release gates
 
-1. Authorized operator must inspect the live Production Alembic revision and approve the Production migration window. This is mandatory because the Vercel production build command runs the migration runner.
+1. Create/verify a recoverable Production backup (Neon snapshot/branch or encrypted off-host `pg_dump`) and prove restore/readability before migration. The existing env inventory does not prove the documented backup pipeline is configured.
 2. Vercel deployment must be retried after its build-rate-limit failure and verified independently; no successful Production deployment is claimed.
 3. Product decisions for in-process QC and Company Admin onboarding remain open.
 4. Legacy schema drift needs a sanitized Production schema snapshot and explicit forward-only migration review.
