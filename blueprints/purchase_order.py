@@ -113,6 +113,7 @@ def create_purchase_order():
                 return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
 
             purchase_order = PurchaseOrder(
+                company_id=current_user.company_id,
                 order_no=form.order_no.data or generate_next_po_no(current_user.company_name),
                 project_id=mr.project_id,
                 user_id=current_user.id,
@@ -124,6 +125,7 @@ def create_purchase_order():
             db.session.add(purchase_order)
             db.session.flush()
             db.session.add(PurchaseOrderItem(
+                company_id=current_user.company_id,
                 purchase_order_id=purchase_order.id,
                 material_requisition_id=mr.id,
                 material_id=mr.material_id,
@@ -259,6 +261,7 @@ def _create_tender_from_form():
             return redirect(url_for('purchase_order.manage_tenders'))
 
         tender = Tender(
+            company_id=current_user.company_id,
             tender_no=generate_next_tender_no(current_user.company_name),
             project_id=mr.project_id,
             material_requisition_id=mr.id,
@@ -362,6 +365,7 @@ def _handle_bid_decision(tender):
             tender.status = TenderStatus.closed
 
             po = PurchaseOrder(
+                company_id=current_user.company_id,
                 order_no=generate_next_po_no(current_user.company_name),
                 project_id=tender.project_id,
                 user_id=current_user.id,
@@ -378,6 +382,7 @@ def _handle_bid_decision(tender):
                 qty = float(mr.quantity or 1)
                 unit_price = float(bid.bid_amount) / max(qty, 1e-9)
                 item = PurchaseOrderItem(
+                    company_id=current_user.company_id,
                     purchase_order_id=po.id,
                     material_requisition_id=mr.id,
                     material_id=mr.material_id,
