@@ -41,9 +41,12 @@ The following fixes had already been made on the source branch and were carried 
 - Ported tenant-scoped workspace queue cards and the Company Admin audit route.
 - Updated CI and the production migration runner to revision `20261210_0026`.
 - Added explicit `TEST_DATABASE_URL` support to TestingConfig. It does not inherit `DATABASE_URL`, avoiding accidental connection to a production database.
-- Added CI PostgreSQL raw-SQL checks for the append-only trigger and configured a PostgreSQL lifecycle/audit/supplier test suite after migration and production smoke checks.
+- Added CI PostgreSQL raw-SQL checks for the append-only trigger and configured a PostgreSQL lifecycle/audit/supplier/warehouse test suite after migration and production smoke checks.
 - Added PO tests that deliberately bypass WTForms choice validation to exercise server-side authorization, plus a rollback test simulating audit persistence failure.
 - Added a public-route lifecycle E2E covering Material, MR, pre-purchase QC, approval, PO creation, API PO release, API Delivery creation, Packing List, Goods Receipt, receiving QC, disposition and Warehouse Issue.
+- Replaced the broken PO template's unregistered AJAX endpoints with a server-rendered tenant-scoped PO register, a validated direct-PO form and a Tender workspace link; preserved mobile responsive styling and server-side business rules.
+- Added procurement queues for open tenders and pending PO release, plus warehouse queues for pending receiving QC and available stock; all counts use tenant-scoped queries.
+- Added CSV formula neutralization and project/warehouse filters to streaming inventory exports, with tests for tenant isolation and CSV/JSON output.
 
 ## Important current-main safeguards retained
 
@@ -62,9 +65,9 @@ The following fixes had already been made on the source branch and were carried 
 | D. Audit dashboard | Company Admin page, tenant and non-admin tests added | User/action/date/entity filters and pagination still needed | PARTIAL |
 | E. Seven-stage lifecycle | Public-route E2E extended through PO release and Delivery API | Latest SQLite + PostgreSQL E2E run must pass; Tender award path separate | PARTIAL |
 | F. Supplier performance | Batched Delivery query and PO-linked QC attribution; test added | Latest test pass and bounded query-count assertion | PARTIAL |
-| G. Warehouse/OPI | Streaming exports and SQL aggregation ported | Large-data, CSV formula-injection and mid-stream failure tests | PARTIAL |
-| H. Role dashboards | Tenant-scoped MR, QC and delayed-delivery queues ported | Full six-role matrix including Procurement and Warehouse | PARTIAL |
-| I. Purchase Order UI | Server-rendered source replacement not yet ported | Regression parity and responsive tests; preserve existing main UI | BLOCKED |
+| G. Warehouse/OPI | Streaming exports, SQL aggregation, filters and CSV formula neutralization ported | Large-data memory and mid-stream failure behavior tests | PARTIAL |
+| H. Role dashboards | Engineering, QC, Logistics, Procurement and Warehouse queues ported; role visibility tests added | Full six-role data-count matrix and Company Admin combined view | PARTIAL |
+| I. Purchase Order UI | Server-rendered PO register and direct-PO form ported; broken unregistered AJAX calls removed | Route/UI regression and mobile verification; no supported edit/delete/export API currently exists | PARTIAL |
 | J. Migrations | 0026 follows 0025; runner/CI updated | Current run's fresh install, upgrade and PostgreSQL test results | PENDING |
 | K. CI/Production runner | CI revision assertions and isolated PostgreSQL test URL added | Latest Actions run green, including security/dependency and Docker jobs | PENDING |
 
@@ -94,10 +97,15 @@ The following fixes had already been made on the source branch and were carried 
 14. `scripts/vercel_migrate.py`
 15. `services/audit.py`
 16. `templates/dashboard/audit_log.html`
+16. `templates/dashboard/audit_log.html`
 17. `tests/test_audit_log.py`
-18. `tests/test_inbound_e2e.py`
-19. `tests/test_supplier_performance.py`
-20. `utils.py`
+17. `templates/procurement/purchase_order.html`
+18. `tests/test_audit_log.py`
+19. `tests/test_inbound_e2e.py`
+20. `tests/test_supplier_performance.py`
+21. `tests/test_warehouse_exports.py`
+22. `tests/test_workspace_hub.py`
+23. `utils.py`
 
 ## Product decisions intentionally not made
 
