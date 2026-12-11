@@ -91,7 +91,7 @@ def create_purchase_order():
                 flash('Select an approved material requisition from your company.', 'danger')
                 return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
             if mr.quality_status not in ('not_required', 'passed'):
-                flash('Pre-purchase QC must pass before a purchase order can be created.', 'danger')
+                flash('QC review must pass before a purchase order can be issued.', 'danger')
                 return render_template('procurement/purchase_order.html', mode='create', form=form, purchase_orders=purchase_orders), 400
 
             project = tenant_query(Project).filter_by(id=mr.project_id).first()
