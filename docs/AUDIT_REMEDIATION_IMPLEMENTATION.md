@@ -30,7 +30,7 @@ The following fixes had already been made on the source branch and were carried 
 
 - Added `DomainAuditEvent` model and Alembic revision `20261210_0026`.
 - Added transactional `services/audit.py` with recursive redaction of password, secret, token, API key, authorization, cookie and credential-like keys.
-- Added a read-only Company Admin Audit Trail page and role/tenant tests.
+- Added a read-only Company Admin Audit Trail page with actor/action/entity/date filters, pagination, tenant/role tests and sensitive-field redaction.
 - Added audit event calls for Material creation/specification updates, MR creation/approval/CSV import, pre-purchase QC, receiving QC, PO creation/release, Tender award, Delivery creation, Warehouse Issue and OS&D Disposition.
 - Ported the server-side PO gate: MR ownership, approval, QC state, project match, supplier account role, atomic PO + item creation and audit in the same transaction.
 - Added an API release endpoint for pending POs that rechecks tenant, MR approval/QC, project and supplier account before issuing.
@@ -62,7 +62,7 @@ The following fixes had already been made on the source branch and were carried 
 | A. PO security | Gate, release API, atomic transaction and forged-choice tests added | Latest full tests; supplier scope and Tender cross-tenant tests | PARTIAL |
 | B. Tender award | MR/QC/project recheck, supplier role check and audit event added | Forged bid/tender cross-tenant tests on final SHA | PARTIAL |
 | C. Audit Trail | Model, service, redaction, PostgreSQL trigger and event call sites added | PostgreSQL trigger step and full event coverage verification | PARTIAL |
-| D. Audit dashboard | Company Admin page, tenant and non-admin tests added | User/action/date/entity filters and pagination still needed | PARTIAL |
+| D. Audit dashboard | Company Admin page, filters, pagination, tenant and non-admin tests added | Latest test run and large-history pagination behavior | PARTIAL |
 | E. Seven-stage lifecycle | Public-route E2E extended through PO release and Delivery API | Latest SQLite + PostgreSQL E2E run must pass; Tender award path separate | PARTIAL |
 | F. Supplier performance | Batched Delivery query and PO-linked QC attribution; test added | Latest test pass and bounded query-count assertion | PARTIAL |
 | G. Warehouse/OPI | Streaming exports, SQL aggregation, filters and CSV formula neutralization ported | Large-data memory and mid-stream failure behavior tests | PARTIAL |
@@ -76,7 +76,8 @@ The following fixes had already been made on the source branch and were carried 
 - **Run #897:** Ruff, Mypy and shell syntax checks passed. Pytest reported 160 passed and one failure: a source-contract test expected the established QC rejection wording. The wording was corrected.
 - **Run #903:** Ruff, Mypy and shell syntax checks passed. Pytest reported 161 passed and one failure: the new Delivery API test used `/api/deliveries` without the registered `/delivery` blueprint prefix. The test now uses `/delivery/api/deliveries`.
 - **Run #906:** started on an intermediate SHA before the Delivery URL correction; not final acceptance evidence.
-- **Run #907:** latest known run for corrected Delivery route; in progress at report update. Review its exact SHA and all dependent jobs before merge.
+- **Run #907:** failed before the route-prefix correction was included; this failure was fixed.
+- **Run #921:** Ruff, Mypy and shell checks passed. Pytest reported 162 passed and 6 failures, all caused by comparing a string-backed receiving-inspection column to an Enum object in the newly added Warehouse queue. The filter now compares against `InspectionStatus.pending.value`; the role queue test is retained and a fresh run is required.
 - PostgreSQL integration, audit-trigger SQL test, Bandit, pip-audit and Docker/Trivy results are not yet accepted until the latest run completes successfully.
 
 ## Files changed on the integration branch
