@@ -757,3 +757,73 @@ def test_purchase_order_page_uses_registered_server_rendered_form(client, app):
     assert 'name="project_id"' in body
     assert 'name="supplier_id"' in body
     assert 'name="total_price"' in body
+
+
+def test_tender_award_rejects_foreign_tender_and_non_supplier_bidder(client, app):
+    from models import Tender, TenderStatus, Bid, BidStatus, ApprovalStatus
+
+    buyer_a = _persist_user(app, "tender-buyer-a@example.com", AccessLevel.purchase, "Tender EPC A")
+    buyer_b = _persist_user(app, "tender-buyer-b@example.com", AccessLevel.purchase, "Tender EPC B")
+    invalid_supplier = _persist_user(app, "tender-invalid-supplier@example.com", AccessLevel.engineering, "Tender EPC B")
+    with app.app_context():
+        project = Project(project_no="TND-9101", project_name="Tender Security", company_name=buyer_b.company_name)
+        db.session.add(project)
+        db.session.flush()
+        material = MaterialMaster(
+            material_code="TND-PIPE-9101", family_code="PIP",
+            material_name="Tender Pipe", description="Tender security pipe",
+            unit="EA", discipline="Piping",
+            fingerprint="a" * 64, company_name=buyer_b.company_name,
+            created_by=buyer_b.id, status="active", lifecycle_status="active",
+            inspection_required=True,
+        )
+        db.session.add(material)
+        db.session.flush()
+        mr = MaterialRequisition.from_dict({
+            "mr_no": "MR-9201", "material_id": material.id,
+            "item_code": material.material_code,
+            "material_description": material.description,
+            "quantity": 5, "project_no": project.project_no,
+            "discipline": "Piping", "status": "approved",
+        }, buyer_b.company_name, buyer_b.id)
+        mr.status = ApprovalStatus.approved
+        mr.quality_status = "passed"
+        db.session.add(mr)
+        db.session.flush()
+        tender = Tender(
+            tender_no="TND-9101", project_id=project.id,
+            material_requisition_id=mr.id, status=TenderStatus.open,
+            created_by=buyer_b.id, company_name=buyer_b.company_name,
+            company_id=buyer_b.company_id,
+        )
+        db.session.add(tender)
+        db.session.flush()
+        bid = Bid(
+            tender_id=tender.id, supplier_id=invalid_supplier.id,
+            bid_amount=500, status=BidStatus.pending,
+            company_name=invalid_supplier.company_name,
+            company_id=invalid_supplier.company_id,
+        )
+        db.session.add(bid)
+        db.session.commit()
+        tender_id, bid_id = tender.id, bid.id
+
+    _authenticate_session(client, buyer_a)
+    foreign = client.post(
+        f"/purchase_order/tenders/{tender_id}",
+        data={"action": "accept_bid", "bid_id": str(bid_id)},
+    )
+    assert foreign.status_code == 404
+
+    _authenticate_session(client, buyer_b)
+    invalid_bid = client.post(
+        f"/purchase_order/tenders/{tender_id}",
+        data={"action": "accept_bid", "bid_id": str(bid_id)},
+    )
+    assert invalid_bid.status_code == 302
+    with app.app_context():
+        tender = db.session.get(Tender, tender_id)
+        bid = db.session.get(Bid, bid_id)
+        assert tender.status == TenderStatus.open
+        assert bid.status == BidStatus.pending
+        assert PurchaseOrder.query.filter_by(company_name=buyer_b.company_name).count() == 0
