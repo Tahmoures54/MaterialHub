@@ -740,3 +740,16 @@ def test_po_and_item_roll_back_together_if_audit_recording_fails(client, app, mo
     with app.app_context():
         assert PurchaseOrder.query.filter_by(company_name=buyer.company_name).count() == 0
         assert PurchaseOrderItem.query.count() == 0
+
+
+def test_purchase_order_page_uses_registered_server_rendered_form(client, app):
+    buyer = _persist_user(app, "po-page-buyer@example.com", AccessLevel.purchase, "PO Page EPC")
+    _authenticate_session(client, buyer)
+    response = client.get("/purchase_order/create_purchase_order")
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "Create Purchase Order from Approved MR" in body
+    assert 'name="material_requisition_id"' in body
+    assert 'name="project_id"' in body
+    assert 'name="supplier_id"' in body
+    assert 'name="total_price"' in body
