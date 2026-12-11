@@ -113,9 +113,9 @@ def test_supplier_performance_query_count_is_bounded_with_many_deliveries(app):
                 company_name=buyer_company,
             ))
             db.session.add(QualityControl(
-                order_id=po.id, user_id=inspector.id,
+                order_id=po.id, material_id=material.id, user_id=inspector.id,
                 status=InspectionStatus.failed if index % 3 == 0 else InspectionStatus.passed,
-                company_name=buyer_company,
+                company_id=buyer.company_id, company_name=buyer_company,
             ))
         db.session.commit()
 
