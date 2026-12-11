@@ -45,6 +45,18 @@ def warehouse_operations():
         return render_template('errors/500.html', error='An unexpected error occurred.'), 500
 
 
+def _safe_csv_cell(value):
+    """Neutralize spreadsheet formulas without changing numeric values."""
+    if value is None:
+        return ""
+    if isinstance(value, (int, float, bool)):
+        return value
+    text = str(value)
+    if text.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+
 def _resolve_material(data):
     """Resolve a required Material Master identity; legacy free-text codes are rejected."""
     material_id = data.get('material_id')
@@ -65,7 +77,14 @@ def api_get_inventory():
     """Fetch all warehouse inventory entries for the current user's company."""
     try:
         logger.info(f"User {current_user.id} fetching inventory")
-        query = tenant_query(WarehouseInventory).order_by(WarehouseInventory.id.asc())
+        query = tenant_query(WarehouseInventory)
+        project_no = (request.args.get("project_no") or "").strip()[:50]
+        warehouse_id = (request.args.get("warehouse_id") or "").strip()[:50]
+        if project_no:
+            query = query.filter(WarehouseInventory.project_no == project_no)
+        if warehouse_id:
+            query = query.filter(WarehouseInventory.warehouse_id == warehouse_id)
+        query = query.order_by(WarehouseInventory.id.asc())
 
         def generate_inventory_json():
             yield "["
@@ -613,7 +632,14 @@ def api_export_csv():
     """Export inventory as CSV."""
     try:
         logger.info(f"User {current_user.id} exporting inventory as CSV")
-        query = tenant_query(WarehouseInventory).order_by(WarehouseInventory.id.asc())
+        query = tenant_query(WarehouseInventory)
+        project_no = (request.args.get("project_no") or "").strip()[:50]
+        warehouse_id = (request.args.get("warehouse_id") or "").strip()[:50]
+        if project_no:
+            query = query.filter(WarehouseInventory.project_no == project_no)
+        if warehouse_id:
+            query = query.filter(WarehouseInventory.warehouse_id == warehouse_id)
+        query = query.order_by(WarehouseInventory.id.asc())
         export_count = query.count()
 
         def generate_inventory_csv():
@@ -625,7 +651,9 @@ def api_export_csv():
             output.truncate(0)
             for item in query.yield_per(500):
                 writer.writerow([
-                    getattr(item, field) if field != 'workflow_status' else item.workflow_status.value
+                    _safe_csv_cell(
+                        getattr(item, field) if field != 'workflow_status' else item.workflow_status.value
+                    )
                     for field in WarehouseInventory.csv_fields()
                 ])
                 yield output.getvalue()
