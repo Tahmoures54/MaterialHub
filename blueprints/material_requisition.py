@@ -226,6 +226,7 @@ def api_upload_csv():
         stream = io.StringIO(file.stream.read().decode('utf-8'))
         reader = csv.DictReader(stream)
         count = 0
+        imported_mrs = []
         for row in reader:
             material = _resolve_material(row)
             if not material:
@@ -244,7 +245,21 @@ def api_upload_csv():
             mr.edited_by = current_user.full_name
             mr.created_at = datetime.datetime.utcnow()
             db.session.add(mr)
+            imported_mrs.append(mr)
             count += 1
+        db.session.flush()
+        for mr in imported_mrs:
+            record_domain_event(
+                entity=mr,
+                action="mr.imported",
+                after={
+                    "mr_no": mr.mr_no,
+                    "material_id": mr.material_id,
+                    "item_code": mr.item_code,
+                    "quantity": mr.quantity,
+                    "project_id": mr.project_id,
+                },
+            )
         db.session.commit()
         logger.info(f"User {current_user.company_email} imported {count} MRs from CSV")
         return jsonify({'message': f'{count} MRs imported from CSV.'}), 201
