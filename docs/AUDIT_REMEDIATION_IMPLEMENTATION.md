@@ -34,7 +34,7 @@ The following fixes had already been made on the source branch and were carried 
 - Added audit event calls for Material creation/specification updates, MR creation/approval/CSV import, pre-purchase QC, receiving QC, PO creation/release, Tender award, Delivery creation, Warehouse Issue and OS&D Disposition.
 - Ported the server-side PO gate: MR ownership, approval, QC state, project match, supplier account role, atomic PO + item creation and audit in the same transaction.
 - Added an API release endpoint for pending POs that rechecks tenant, MR approval/QC, project and supplier account before issuing.
-- Added `/delivery/api/deliveries` to create deliveries against issued, tenant-owned POs; the existing UI create route now performs the same server-side checks and records an audit event.
+- Added `/delivery/api/deliveries` to create deliveries against issued, tenant-owned POs; the existing UI create route now performs the same server-side checks and records an audit event. API clients may supply a unique `DLV-####` ID for idempotent retries; repeated identical requests return the existing Delivery and conflicting reuse returns 409.
 - Updated Delivery form choices to tenant-owned issued POs.
 - Ported Supplier Performance delivery batching and QC attribution through linked POs; retained main's `include_identity` compatibility option.
 - Ported streaming warehouse exports and SQL OPI aggregation while restoring current-main `company_id` stamping on PackingListLine, GoodsReceiptLine and OSDReportLine.
@@ -42,7 +42,7 @@ The following fixes had already been made on the source branch and were carried 
 - Updated CI and the production migration runner to revision `20261210_0026`.
 - Added explicit `TEST_DATABASE_URL` support to TestingConfig. It does not inherit `DATABASE_URL`, avoiding accidental connection to a production database.
 - Added CI PostgreSQL raw-SQL checks for the append-only trigger and configured a PostgreSQL lifecycle/audit/supplier/warehouse test suite after migration and production smoke checks.
-- Added PO tests that deliberately bypass WTForms choice validation to exercise server-side authorization, plus a rollback test simulating audit persistence failure.
+- Added PO tests that deliberately bypass WTForms choice validation to exercise server-side authorization, plus a rollback test simulating audit persistence failure. Tender tests reject cross-tenant tender IDs and bidders without a Supplier role.
 - Added a public-route lifecycle E2E covering Material, MR, pre-purchase QC, approval, PO creation, API PO release, API Delivery creation, Packing List, Goods Receipt, receiving QC, disposition and Warehouse Issue.
 - Replaced the broken PO template's unregistered AJAX endpoints with a server-rendered tenant-scoped PO register, a validated direct-PO form and a Tender workspace link; preserved mobile responsive styling and server-side business rules.
 - Added procurement queues for open tenders and pending PO release, plus warehouse queues for pending receiving QC and available stock; all counts use tenant-scoped queries.
