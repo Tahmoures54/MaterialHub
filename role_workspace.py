@@ -293,27 +293,27 @@ def my_workspace():
             },
         ])
 
-    if role_name in {"company_admin", "warehouse"}:
+    if role_name in {"company_admin", "warehouse", "quality"}:
         pending_receipts = tenant_query(GoodsReceiptLine).filter(
             GoodsReceiptLine.inspection_status == InspectionStatus.pending.value
         ).count()
+        operational_queues.append({
+            "title": "Goods receipt lines awaiting QC",
+            "description": "Coordinate receiving inspection and release of quarantined material.",
+            "count": pending_receipts,
+            "url": url_for("quality_control.quality_control") if role_name == "quality" else url_for("warehouse.warehouse"),
+        })
+
+    if role_name in {"company_admin", "warehouse"}:
         available_inventory = tenant_query(WarehouseInventory).filter(
             WarehouseInventory.available_qty > 0
         ).count()
-        operational_queues.extend([
-            {
-                "title": "Goods receipt lines awaiting QC",
-                "description": "Coordinate receiving inspection and release of quarantined material.",
-                "count": pending_receipts,
-                "url": url_for("warehouse.warehouse"),
-            },
-            {
-                "title": "Inventory available for issue",
-                "description": "Review available stock and process authorized warehouse issues.",
-                "count": available_inventory,
-                "url": url_for("warehouse.warehouse"),
-            },
-        ])
+        operational_queues.append({
+            "title": "Inventory available for issue",
+            "description": "Review available stock and process authorized warehouse issues.",
+            "count": available_inventory,
+            "url": url_for("warehouse.warehouse"),
+        })
 
     if role_name == "quality":
         pending_inspections = tenant_query(QualityControl).filter(
