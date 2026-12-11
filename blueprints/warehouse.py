@@ -10,6 +10,7 @@ from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import func
 from utils import tenant_query
+from services.audit import record_domain_event
 from models import (db, WarehouseInventory, WarehouseTransaction, Delivery, MaterialMaster,
                     WorkflowStatus, AccessLevel, ValidationError, PurchaseOrder, InspectionStatus,
                     PackingList, PackingListLine, GoodsReceipt, GoodsReceiptLine,
@@ -289,6 +290,21 @@ def api_issue_inventory():
                 user_id=current_user.id,
             )
             db.session.add(tx)
+            db.session.flush()
+            record_domain_event(
+                entity=tx,
+                tenant=inventory,
+                action="warehouse.issue_recorded",
+                before={"available_qty": float(inventory.available_qty or 0) + issue_quantity},
+                after={
+                    "transaction_no": tx.transaction_no,
+                    "warehouse_id": inventory.warehouse_id,
+                    "material_id": inventory.material_id,
+                    "issued_quantity": issue_quantity,
+                    "remaining_available_qty": float(inventory.available_qty or 0),
+                    "project_no": tx.project_no,
+                },
+            )
         db.session.commit()
         logger.info(f"User {current_user.id} issued {len(data)} inventory items")
         return jsonify({'message': 'Materials issued successfully'}), 200
@@ -1153,6 +1169,8 @@ def api_update_osd_report(osd_id):
         ).first()
         if not row:
             return jsonify({'error': 'OS&D report not found'}), 404
+        previous_status = row.status.value if row.status else None
+        previous_remarks = row.remarks
         if data.get('status'):
             row.status = OSDStatus(str(data['status']).lower())
         if 'remarks' in data:
@@ -1169,6 +1187,16 @@ def api_update_osd_report(osd_id):
                 line.action_required = raw.get('action_required')
             if raw.get('discrepancy_type'):
                 line.discrepancy_type = str(raw['discrepancy_type']).upper()
+        record_domain_event(
+            entity=row,
+            action="warehouse.disposition_updated",
+            before={"status": previous_status, "remarks": previous_remarks},
+            after={
+                "status": row.status.value if row.status else None,
+                "remarks": row.remarks,
+                "osd_no": row.osd_no,
+            },
+        )
         db.session.commit()
         return jsonify(row.to_dict()), 200
     except (ValueError, TypeError):
