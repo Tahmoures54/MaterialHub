@@ -77,6 +77,11 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Run production migrations on empty PostgreSQL
         run: VERCEL_ENV=production python scripts/vercel_migrate.py
+      - name: Verify PostgreSQL schema revision
+        run: |
+          current_revision="$(flask --app wsgi db current)"
+          echo "$current_revision"
+          grep -q "20261210_0026" <<< "$current_revision"
       - name: Test concurrent TOTP recovery replay on PostgreSQL
         run: pytest -q tests/test_account_recovery_postgres.py
       - name: Verify forward upgrade from previous schema revision
@@ -110,7 +115,7 @@ jobs:
             createdb -h 127.0.0.1 -U materialhub materialhub_restore_test
             pg_restore -h 127.0.0.1 -U materialhub -d materialhub_restore_test --no-owner --no-privileges /backup/materialhub-ci.dump
             restored_revision="$(psql -h 127.0.0.1 -U materialhub -d materialhub_restore_test -Atc "SELECT version_num FROM alembic_version")"
-            test "$restored_revision" = "20261210_0025"
+            test "$restored_revision" = "20261210_0026"
             psql -h 127.0.0.1 -U materialhub -d materialhub_restore_test -Atc "SELECT count(*) FROM account_recovery_token" | grep -q "^0$"
             echo "PostgreSQL dump/restore round trip passed."
           '
