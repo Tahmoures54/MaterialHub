@@ -172,3 +172,25 @@ def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, ap
     assert "WhatsApp" in html
     assert "LinkedIn" in html
     assert "must still be added by your Company Admin" in html
+
+
+def test_procurement_and_warehouse_roles_get_distinct_tenant_scoped_queues(client, app):
+    from tests.test_app_integration import _persist_user, _authenticate_session
+
+    procurement = _persist_user(app, "queue-procurement@example.com", AccessLevel.purchase, "Queue EPC A")
+    warehouse = _persist_user(app, "queue-warehouse@example.com", AccessLevel.warehouse, "Queue EPC A")
+    _persist_user(app, "queue-other@example.com", AccessLevel.purchase, "Queue EPC B")
+
+    _authenticate_session(client, procurement)
+    procurement_html = client.get("/workspace/").get_data(as_text=True)
+    assert "Open tenders" in procurement_html
+    assert "Purchase orders awaiting release" in procurement_html
+    assert "Inventory available for issue" not in procurement_html
+    assert "Goods receipt lines awaiting QC" not in procurement_html
+
+    _authenticate_session(client, warehouse)
+    warehouse_html = client.get("/workspace/").get_data(as_text=True)
+    assert "Inventory available for issue" in warehouse_html
+    assert "Goods receipt lines awaiting QC" in warehouse_html
+    assert "Open tenders" not in warehouse_html
+    assert "Purchase orders awaiting release" not in warehouse_html
