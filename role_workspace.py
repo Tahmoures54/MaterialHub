@@ -295,7 +295,7 @@ def my_workspace():
 
     if role_name in {"company_admin", "warehouse"}:
         pending_receipts = tenant_query(GoodsReceiptLine).filter(
-            GoodsReceiptLine.inspection_status == InspectionStatus.pending
+            GoodsReceiptLine.inspection_status == InspectionStatus.pending.value
         ).count()
         available_inventory = tenant_query(WarehouseInventory).filter(
             WarehouseInventory.available_qty > 0
