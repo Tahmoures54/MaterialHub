@@ -25,13 +25,13 @@
     <div class="mh-flex-between">
       <div>
         {% if company_team_count <= 1 %}
-        <span class="mh-text-primary" style="font-size:0.68rem;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;">Next step - 1 of 2</span>
+        <span class="mh-text-primary" style="font-size:0.68rem;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;">NEXT STEP · 1 OF 2</span>
         <h2 class="mh-section-title" style="margin-top:0.3rem;">Build your company team</h2>
         <p class="mh-section-desc">Add your colleagues, then assign each person the right department role and access level. Your team currently has {{ company_team_count }} account.</p>
         {% else %}
-        <span class="mh-text-primary" style="font-size:0.68rem;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;">Next step - 2 of 2</span>
+        <span class="mh-text-primary" style="font-size:0.68rem;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;">NEXT STEP · 2 OF 2</span>
         <h2 class="mh-section-title" style="margin-top:0.3rem;">Your team is taking shape</h2>
-        <p class="mh-section-desc">{{ company_team_count }} team accounts are set up. Introduce MaterialHub to more colleagues through your social networks.</p>
+        <p class="mh-section-desc">{{ company_team_count }} team accounts are set up. Introduce MaterialHub to more colleagues through your social networks. To access this company workspace, each colleague must still be added by your Company Admin and assigned a role.</p>
         {% endif %}
       </div>
       {% if company_team_count <= 1 %}
