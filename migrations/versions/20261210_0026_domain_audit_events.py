@@ -39,6 +39,7 @@ def upgrade():
             CREATE FUNCTION prevent_domain_audit_mutation() RETURNS trigger AS $$
             BEGIN
                 IF TG_OP = 'UPDATE'
+                   AND pg_trigger_depth() > 1
                    AND (NEW.company_id IS NOT DISTINCT FROM OLD.company_id
                         OR (OLD.company_id IS NOT NULL AND NEW.company_id IS NULL))
                    AND (NEW.actor_user_id IS NOT DISTINCT FROM OLD.actor_user_id
