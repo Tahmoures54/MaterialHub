@@ -83,6 +83,37 @@ jobs:
           current_revision="$(flask --app wsgi db current)"
           echo "$current_revision"
           grep -q "20261210_0026" <<< "$current_revision"
+      - name: Verify audit append-only trigger against raw SQL on PostgreSQL
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg2
+
+          connection = psycopg2.connect(os.environ["DATABASE_URL"])
+          connection.autocommit = True
+          try:
+              with connection.cursor() as cursor:
+                  cursor.execute("""
+                      INSERT INTO domain_audit_event
+                          (company_name, entity_type, entity_id, action, created_at)
+                      VALUES
+                          ('CI Audit Trigger Probe', 'ci_probe', '1', 'ci.created', NOW())
+                      RETURNING id
+                  """)
+                  event_id = cursor.fetchone()[0]
+                  for statement in (
+                      "UPDATE domain_audit_event SET action = 'tampered' WHERE id = %s",
+                      "DELETE FROM domain_audit_event WHERE id = %s",
+                  ):
+                      try:
+                          cursor.execute(statement, (event_id,))
+                      except psycopg2.Error:
+                          print("Append-only trigger rejected mutation as expected.")
+                      else:
+                          raise AssertionError("Audit append-only trigger allowed raw SQL mutation")
+          finally:
+              connection.close()
+          PY
       - name: Test concurrent TOTP recovery replay on PostgreSQL
         run: pytest -q tests/test_account_recovery_postgres.py
       - name: Verify forward upgrade from previous schema revision
