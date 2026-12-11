@@ -50,8 +50,9 @@ def test_supplier_quality_uses_qc_linked_to_supplier_po_not_inspector_id(app):
             company_name=buyer_company,
         ))
         db.session.add(QualityControl(
-            order_id=po.id, user_id=inspector.id,
-            status=InspectionStatus.failed, company_name=buyer_company,
+            order_id=po.id, material_id=material.id, user_id=inspector.id,
+            status=InspectionStatus.failed, company_id=buyer.company_id,
+            company_name=buyer_company,
         ))
         db.session.commit()
         supplier_id = supplier.id
