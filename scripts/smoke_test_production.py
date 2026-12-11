@@ -113,7 +113,7 @@ def check_security_headers(base_url: str) -> list:
     results.append(CheckResult(
         name="TLS (HTTPS)",
         passed=is_https,
-        details="HTTPS scheme detected" if is_https else "URL is not HTTPS — production must use TLS",
+        details="HTTPS scheme detected" if is_https else "URL is not HTTPS -- production must use TLS",
     ))
 
     if not is_https:
@@ -150,7 +150,7 @@ def check_security_headers(base_url: str) -> list:
         results.append(CheckResult(
             name="X-Request-ID",
             passed=bool(request_id),
-            details=f"{request_id[:40]}" if request_id else "MISSING — every response should carry a request ID for traceability",
+            details=f"{request_id[:40]}" if request_id else "MISSING -- every response should carry a request ID for traceability",
         ))
 
     except Exception as exc:
@@ -218,7 +218,7 @@ def check_redirects(base_url: str) -> list:
         ("/pricing", 302, "/auth/login"),
         ("/register", 302, "/auth/register"),
         ("/login", 302, "/auth/login"),
-        ("/dashboard", 302, None),  # redirects to workspace, requires login
+        ("/dashboard", 302, None),
     ]
 
     for path, expected_code, expected_location_fragment in redirect_checks:
@@ -263,7 +263,6 @@ def check_workspace_requires_auth(base_url: str) -> list:
     try:
         resp = requests.get(url, timeout=15, allow_redirects=False)
         duration = (time.perf_counter() - start) * 1000
-        # Should redirect to login (302) or return 401
         passed = resp.status_code in (302, 401)
         details = f"HTTP {resp.status_code}"
         if resp.status_code == 302:
@@ -293,7 +292,6 @@ def check_metrics_endpoint(base_url: str) -> list:
     try:
         resp = requests.get(url, timeout=15)
         duration = (time.perf_counter() - start) * 1000
-        # Metrics may be 200 or 503 if prometheus_client is not configured
         passed = resp.status_code in (200, 503)
         details = f"HTTP {resp.status_code}"
         if resp.status_code == 200:
@@ -324,7 +322,7 @@ def run_smoke_test(base_url: str, verbose: bool = False) -> SmokeReport:
     )
 
     print(f"\n{'=' * 60}")
-    print(f"MaterialHub Production Smoke Test")
+    print("MaterialHub Production Smoke Test")
     print(f"Target: {base_url}")
     print(f"Time:   {report.timestamp}")
     print(f"{'=' * 60}\n")
@@ -359,13 +357,12 @@ def run_smoke_test(base_url: str, verbose: bool = False) -> SmokeReport:
                 if result.duration_ms > 0:
                     print(f"          ({result.duration_ms:.0f}ms)")
 
-    # Summary
     print(f"\n{'=' * 60}")
     print(f"SUMMARY: {report.passed_count} passed, {report.failed_count} failed")
     if report.all_passed:
-        print("All checks passed — deployment is ready for go-live acceptance testing.")
+        print("All checks passed -- deployment is ready for go-live acceptance testing.")
     else:
-        print("Some checks failed — review the output above before proceeding.")
+        print("Some checks failed -- review the output above before proceeding.")
     print(f"{'=' * 60}\n")
 
     return report
