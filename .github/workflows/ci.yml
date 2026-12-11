@@ -175,7 +175,7 @@ jobs:
           print("Production PostgreSQL/Redis smoke test passed.")
           PY
       - name: Run audit, supplier and full lifecycle tests on PostgreSQL
-        run: pytest -q tests/test_audit_log.py tests/test_supplier_performance.py tests/test_inbound_e2e.py
+        run: pytest -q tests/test_audit_log.py tests/test_supplier_performance.py tests/test_inbound_e2e.py tests/test_warehouse_exports.py
 
   docker:
     runs-on: ubuntu-latest
