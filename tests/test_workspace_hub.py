@@ -80,7 +80,7 @@ def test_company_admin_sees_team_management_and_can_open_it(client, app):
     _sign_in(client, app, company_admin=True)
     hub = client.get("/workspace/")
     assert hub.status_code == 200
-    assert "Manage company team" in hub.get_data(as_text=True)
+    assert "Add team members" in hub.get_data(as_text=True)
     response = client.get("/project_dashboard/team")
     assert response.status_code == 200
     assert "Company Team & Administration" in response.get_data(as_text=True)
@@ -91,7 +91,7 @@ def test_non_admin_cannot_open_company_team_tools(client, app):
     response = client.get("/project_dashboard/team")
     assert response.status_code == 403
     hub = client.get("/workspace/")
-    assert "Manage company team" not in hub.get_data(as_text=True)
+    assert "Add team members" not in hub.get_data(as_text=True)
 
 
 def test_legacy_dashboard_urls_do_not_render_the_old_dashboard(client, app):
@@ -146,10 +146,10 @@ def test_company_admin_gets_team_setup_prompt_until_a_colleague_is_added(client,
     _sign_in(client, app, company_admin=True)
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
-    assert "Build your company team" in html
-    assert "Add your colleagues" in html
-    assert "Add your team" in html
-    assert "NEXT STEP" in html
+    assert "First, build your company team" in html
+    assert "Invite the colleagues" in html
+    assert "Add team members" in html
+    assert "GETTING YOUR WORKSPACE READY" in html
 
 
 def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, app):
@@ -167,11 +167,11 @@ def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, ap
     assert added.status_code == 200
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
-    assert "Your team is taking shape" in html
-    assert "2 team accounts are set up" in html
-    assert "WhatsApp" in html
-    assert "LinkedIn" in html
-    assert "must still be added by your Company Admin" in html
+    assert "Your team is ready to start" in html
+    assert "2 team accounts" in html
+    assert "Start material coding" in html
+    assert "WhatsApp" not in html
+    assert "LinkedIn" not in html
 
 
 def test_procurement_and_warehouse_roles_get_distinct_tenant_scoped_queues(client, app):
