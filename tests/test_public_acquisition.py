@@ -82,12 +82,13 @@ def test_homepage_hero_presents_the_material_lifecycle_without_repeating_stage_c
 
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    assert "From Engineering to Site Delivery" in page
-    assert "Warehousing &amp; Online Inventory" in page
-    assert "Enjoy Full Control, Faster Workflows and Greater Accuracy!" in page
-    assert "entire material supply cycle online" in page
-    assert "warehouse inventory" in page
-    assert "available in stock and ready to issue to site" in page
+    assert "Complete Material Control." in page
+    assert "From Engineering to Site." in page
+    assert "One Connected Platform for Procurement, Supply Chain, Quality and Warehouse Operations." in page
+    assert "Give every team one shared, up-to-date view" in page
+    assert "Start 45-Day Free Trial" in page
+    assert "Explore the Workflow" in page
+    assert 'href="#material-lifecycle"' in page
     assert 'class="lp-hero-steps"' not in page
 
 
