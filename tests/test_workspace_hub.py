@@ -262,3 +262,43 @@ def test_stage_actions_are_scoped_to_the_assigned_operational_role(client, app):
     assert "Warehouse Operations" in warehouse_stage
     assert "Process visibility" in engineering_stage
     assert "Open Material Requisitions" not in engineering_stage
+
+
+
+def test_company_team_page_is_a_motion_ready_management_center_without_closure_controls(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.get("/project_dashboard/team")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+
+    assert "Build your operations team." in html
+    assert "Team directory" in html
+    assert "Search name, email or role" in html
+    assert "Create team account" in html
+    assert "Company Admin" in html
+    assert "Transfer Company Admin" in html
+    assert "prefers-reduced-motion" in html
+    assert "request_company_deletion" not in html
+    assert "Request company closure" not in html
+    assert "company-deletion-reason" not in html
+
+
+def test_company_team_page_keeps_role_update_and_member_removal_controls(client, app):
+    _sign_in(client, app, company_admin=True)
+    added = client.post(
+        "/project_dashboard/team",
+        data={
+            "new_full_name": "Team Directory Engineer",
+            "new_email": "directory-engineer@example.com",
+            "new_phone": "",
+            "new_access_level": "engineering",
+            "add_user": "1",
+        },
+    )
+    assert added.status_code == 200
+    html = client.get("/project_dashboard/team").get_data(as_text=True)
+
+    assert "directory-engineer@example.com" in html
+    assert 'action="/project_dashboard/update_role"' in html
+    assert 'action="/project_dashboard/delete_user"' in html
+    assert "Engineering" in html
