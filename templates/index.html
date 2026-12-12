@@ -286,12 +286,57 @@
     </div>
   </section>
 
-  <section class="lp-section lp-team-strip" aria-labelledby="lp-team-strip-title">
-    <div class="lp-section-head">
+  <section class="lp-section lp-onboarding" id="getting-started" aria-labelledby="lp-onboarding-title">
+    <div class="lp-section-head lp-onboarding-head">
       <span class="lp-kicker">One workspace · every team connected</span>
-      <h2 id="lp-team-strip-title">One Workspace. Every Team Connected.</h2>
-      <p>Engineering · Procurement · Purchasing · Suppliers · Quality Control · Warehouse</p>
-      <p>Every team works with shared material records, clear responsibilities and a connected workflow.</p>
+      <h2 id="lp-onboarding-title">One Workspace. Every Team Connected.</h2>
+      <p>Getting started is simple. Set up your company workspace, bring in your people and let every team work from the same material picture.</p>
+    </div>
+    <div class="lp-onboarding-flow" aria-label="Four steps to get started with MaterialHub">
+      <div class="lp-onboarding-track" aria-hidden="true"><span></span></div>
+      <article class="lp-onboarding-step">
+        <div class="lp-onboarding-icon"><i class="fas fa-user-plus" aria-hidden="true"></i><span>01</span></div>
+        <div class="lp-onboarding-copy">
+          <span class="lp-onboarding-label">Start here</span>
+          <h3>Create your account</h3>
+          <p>Register as your company's administrator and create your company workspace.</p>
+          <small><i class="fas fa-check-circle" aria-hidden="true"></i> Your workspace starts with you.</small>
+        </div>
+      </article>
+      <article class="lp-onboarding-step">
+        <div class="lp-onboarding-icon"><i class="fas fa-users-cog" aria-hidden="true"></i><span>02</span></div>
+        <div class="lp-onboarding-copy">
+          <span class="lp-onboarding-label">Set up your team</span>
+          <h3>Add teams &amp; assign access</h3>
+          <p>Organise Engineering, Procurement, Purchasing, Quality and Warehouse responsibilities. Give each person the access they need.</p>
+          <small><i class="fas fa-shield-alt" aria-hidden="true"></i> Clear roles. Controlled access.</small>
+        </div>
+      </article>
+      <article class="lp-onboarding-step">
+        <div class="lp-onboarding-icon"><i class="fas fa-paper-plane" aria-hidden="true"></i><span>03</span></div>
+        <div class="lp-onboarding-copy">
+          <span class="lp-onboarding-label">Bring people in</span>
+          <h3>Send invitations</h3>
+          <p>Invite colleagues to join your workspace. They follow their invitation and start working with the permissions assigned to them.</p>
+          <small><i class="fas fa-link" aria-hidden="true"></i> One workspace, the right people.</small>
+        </div>
+      </article>
+      <article class="lp-onboarding-step lp-onboarding-finish">
+        <div class="lp-onboarding-icon"><i class="fas fa-chart-line" aria-hidden="true"></i><span>04</span></div>
+        <div class="lp-onboarding-copy">
+          <span class="lp-onboarding-label">Work as one team</span>
+          <h3>Stay connected &amp; in control</h3>
+          <p>Share up-to-date material records, coordinate handovers and see what needs attention—together, with greater speed and accuracy.</p>
+          <small><i class="fas fa-check-double" aria-hidden="true"></i> Better teamwork. Clearer decisions.</small>
+        </div>
+      </article>
+    </div>
+    <div class="lp-onboarding-footer">
+      <div>
+        <strong>Engineering · Procurement · Purchasing · Suppliers · Quality Control · Warehouse</strong>
+        <span>Every team works with shared material records, clear responsibilities and one connected workflow.</span>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}"><i class="fas fa-rocket" aria-hidden="true"></i> Create Your Workspace</a>
     </div>
   </section>
 
