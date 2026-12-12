@@ -32,7 +32,6 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/design-system.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/documentation.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/command-palette.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/material-lifecycle.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   {% block head %}{% endblock %}
@@ -256,15 +255,6 @@
   </style>
   <!-- Vercel Web Analytics -->
   <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
-  <script>
-    (function(){
-      try {
-        var t = localStorage.getItem('mh-theme');
-        if (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
-        if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-      } catch (e) {}
-    })();
-  </script>
 </head>
 <body>
 <div class="mh-shell">
@@ -415,7 +405,6 @@
 </script>
 <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
 <script src="{{ url_for('static', filename='js/workspace.js') }}"></script>
-<script src="{{ url_for('static', filename='js/command-palette.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

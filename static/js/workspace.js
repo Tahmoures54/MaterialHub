@@ -1,39 +1,8 @@
 /**
  * MaterialHub Workspace UX helpers
- * - Dark mode toggle
  * - Button loading states
  */
 (function () {
-  function initDarkMode() {
-    const stored = localStorage.getItem('mh-theme');
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const theme = stored || (prefersDark ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-theme', theme);
-
-    // Inject toggle into topbar if authenticated
-    const actions = document.querySelector('.mh-top-actions');
-    if (actions && !document.getElementById('mh-theme-toggle')) {
-      const btn = document.createElement('button');
-      btn.id = 'mh-theme-toggle';
-      btn.type = 'button';
-      btn.className = 'mh-pill mh-theme-toggle';
-      btn.setAttribute('aria-label', 'Toggle dark mode');
-      btn.innerHTML = theme === 'dark'
-        ? '<i class="fas fa-sun"></i>'
-        : '<i class="fas fa-moon"></i>';
-      btn.addEventListener('click', function () {
-        const current = document.documentElement.getAttribute('data-theme') || 'light';
-        const next = current === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('mh-theme', next);
-        btn.innerHTML = next === 'dark'
-          ? '<i class="fas fa-sun"></i>'
-          : '<i class="fas fa-moon"></i>';
-      });
-      actions.insertBefore(btn, actions.firstChild);
-    }
-  }
-
   function initLoadingButtons() {
     document.addEventListener('submit', function (e) {
       const form = e.target;
@@ -51,7 +20,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    initDarkMode();
     initLoadingButtons();
   });
 })();
