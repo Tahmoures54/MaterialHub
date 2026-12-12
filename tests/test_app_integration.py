@@ -46,9 +46,10 @@ def test_liveness_and_readiness(client):
 def test_public_landing_page(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Complete Material Control." in response.data
-    assert b"From Engineering to Site." in response.data
-    assert b"One Connected Platform for Procurement, Supply Chain, Quality and Warehouse Operations." in response.data
+    assert b"From Engineering Requests" in response.data
+    assert b"Warehousing &amp; Live Inventory." in response.data
+    assert b"real-time online inventory visibility" in response.data
+    assert b"One connected platform for material procurement, supply chain, warehouse operations and real-time online inventory visibility." in response.data
     assert b"Start 45-Day Free Trial" in response.data
     assert b"Explore the Workflow" in response.data
 
