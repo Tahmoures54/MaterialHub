@@ -532,7 +532,7 @@ def test_first_company_admin_lands_on_role_focused_workspace(client, app):
     assert b"Company Admin" in after_team_setup.data
     assert b"THE CANONICAL MATERIAL FLOW" in after_team_setup.data
     assert b"/workspace/stages/material-coding" in after_team_setup.data
-    assert b"Manage team" in after_team_setup.data
+    assert b"Manage company team" in after_team_setup.data
 
 
 
