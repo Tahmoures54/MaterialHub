@@ -23,18 +23,6 @@
     </div>
   </header>
 
-  {% if is_company_admin and company_team_count <= 1 %}
-  <section class="mh-workspace-onboarding" aria-labelledby="mh-onboarding-title">
-    <div class="mh-workspace-onboarding-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
-    <div class="mh-workspace-onboarding-copy">
-      <span class="mh-command-eyebrow">GET YOUR TEAM READY</span>
-      <h2 id="mh-onboarding-title">Bring your operations team into one workspace</h2>
-      <p>Invite Engineering, Purchasing, Logistics, Quality and Warehouse colleagues. Each member receives access according to their assigned role.</p>
-    </div>
-    <a class="mh-btn mh-btn-primary" href="{{ url_for('project_dashboard.dashboard') }}">Add team members <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-  </section>
-  {% endif %}
-
   <section class="mh-workspace-lifecycle" aria-labelledby="mh-lifecycle-title">
     <div class="mh-workspace-section-heading">
       <div>
@@ -60,6 +48,18 @@
       <span>Stage actions follow your account permissions</span>
     </div>
   </section>
+
+  {% if is_company_admin and company_team_count <= 1 %}
+  <section class="mh-workspace-onboarding" aria-labelledby="mh-onboarding-title">
+    <div class="mh-workspace-onboarding-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
+    <div class="mh-workspace-onboarding-copy">
+      <span class="mh-command-eyebrow">GET YOUR TEAM READY</span>
+      <h2 id="mh-onboarding-title">Bring your operations team into one workspace</h2>
+      <p>Invite Engineering, Purchasing, Logistics, Quality and Warehouse colleagues. Each member receives access according to their assigned role.</p>
+    </div>
+    <a class="mh-btn mh-btn-primary" href="{{ url_for('project_dashboard.dashboard') }}">Add team members <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+  </section>
+  {% endif %}
 
   {% if operational_queues %}
   <section class="mh-command-section mh-workspace-queues" aria-labelledby="mh-queues-title">
