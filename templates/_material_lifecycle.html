@@ -25,18 +25,6 @@
       <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="6"><span class="mh-flow-number">07</span><span class="mh-flow-short">{% if lifecycle_is_fa %}تحویل سایت{% else %}Site Issue{% endif %}</span></button>
     </div>
 
-    <div class="mh-quality-thread" role="group" aria-label="Continuous quality assurance controls">
-      <div class="mh-quality-thread-heading"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>CONTINUOUS QUALITY ASSURANCE</span><small>Risk-based QC controls across the full material journey</small></div>
-      <ol>
-        <li><b>01</b><span>Material specification</span></li>
-        <li><b>02</b><span>MR quality review</span></li>
-        <li><b>03</b><span>Pre-PO supplier / ITP review</span></li>
-        <li><b>04</b><span>Source inspection / FAT</span></li>
-        <li><b>05</b><span>Receiving inspection</span></li>
-        <li><b>06</b><span>Release to warehouse &amp; site</span></li>
-      </ol>
-    </div>
-
     <article class="mh-flow-detail" aria-live="polite" aria-atomic="true">
       <div class="mh-flow-detail-top">
         <span class="mh-flow-detail-index">01 / 07</span>
@@ -51,6 +39,18 @@
         <button type="button" class="mh-flow-next">{% if lifecycle_is_fa %}مرحله بعد{% else %}Next stage{% endif %} <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
       </div>
     </article>
+
+    <div class="mh-quality-thread" role="group" aria-label="Continuous quality assurance controls">
+      <div class="mh-quality-thread-heading"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>CONTINUOUS QUALITY ASSURANCE</span><small>Risk-based QC controls across the full material journey</small></div>
+      <ol>
+        <li><b>01</b><span>Material specification</span></li>
+        <li><b>02</b><span>MR quality review</span></li>
+        <li><b>03</b><span>Pre-PO supplier / ITP review</span></li>
+        <li><b>04</b><span>Source inspection / FAT</span></li>
+        <li><b>05</b><span>Receiving inspection</span></li>
+        <li><b>06</b><span>Release to warehouse &amp; site</span></li>
+      </ol>
+    </div>
     <p class="mh-flow-footnote">{% if lifecycle_is_fa %}این موشن گراف، مسئولیت‌های معمول هر واحد را نشان می‌دهد؛ سطح دسترسی و گردش تأیید نهایی بر اساس ساختار سازمانی هر شرکت تنظیم می‌شود.{% else %}This animation illustrates typical team responsibilities. Actual permissions and approval routes are configured for each company's organization.{% endif %}</p>
   </div>
 </section>
