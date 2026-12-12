@@ -1,47 +1,71 @@
 {% extends "base.html" %}
-{% block title %}My Workspace | MaterialHub{% endblock %}
+{% block title %}Material Operations Workspace | MaterialHub{% endblock %}
 {% block content %}
-<div class="mh-page mh-command-center">
-  <header class="mh-command-heading">
-    <div>
-      <span class="mh-command-eyebrow"><i class="fas fa-compass" aria-hidden="true"></i> MATERIAL OPERATIONS</span>
-      <h1>Welcome, {{ current_user.full_name }}</h1>
-      <p class="mh-command-company">{{ current_user.company_name }}</p>
+<div class="mh-page mh-command-center mh-operations-workspace">
+  <header class="mh-workspace-profile" aria-label="Workspace account overview">
+    <div class="mh-workspace-identity">
+      <span class="mh-workspace-avatar" aria-hidden="true">{{ (current_user.full_name or 'U')[:1]|upper }}</span>
+      <div class="mh-workspace-user">
+        <span class="mh-command-eyebrow">MATERIAL OPERATIONS WORKSPACE</span>
+        <h1>Welcome, {{ current_user.full_name }}</h1>
+        <div class="mh-workspace-company"><i class="fas fa-building" aria-hidden="true"></i> {{ current_user.company_name or 'Personal workspace' }}</div>
+      </div>
     </div>
-    <span class="mh-badge mh-badge-primary mh-command-role"><i class="fas fa-user-check" aria-hidden="true"></i> {{ workspace_role_label }}</span>
+    <div class="mh-workspace-meta">
+      <span class="mh-workspace-role"><i class="fas fa-user-shield" aria-hidden="true"></i> {{ workspace_role_label }}</span>
+      <span class="mh-workspace-plan">
+        <span class="mh-workspace-plan-label">{{ workspace_plan_label }}</span>
+        <span class="mh-workspace-plan-status"><i class="fas fa-circle" aria-hidden="true"></i> {{ workspace_plan_status }}{% if workspace_trial_days_remaining is not none and workspace_plan_status == 'Trial' %} · {{ workspace_trial_days_remaining }} days left{% endif %}</span>
+      </span>
+      {% if is_company_admin %}
+      <a class="mh-workspace-team-link" href="{{ url_for('project_dashboard.dashboard') }}"><i class="fas fa-users" aria-hidden="true"></i> Team <strong>{{ company_team_count }}</strong><span class="mh-sr-only">Manage company team</span></a>
+      {% endif %}
+    </div>
   </header>
 
-  {% if is_company_admin %}
-  <section class="mh-command-next" aria-labelledby="mh-next-step-title">
-    <div class="mh-command-next-copy">
-      {% if company_team_count <= 1 %}
-      <span class="mh-command-eyebrow">GETTING YOUR WORKSPACE READY</span>
-      <h2 id="mh-next-step-title">First, build your company team</h2>
-      <p>Invite the colleagues who will work across Engineering, Purchasing, Logistics, Quality and Warehouse. Assign each person the right department access.</p>
-      {% else %}
-      <span class="mh-command-eyebrow">YOUR NEXT OPERATIONAL STEP</span>
-      <h2 id="mh-next-step-title">Your team is ready to start</h2>
-      <p>Begin with your material catalogue, then turn engineering requirements into traceable material requisitions.</p>
-      {% endif %}
-      <div class="mh-command-progress" aria-label="Setup progress">
-        <span class="{% if company_team_count > 1 %}is-complete{% endif %}"></span>
-        <span class="{% if company_team_count > 1 %}is-complete{% endif %}"></span>
-      </div>
-      <small>{{ company_team_count }} team account{% if company_team_count != 1 %}s{% endif %} · {% if company_team_count <= 1 %}Team setup is the next step{% else %}Team setup complete{% endif %}</small>
+  {% if is_company_admin and company_team_count <= 1 %}
+  <section class="mh-workspace-onboarding" aria-labelledby="mh-onboarding-title">
+    <div class="mh-workspace-onboarding-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
+    <div class="mh-workspace-onboarding-copy">
+      <span class="mh-command-eyebrow">GET YOUR TEAM READY</span>
+      <h2 id="mh-onboarding-title">Bring your operations team into one workspace</h2>
+      <p>Invite Engineering, Purchasing, Logistics, Quality and Warehouse colleagues. Each member receives access according to their assigned role.</p>
     </div>
-    {% if company_team_count <= 1 %}
-    <a class="mh-btn mh-btn-primary mh-command-cta" href="{{ url_for('project_dashboard.dashboard') }}">Add team members <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-    {% else %}
-    <a class="mh-btn mh-btn-primary mh-command-cta" href="{{ url_for('role_workspace.stage_dashboard', stage_slug='material-coding') }}">Start material coding <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-    {% endif %}
+    <a class="mh-btn mh-btn-primary" href="{{ url_for('project_dashboard.dashboard') }}">Add team members <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
   </section>
   {% endif %}
 
+  <section class="mh-workspace-lifecycle" aria-labelledby="mh-lifecycle-title">
+    <div class="mh-workspace-section-heading">
+      <div>
+        <span class="mh-command-eyebrow">THE CANONICAL MATERIAL FLOW</span>
+        <h2 id="mh-lifecycle-title">One material journey. Seven connected stages.</h2>
+        <p>Choose any stage to open its operational workspace. Your role determines which actions and records you can access.</p>
+      </div>
+      <span class="mh-workspace-stage-count"><strong>07</strong> STAGES</span>
+    </div>
+
+    <div class="mh-workspace-flow" role="list" aria-label="Seven connected material lifecycle stages">
+      {% for stage in all_stages %}
+      <a class="mh-workspace-stage" href="{{ url_for('role_workspace.stage_dashboard', stage_slug=stage.slug) }}" role="listitem" style="--stage-accent: {{ stage.accent }}; --stage-index: {{ loop.index0 }};" aria-label="Stage {{ stage.number }}: {{ stage.title }}. Open stage workspace.">
+        <span class="mh-workspace-stage-top"><span class="mh-workspace-stage-number">{{ stage.number }}</span><i class="{{ stage.icon }}" aria-hidden="true"></i></span>
+        <strong>{{ stage.title }}</strong>
+        <span class="mh-workspace-stage-owner">{{ stage.owner }}</span>
+        <span class="mh-workspace-stage-open">Open stage <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="mh-workspace-flow-caption">
+      <span><i class="fas fa-shield-alt" aria-hidden="true"></i> Quality checkpoints are embedded across the lifecycle</span>
+      <span>Stage actions follow your account permissions</span>
+    </div>
+  </section>
+
   {% if operational_queues %}
-  <section class="mh-command-section" aria-labelledby="mh-queues-title">
+  <section class="mh-command-section mh-workspace-queues" aria-labelledby="mh-queues-title">
     <div class="mh-command-section-heading">
-      <div><span class="mh-command-eyebrow">NEEDS ATTENTION</span><h2 id="mh-queues-title">Work requiring action</h2></div>
-      <span class="mh-command-count">{{ operational_queues|length }} queue{% if operational_queues|length != 1 %}s{% endif %}</span>
+      <div><span class="mh-command-eyebrow">YOUR ROLE · YOUR RESPONSIBILITIES</span><h2 id="mh-queues-title">My pending actions</h2><p>Live work queues limited to your company and permissions.</p></div>
+      <span class="mh-command-count">{{ operational_queues|length }} queues</span>
     </div>
     <div class="mh-command-queues">
       {% for queue in operational_queues %}
@@ -53,30 +77,18 @@
       {% endfor %}
     </div>
   </section>
-  {% endif %}
-
-  <section class="mh-command-section" aria-labelledby="mh-work-title">
-    <div class="mh-command-section-heading">
-      <div><span class="mh-command-eyebrow">ROLE-BASED SHORTCUTS</span><h2 id="mh-work-title">Your work</h2><p>Choose the task that matches your department.</p></div>
-    </div>
-    <div class="mh-command-actions">
-      {% for action in workspace_actions %}
-      <a class="mh-command-action" href="{{ action.url }}">
-        <span class="mh-command-action-icon"><i class="fas {{ action.icon }}" aria-hidden="true"></i></span>
-        <span class="mh-command-action-copy"><strong>{{ action.label }}</strong><small>{{ action.description }}</small></span>
-        <i class="fas fa-arrow-right mh-command-action-arrow" aria-hidden="true"></i>
-      </a>
-      {% endfor %}
-    </div>
-  </section>
-
-  {% if is_company_admin and company_team_count > 1 %}
-  <section class="mh-command-team-link">
-    <div><i class="fas fa-users-cog" aria-hidden="true"></i><span><strong>Company team</strong><small>Invite colleagues and manage company access.</small></span></div>
-    <a href="{{ url_for('project_dashboard.dashboard') }}">Manage team <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+  {% else %}
+  <section class="mh-workspace-empty-queue">
+    <i class="fas fa-check-circle" aria-hidden="true"></i>
+    <div><strong>No pending actions in your assigned queues</strong><span>When work needs your attention, it will appear here.</span></div>
   </section>
   {% endif %}
 
-  <p class="mh-command-security"><i class="fas fa-shield-alt" aria-hidden="true"></i> Work queues and shortcuts are scoped to your company and account permissions.</p>
+  <footer class="mh-workspace-footer">
+    <span><i class="fas fa-lock" aria-hidden="true"></i> Company data is tenant-scoped. Operational actions are protected by server-side role permissions.</span>
+    {% if is_company_admin %}
+    <a href="{{ url_for('project_dashboard.dashboard') }}">Manage company team <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    {% endif %}
+  </footer>
 </div>
 {% endblock %}
