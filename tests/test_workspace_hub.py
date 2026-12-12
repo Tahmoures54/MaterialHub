@@ -147,9 +147,9 @@ def test_company_admin_gets_team_setup_prompt_until_a_colleague_is_added(client,
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
     assert "First, build your company team" in html
-    assert "Add your colleagues" in html
+    assert "Invite the colleagues" in html
     assert "Add team members" in html
-    assert "NEXT STEP" in html
+    assert "GETTING YOUR WORKSPACE READY" in html
 
 
 def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, app):
