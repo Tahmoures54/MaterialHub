@@ -240,3 +240,24 @@ def test_workspace_keeps_team_management_as_a_secondary_admin_action(client, app
     assert "Add team members" in html
     assert "THE CANONICAL MATERIAL FLOW" in html
     assert html.index("THE CANONICAL MATERIAL FLOW") < html.index("Add team members")
+
+
+def test_stage_actions_are_scoped_to_the_assigned_operational_role(client, app):
+    from tests.test_app_integration import _persist_user, _authenticate_session
+
+    engineer = _persist_user(app, "stage-engineer@example.com", AccessLevel.engineering, "Stage Role EPC")
+    warehouse = _persist_user(app, "stage-warehouse@example.com", AccessLevel.warehouse, "Stage Role EPC")
+
+    _authenticate_session(client, engineer)
+    engineering_stage = client.get("/workspace/stages/engineering-demand").get_data(as_text=True)
+    warehouse_stage = client.get("/workspace/stages/warehouse-issue").get_data(as_text=True)
+    assert "Open Material Requisitions" in engineering_stage
+    assert "Warehouse Operations" not in warehouse_stage
+    assert "Process visibility" in warehouse_stage
+
+    _authenticate_session(client, warehouse)
+    warehouse_stage = client.get("/workspace/stages/warehouse-issue").get_data(as_text=True)
+    engineering_stage = client.get("/workspace/stages/engineering-demand").get_data(as_text=True)
+    assert "Warehouse Operations" in warehouse_stage
+    assert "Process visibility" in engineering_stage
+    assert "Open Material Requisitions" not in engineering_stage
