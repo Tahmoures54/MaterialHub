@@ -1,134 +1,247 @@
 {% extends "base.html" %}
-{% block title %}Company Team & Administration | MaterialHub{% endblock %}
+{% block title %}Team Management | MaterialHub{% endblock %}
 {% block content %}
 <style>
-.mh-team-page{max-width:1120px;margin:0 auto;padding:10px 0 42px}
-.mh-team-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.mh-team-head h1{margin:0 0 7px;font-size:clamp(1.45rem,3vw,2rem);letter-spacing:-.03em;color:#0f172a}
-.mh-team-head p{margin:0;color:#64748b;line-height:1.55}
-.mh-team-back,.mh-team-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:9px;padding:10px 14px;font-weight:700;text-decoration:none;cursor:pointer}
-.mh-team-back{background:#e8f5f7;color:#0e7490}.mh-team-btn{background:#0e7490;color:#fff}.mh-team-btn.secondary{background:#e2e8f0;color:#334155}.mh-team-btn.danger{background:#fee2e2;color:#991b1b}
-.mh-team-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.4fr);gap:16px;align-items:start}
-.mh-team-card{background:#fff;border:1px solid #dce5eb;border-radius:15px;padding:20px;box-shadow:0 5px 18px rgba(15,23,42,.035)}
-.mh-team-card h2{font-size:1.05rem;margin:0 0 6px;color:#0f172a}.mh-team-muted{font-size:.84rem;color:#64748b;line-height:1.55;margin:0 0 16px}
-.mh-team-field{display:block;margin:12px 0}.mh-team-field label{display:block;font-size:.82rem;font-weight:700;color:#334155;margin-bottom:6px}
-.mh-team-field input,.mh-team-field select{width:100%;min-height:42px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit}
-.mh-team-error{display:block;color:#b91c1c;font-size:.78rem;margin-top:4px}
-.mh-team-table-wrap{overflow-x:auto}.mh-team-table{width:100%;border-collapse:collapse;min-width:560px}
-.mh-team-table th,.mh-team-table td{text-align:left;padding:12px 9px;border-bottom:1px solid #edf2f6;vertical-align:middle;font-size:.84rem}
-.mh-team-table th{color:#64748b;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
-.mh-team-table select{max-width:190px;padding:7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff}
-.mh-team-inline{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.mh-team-qr{margin-top:16px;padding:15px;border:1px solid #a5f3fc;border-radius:12px;background:#ecfeff}
-.mh-team-qr img{display:block;width:180px;height:180px;max-width:100%;margin:12px auto;background:#fff;padding:8px;border-radius:8px}
-.mh-team-qr p{font-size:.82rem;line-height:1.55;color:#155e75;margin:0}
-.mh-team-role{display:inline-flex;padding:4px 8px;border-radius:99px;background:#e6f5f7;color:#0e7490;font-size:.74rem;font-weight:750}
-[data-theme="dark"] .mh-team-head h1,[data-theme="dark"] .mh-team-card h2{color:#e2e8f0}
-[data-theme="dark"] .mh-team-card{background:#111c2c;border-color:#334155}
-[data-theme="dark"] .mh-team-muted{color:#9fb0c3}
-[data-theme="dark"] .mh-team-field label{color:#cbd5e1}
-[data-theme="dark"] .mh-team-field input,[data-theme="dark"] .mh-team-field select,[data-theme="dark"] .mh-team-table select{background:#0f172a;color:#e2e8f0;border-color:#475569}
-[data-theme="dark"] .mh-team-table th,[data-theme="dark"] .mh-team-table td{border-color:#334155;color:#cbd5e1}
-@media(max-width:850px){.mh-team-grid{grid-template-columns:1fr}}
+.mh-team{--team-ink:#123b4a;--team-teal:#0e8297;--team-line:#d8e8eb;--team-muted:#647b86;max-width:1280px;margin:0 auto;padding:12px 0 48px;color:var(--mh-text,#183341)}
+.mh-team *{box-sizing:border-box}
+.mh-team-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(22px,4vw,38px);margin-bottom:18px;border:1px solid #c8e5e9;border-radius:22px;background:radial-gradient(circle at 88% 15%,rgba(45,190,204,.2),transparent 30%),linear-gradient(120deg,#effbfc 0%,#f8fcfd 58%,#fff 100%);box-shadow:0 14px 36px rgba(13,91,108,.07)}
+.mh-team-hero:after{content:"";position:absolute;z-index:-1;width:280px;height:280px;right:9%;top:-190px;border:1px solid rgba(14,130,151,.17);border-radius:50%;box-shadow:0 0 0 24px rgba(14,130,151,.035),0 0 0 50px rgba(14,130,151,.025)}
+.mh-team-eyebrow{display:flex;align-items:center;gap:8px;color:#0b8195;font-size:.68rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.mh-team-pulse{width:8px;height:8px;border-radius:50%;background:#18a78b;box-shadow:0 0 0 5px rgba(24,167,139,.12);animation:mh-team-pulse 2s ease-in-out infinite}
+.mh-team-hero h1{margin:10px 0 8px;color:#123b4a;font-size:clamp(1.65rem,3.8vw,2.55rem);font-weight:900;letter-spacing:-.045em;line-height:1.08}
+.mh-team-hero p{max-width:660px;margin:0;color:#58717c;font-size:.92rem;line-height:1.7}
+.mh-team-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0;padding:11px 15px;border:1px solid #c5e1e6;border-radius:11px;background:rgba(255,255,255,.82);color:#08798e;font-size:.82rem;font-weight:800;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.mh-team-back:hover{transform:translateY(-2px);border-color:#0e8297;box-shadow:0 8px 18px rgba(14,130,151,.1)}
+.mh-team-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.mh-team-stat{display:flex;align-items:center;gap:13px;min-width:0;padding:15px 17px;border:1px solid var(--team-line);border-radius:15px;background:var(--mh-surface,#fff);box-shadow:0 5px 18px rgba(15,55,68,.035);animation:mh-team-rise .45s ease both}
+.mh-team-stat:nth-child(2){animation-delay:70ms}.mh-team-stat:nth-child(3){animation-delay:140ms}
+.mh-team-stat-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:12px;background:#e6f7f9;color:#0b8297;font-size:1.05rem}
+.mh-team-stat strong{display:block;color:var(--mh-text,#183341);font-size:1.25rem;font-weight:900;font-variant-numeric:tabular-nums}
+.mh-team-stat span:last-child{display:block;margin-top:2px;color:var(--team-muted);font-size:.72rem;font-weight:650}
+.mh-team-layout{display:grid;grid-template-columns:minmax(290px,.78fr) minmax(0,1.5fr);gap:17px;align-items:start}
+.mh-team-panel{min-width:0;padding:21px;border:1px solid var(--team-line);border-radius:17px;background:var(--mh-surface,#fff);box-shadow:0 7px 24px rgba(15,55,68,.04);animation:mh-team-rise .5s ease both}
+.mh-team-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:17px}
+.mh-team-panel-heading h2{margin:0 0 5px;color:var(--mh-text,#183341);font-size:1.08rem;font-weight:850;letter-spacing:-.02em}
+.mh-team-panel-heading p{margin:0;color:var(--team-muted);font-size:.78rem;line-height:1.6}
+.mh-team-count{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 9px;border-radius:99px;background:#e9f8fa;color:#087b90;font-size:.72rem;font-weight:850}
+.mh-team-field{display:block;margin:13px 0}
+.mh-team-field label{display:block;margin-bottom:6px;color:var(--mh-text,#294552);font-size:.77rem;font-weight:800}
+.mh-team-field input,.mh-team-field select,.mh-team-select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbdde2;border-radius:10px;background:var(--mh-surface,#fff);color:var(--mh-text,#183341);font:inherit;font-size:.84rem;transition:border-color .18s,box-shadow .18s}
+.mh-team-field input:focus,.mh-team-field select:focus,.mh-team-select:focus{outline:0;border-color:#0e8297;box-shadow:0 0 0 3px rgba(14,130,151,.13)}
+.mh-team-field input::placeholder{color:#9aabb2}
+.mh-team-error{display:block;margin-top:5px;color:#b42318;font-size:.73rem}
+.mh-team-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:41px;padding:10px 14px;border:1px solid transparent;border-radius:10px;background:#0e8297;color:#fff;font-size:.79rem;font-weight:850;text-decoration:none;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s}
+.mh-team-btn:hover{transform:translateY(-1px);background:#096d80;box-shadow:0 6px 15px rgba(14,130,151,.18)}
+.mh-team-btn.secondary{border-color:#cfe2e6;background:#eef8f9;color:#08778b;box-shadow:none}
+.mh-team-btn.secondary:hover{background:#dff2f5}
+.mh-team-btn.danger{border-color:#f2d4d4;background:#fff5f5;color:#a52a2a;box-shadow:none}
+.mh-team-btn.danger:hover{background:#fee9e9}
+.mh-team-submit{width:100%;margin-top:5px;min-height:46px}
+.mh-team-security-note{display:flex;gap:9px;align-items:flex-start;margin-top:15px;padding:11px 12px;border:1px solid #d5ecee;border-radius:11px;background:#f3fbfc;color:#587580;font-size:.72rem;line-height:1.55}
+.mh-team-security-note i{margin-top:2px;color:#0b8297}
+.mh-team-qr{margin-top:17px;padding:15px;border:1px solid #a8dfe6;border-radius:13px;background:#effbfc;animation:mh-team-rise .35s ease both}
+.mh-team-qr strong{display:block;color:#125267;font-size:.84rem}
+.mh-team-qr img{display:block;width:176px;height:176px;max-width:100%;margin:12px auto;background:#fff;padding:8px;border-radius:9px}
+.mh-team-qr p{margin:0;color:#496b77;font-size:.75rem;line-height:1.6}
+.mh-team-directory{min-width:0}
+.mh-team-directory-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.mh-team-directory-top h2{margin:0;color:var(--mh-text,#183341);font-size:1.08rem;font-weight:850}
+.mh-team-search{position:relative;width:min(260px,48%)}
+.mh-team-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8198a2;font-size:.78rem}
+.mh-team-search input{width:100%;min-height:39px;padding:8px 11px 8px 33px;border:1px solid var(--team-line);border-radius:10px;background:var(--mh-surface,#fff);color:var(--mh-text,#183341);font:inherit;font-size:.77rem}
+.mh-team-search input:focus{outline:0;border-color:#0e8297;box-shadow:0 0 0 3px rgba(14,130,151,.11)}
+.mh-team-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.mh-team-member{min-width:0;padding:14px;border:1px solid var(--team-line);border-radius:14px;background:var(--mh-surface,#fff);transition:transform .2s,border-color .2s,box-shadow .2s;animation:mh-team-rise .45s ease both}
+.mh-team-member:hover{transform:translateY(-3px);border-color:#a6d9df;box-shadow:0 9px 22px rgba(15,85,100,.08)}
+.mh-team-member.is-admin{border-color:#b9dfe4;background:linear-gradient(145deg,#f3fbfc,#fff)}
+.mh-team-member-head{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:12px}
+.mh-team-avatar{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:linear-gradient(145deg,#0e8297,#20a8b2);color:#fff;font-size:1rem;font-weight:900;box-shadow:0 5px 12px rgba(14,130,151,.18)}
+.mh-team-member.is-admin .mh-team-avatar{background:linear-gradient(145deg,#17677a,#0e8297)}
+.mh-team-member-identity{min-width:0;flex:1}
+.mh-team-member-identity strong{display:block;overflow:hidden;color:var(--mh-text,#183341);font-size:.82rem;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+.mh-team-member-identity small{display:block;overflow:hidden;margin-top:3px;color:var(--team-muted);font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
+.mh-team-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:11px;padding:5px 8px;border-radius:99px;background:#eaf7f8;color:#08778b;font-size:.68rem;font-weight:850}
+.mh-team-badge.admin{background:#e8f1ff;color:#315d9a}
+.mh-team-member-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-top:11px;border-top:1px solid #edf2f4}
+.mh-team-member-actions form{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
+.mh-team-member-actions select{min-width:0;flex:1;min-height:36px;padding:6px 8px;border:1px solid #d1e0e4;border-radius:8px;background:var(--mh-surface,#fff);color:var(--mh-text,#183341);font:inherit;font-size:.7rem}
+.mh-team-member-actions .mh-team-btn{min-height:35px;padding:7px 9px;font-size:.7rem}
+.mh-team-remove{flex:0 0 auto}
+.mh-team-empty{grid-column:1/-1;padding:26px 15px;border:1px dashed #cbdde2;border-radius:13px;color:var(--team-muted);text-align:center;font-size:.8rem}
+.mh-team-empty i{display:block;margin-bottom:9px;color:#0e8297;font-size:1.4rem}
+.mh-team-governance{margin-top:17px}
+.mh-team-governance-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:19px 21px;border:1px solid #cfe4e8;border-radius:16px;background:linear-gradient(110deg,#f0fafb,#fff 76%)}
+.mh-team-governance-copy{min-width:0}
+.mh-team-governance-copy h2{margin:0 0 5px;color:var(--mh-text,#183341);font-size:.96rem;font-weight:850}
+.mh-team-governance-copy p{margin:0;color:var(--team-muted);font-size:.75rem;line-height:1.6}
+.mh-team-transfer{display:flex;align-items:center;gap:8px;flex-shrink:0;width:min(460px,52%)}
+.mh-team-transfer select{min-width:0;flex:1;min-height:41px;padding:8px 10px;border:1px solid #cbdde2;border-radius:9px;background:#fff;color:#183341;font:inherit;font-size:.76rem}
+.mh-team-footnote{display:flex;align-items:center;justify-content:center;gap:7px;margin:15px 0 0;color:var(--team-muted);font-size:.69rem;text-align:center}
+.mh-team-footnote i{color:#0e8297}
+.mh-team-member[hidden]{display:none}
+@keyframes mh-team-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes mh-team-pulse{0%,100%{box-shadow:0 0 0 4px rgba(24,167,139,.1)}50%{box-shadow:0 0 0 8px rgba(24,167,139,.04)}}
+@media(max-width:980px){.mh-team-layout{grid-template-columns:1fr}.mh-team-directory{order:2}.mh-team-add{order:1}.mh-team-governance-inner{align-items:flex-start;flex-direction:column}.mh-team-transfer{width:100%}}
+@media(max-width:620px){.mh-team-hero{align-items:flex-start;flex-direction:column;padding:23px 19px}.mh-team-back{width:100%}.mh-team-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.mh-team-stat{align-items:flex-start;flex-direction:column;gap:8px;padding:11px 9px}.mh-team-stat-icon{width:34px;height:34px;flex-basis:34px;font-size:.9rem}.mh-team-stat strong{font-size:1.05rem}.mh-team-stat span:last-child{font-size:.64rem}.mh-team-panel{padding:16px}.mh-team-roster{grid-template-columns:1fr}.mh-team-directory-top{align-items:flex-start;flex-direction:column}.mh-team-search{width:100%}.mh-team-transfer{align-items:stretch;flex-direction:column}.mh-team-transfer .mh-team-btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.mh-team-pulse,.mh-team-stat,.mh-team-panel,.mh-team-member,.mh-team-qr{animation:none!important}.mh-team-back,.mh-team-btn,.mh-team-member{transition:none!important}.mh-team-back:hover,.mh-team-btn:hover,.mh-team-member:hover{transform:none}}
+[data-theme="dark"] .mh-team-hero{background:radial-gradient(circle at 88% 15%,rgba(45,190,204,.12),transparent 30%),linear-gradient(120deg,#122c3a,#142235 70%,#101b2a);border-color:#28505b}
+[data-theme="dark"] .mh-team-hero h1,[data-theme="dark"] .mh-team-panel-heading h2,[data-theme="dark"] .mh-team-directory-top h2,[data-theme="dark"] .mh-team-governance-copy h2{color:#e5f4f6}
+[data-theme="dark"] .mh-team-hero p,[data-theme="dark"] .mh-team-panel-heading p,[data-theme="dark"] .mh-team-governance-copy p{color:#a9c0c8}
+[data-theme="dark"] .mh-team-back,[data-theme="dark"] .mh-team-stat,[data-theme="dark"] .mh-team-panel,[data-theme="dark"] .mh-team-member{background:#142235;border-color:#2b4355}
+[data-theme="dark"] .mh-team-stat strong,[data-theme="dark"] .mh-team-member-identity strong{color:#e5edf5}
+[data-theme="dark"] .mh-team-stat span:last-child,[data-theme="dark"] .mh-team-member-identity small,[data-theme="dark"] .mh-team-footnote{color:#9fb3c1}
+[data-theme="dark"] .mh-team-field label{color:#cbd9e4}
+[data-theme="dark"] .mh-team-field input,[data-theme="dark"] .mh-team-field select,[data-theme="dark"] .mh-team-search input,[data-theme="dark"] .mh-team-member-actions select,[data-theme="dark"] .mh-team-transfer select{background:#0e1a2a;border-color:#405367;color:#e5edf5}
+[data-theme="dark"] .mh-team-security-note,[data-theme="dark"] .mh-team-qr{background:#12313c;border-color:#285565;color:#b5d3dc}
+[data-theme="dark"] .mh-team-qr strong,[data-theme="dark"] .mh-team-qr p{color:#d2edf1}
+[data-theme="dark"] .mh-team-governance-inner{background:linear-gradient(110deg,#12313c,#142235);border-color:#285565}
+[data-theme="dark"] .mh-team-member.is-admin{background:linear-gradient(145deg,#173344,#142235)}
+[data-theme="dark"] .mh-team-member-actions{border-color:#304458}
+[data-theme="dark"] .mh-team-empty{border-color:#405367;color:#a9bdc9}
 </style>
-<main class="mh-team-page">
-  <header class="mh-team-head">
+
+<main class="mh-team" aria-labelledby="mh-team-title">
+  <header class="mh-team-hero">
     <div>
-      <h1>Company Team & Administration</h1>
-      <p>Add colleagues, assign operational roles and control access to your company's workspace.</p>
+      <div class="mh-team-eyebrow"><span class="mh-team-pulse" aria-hidden="true"></span> MATERIALHUB · PEOPLE & ACCESS</div>
+      <h1 id="mh-team-title">Build your operations team.</h1>
+      <p>Bring every department into one connected workspace. Add colleagues, organize responsibilities and keep company access under control.</p>
     </div>
-    <a class="mh-team-back" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-arrow-left"></i> Back to Workspace</a>
+    <a class="mh-team-back" href="{{ url_for('role_workspace.my_workspace') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Back to Workspace</a>
   </header>
 
-  <div class="mh-team-grid">
-    <section class="mh-team-card">
-      <h2>Add a team member</h2>
-      <p class="mh-team-muted">Create an account for a colleague and assign the department they will work in.</p>
-      <form method="POST" action="{{ url_for('project_dashboard.dashboard') }}">
+  <section class="mh-team-stats" aria-label="Team overview">
+    <div class="mh-team-stat">
+      <span class="mh-team-stat-icon"><i class="fas fa-users" aria-hidden="true"></i></span>
+      <div><strong>{{ company_team|length }}</strong><span>Team accounts</span></div>
+    </div>
+    <div class="mh-team-stat">
+      <span class="mh-team-stat-icon"><i class="fas fa-sitemap" aria-hidden="true"></i></span>
+      <div><strong>5</strong><span>Operational departments</span></div>
+    </div>
+    <div class="mh-team-stat">
+      <span class="mh-team-stat-icon"><i class="fas fa-shield-alt" aria-hidden="true"></i></span>
+      <div><strong>1</strong><span>Protected Company Admin</span></div>
+    </div>
+  </section>
+
+  <div class="mh-team-layout">
+    <section class="mh-team-panel mh-team-add">
+      <div class="mh-team-panel-heading">
+        <div>
+          <h2><i class="fas fa-user-plus" aria-hidden="true"></i> Add a colleague</h2>
+          <p>Create a company account and assign its operational department.</p>
+        </div>
+        <span class="mh-team-count"><i class="fas fa-lock" aria-hidden="true"></i> Admin only</span>
+      </div>
+
+      <form method="POST" action="{{ url_for('project_dashboard.dashboard') }}" novalidate>
         {{ add_user_form.hidden_tag() }}
         <div class="mh-team-field">
           <label for="new_full_name">Full name</label>
-          {{ add_user_form.new_full_name(id="new_full_name", autocomplete="name", required=True) }}
+          {{ add_user_form.new_full_name(id="new_full_name", autocomplete="name", placeholder="e.g. Alex Morgan", required=True) }}
           {% for error in add_user_form.new_full_name.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
         </div>
         <div class="mh-team-field">
           <label for="new_email">Work email</label>
-          {{ add_user_form.new_email(id="new_email", autocomplete="email", required=True) }}
+          {{ add_user_form.new_email(id="new_email", autocomplete="email", placeholder="name@company.com", required=True) }}
           {% for error in add_user_form.new_email.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
         </div>
         <div class="mh-team-field">
-          <label for="new_phone">Phone (optional)</label>
-          {{ add_user_form.new_phone(id="new_phone", autocomplete="tel") }}
+          <label for="new_phone">Phone <span style="font-weight:500;color:var(--team-muted)">(optional)</span></label>
+          {{ add_user_form.new_phone(id="new_phone", autocomplete="tel", placeholder="+1 555 010 1234") }}
           {% for error in add_user_form.new_phone.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
         </div>
         <div class="mh-team-field">
-          <label for="new_access_level">Department</label>
+          <label for="new_access_level">Department assignment</label>
           {{ add_user_form.new_access_level(id="new_access_level", required=True) }}
           {% for error in add_user_form.new_access_level.errors %}<span class="mh-team-error">{{ error }}</span>{% endfor %}
         </div>
-        <button class="mh-team-btn" type="submit" name="add_user" value="1"><i class="fas fa-user-plus"></i> Add team member</button>
+        <button class="mh-team-btn mh-team-submit" type="submit" name="add_user" value="1"><i class="fas fa-plus-circle" aria-hidden="true"></i> Create team account</button>
       </form>
+
       {% if qr_code %}
-      <div class="mh-team-qr" role="status">
-        <strong>Authenticator setup for the new member</strong>
+      <div class="mh-team-qr" role="status" aria-live="polite">
+        <strong><i class="fas fa-qrcode" aria-hidden="true"></i> Secure sign-in setup</strong>
         <img src="data:image/png;base64,{{ qr_code }}" alt="One-time authenticator setup QR code">
-        <p>Share this QR code privately with the new member. They must scan it in an authenticator app and use the six-digit code to sign in. Treat the QR code as a password; never post it in a shared channel.</p>
+        <p>Share this QR code privately with the new colleague. They must scan it in an authenticator app. Treat this code like a password and never post it in a shared channel.</p>
       </div>
+      {% else %}
+      <div class="mh-team-security-note"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>Each colleague receives a separate account. Department permissions are enforced by MaterialHub, and Company Admin access is protected.</span></div>
       {% endif %}
     </section>
 
-    <section class="mh-team-card">
-      <h2>Team members <span class="mh-team-role">{{ company_team|length }} accounts</span></h2>
-      <p class="mh-team-muted">Only the assigned Company Admin can change team access. The Company Admin account itself is protected.</p>
-      <div class="mh-team-table-wrap">
-        <table class="mh-team-table">
-          <thead><tr><th>Member</th><th>Department</th><th>Access</th></tr></thead>
-          <tbody>
-          {% for member in company_team %}
-            <tr>
-              <td><strong>{{ member.full_name }}</strong><br><span class="mh-team-muted">{{ member.company_email }}</span></td>
-              <td>
-                {% if member.is_company_admin %}
-                  <span class="mh-team-role">Company Admin</span>
-                {% else %}
-                  <form class="mh-team-inline" method="POST" action="{{ url_for('project_dashboard.update_role') }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="user_id" value="{{ member.id }}">
-                    <select name="role" aria-label="Department for {{ member.full_name }}">
-                      {% for value, label in team_role_choices %}
-                        <option value="{{ value }}" {% if member.access_level.value == value %}selected{% endif %}>{{ label }}</option>
-                      {% endfor %}
-                    </select>
-                    <button class="mh-team-btn secondary" type="submit">Save</button>
-                  </form>
-                {% endif %}
-              </td>
-              <td>
-                {% if member.is_company_admin %}
-                  <span class="mh-team-muted">Full company administration</span>
-                {% elif member.id == current_user.id %}
-                  <span class="mh-team-muted">Your account</span>
-                {% else %}
-                  <form method="POST" action="{{ url_for('project_dashboard.delete_user') }}" onsubmit="return confirm('Remove this member from the company?');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="user_id" value="{{ member.id }}">
-                    <button class="mh-team-btn danger" type="submit"><i class="fas fa-user-minus"></i> Remove</button>
-                  </form>
-                {% endif %}
-              </td>
-            </tr>
-          {% else %}
-            <tr><td colspan="3">No team members have been added yet.</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
+    <section class="mh-team-panel mh-team-directory" aria-labelledby="mh-team-directory-title">
+      <div class="mh-team-directory-top">
+        <div>
+          <div class="mh-team-eyebrow">YOUR COMPANY</div>
+          <h2 id="mh-team-directory-title">Team directory <span class="mh-team-count">{{ company_team|length }} members</span></h2>
+        </div>
+        <label class="mh-team-search">
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <input id="mh-team-search" type="search" placeholder="Search name, email or role…" aria-label="Search team members">
+        </label>
+      </div>
+
+      <div class="mh-team-roster" id="mh-team-roster">
+        {% for member in company_team %}
+          <article class="mh-team-member {% if member.is_company_admin %}is-admin{% endif %}"
+            data-search="{{ (member.full_name ~ ' ' ~ member.company_email ~ ' ' ~ (member.access_level.value|replace('_',' ')))|lower }}"
+            style="animation-delay:{{ loop.index0 * 45 }}ms">
+            <div class="mh-team-member-head">
+              <span class="mh-team-avatar" aria-hidden="true">{{ member.full_name[:1]|upper }}</span>
+              <div class="mh-team-member-identity">
+                <strong>{{ member.full_name }}</strong>
+                <small>{{ member.company_email }}</small>
+              </div>
+            </div>
+
+            {% if member.is_company_admin %}
+              <span class="mh-team-badge admin"><i class="fas fa-crown" aria-hidden="true"></i> Company Admin</span>
+              <div class="mh-team-member-actions">
+                <span style="color:var(--team-muted);font-size:.72rem"><i class="fas fa-shield-alt" aria-hidden="true"></i> Full company administration · Protected</span>
+              </div>
+            {% else %}
+              <span class="mh-team-badge"><i class="fas fa-layer-group" aria-hidden="true"></i>
+                {% for value, label in team_role_choices %}{% if member.access_level.value == value %}{{ label }}{% endif %}{% endfor %}
+              </span>
+              <div class="mh-team-member-actions">
+                <form method="POST" action="{{ url_for('project_dashboard.update_role') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="user_id" value="{{ member.id }}">
+                  <select name="role" aria-label="Department for {{ member.full_name }}">
+                    {% for value, label in team_role_choices %}
+                      <option value="{{ value }}" {% if member.access_level.value == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="mh-team-btn secondary" type="submit" title="Save department"><i class="fas fa-save" aria-hidden="true"></i> Save</button>
+                </form>
+                <form class="mh-team-remove" method="POST" action="{{ url_for('project_dashboard.delete_user') }}" onsubmit="return confirm('Remove this colleague from your company team? This action cannot be undone.');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="user_id" value="{{ member.id }}">
+                  <button class="mh-team-btn danger" type="submit" aria-label="Remove {{ member.full_name }}"><i class="fas fa-user-minus" aria-hidden="true"></i></button>
+                </form>
+              </div>
+            {% endif %}
+          </article>
+        {% else %}
+          <div class="mh-team-empty"><i class="fas fa-user-friends" aria-hidden="true"></i>No colleagues yet. Add your first team member to start connecting your operations.</div>
+        {% endfor %}
+        <div class="mh-team-empty" id="mh-team-no-results" hidden><i class="fas fa-search" aria-hidden="true"></i>No team members match your search.</div>
       </div>
     </section>
-    <section class="mh-team-card" style="margin-top:16px;grid-column:1 / -1">
-      <h2>Company governance</h2>
-      <p class="mh-team-muted">Transfer administration only when another trusted colleague is ready to take responsibility. Company closure requests are reviewed separately by MaterialHub.</p>
-      <form class="mh-team-inline" method="POST" action="{{ url_for('project_dashboard.transfer_company_admin') }}">
+  </div>
+
+  <section class="mh-team-governance" aria-labelledby="mh-team-governance-title">
+    <div class="mh-team-governance-inner">
+      <div class="mh-team-governance-copy">
+        <div class="mh-team-eyebrow">COMPANY GOVERNANCE</div>
+        <h2 id="mh-team-governance-title"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Transfer Company Admin</h2>
+        <p>Transfer administration only when a trusted colleague is ready to take responsibility. Your company plan and subscription status move with the administrator.</p>
+      </div>
+      <form class="mh-team-transfer" method="POST" action="{{ url_for('project_dashboard.transfer_company_admin') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <select name="user_id" aria-label="New Company Admin" required>
+        <select name="user_id" aria-label="Select the new Company Admin" required {% if company_team|length < 2 %}disabled{% endif %}>
           <option value="">Select a new Company Admin</option>
           {% for member in company_team %}
             {% if member.id != current_user.id and not member.is_company_admin %}
@@ -136,18 +249,31 @@
             {% endif %}
           {% endfor %}
         </select>
-        <button class="mh-team-btn secondary" type="submit" onclick="return confirm('Transfer Company Admin authority to the selected member?');">Transfer admin</button>
+        <button class="mh-team-btn secondary" type="submit" {% if company_team|length < 2 %}disabled{% endif %} onclick="return confirm('Transfer Company Admin authority to the selected colleague?');"><i class="fas fa-user-shield" aria-hidden="true"></i> Transfer admin</button>
       </form>
-      <form method="POST" action="{{ url_for('project_dashboard.request_company_deletion') }}" style="margin-top:18px">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="mh-team-field">
-          <label for="company-deletion-reason">Request company closure (optional reason)</label>
-          <input id="company-deletion-reason" type="text" name="reason" maxlength="2000" placeholder="Reason for the request">
-        </div>
-        <button class="mh-team-btn danger" type="submit" onclick="return confirm('Send a company closure request to MaterialHub for review? No company data will be deleted now.');">Request company closure</button>
-      </form>
-    </section>
+    </div>
+  </section>
 
-  </div>
+  <p class="mh-team-footnote"><i class="fas fa-lock" aria-hidden="true"></i> Company access is restricted to your organization. The Company Admin account cannot be removed or reassigned from the team directory.</p>
 </main>
+
+<script>
+(function () {
+  const search = document.getElementById('mh-team-search');
+  const roster = document.getElementById('mh-team-roster');
+  const empty = document.getElementById('mh-team-no-results');
+  if (!search || !roster || !empty) return;
+  const members = Array.from(roster.querySelectorAll('.mh-team-member'));
+  search.addEventListener('input', function () {
+    const term = search.value.trim().toLocaleLowerCase();
+    let visible = 0;
+    members.forEach(function (member) {
+      const match = (member.dataset.search || '').includes(term);
+      member.hidden = !match;
+      if (match) visible += 1;
+    });
+    empty.hidden = visible !== 0 || members.length === 0;
+  });
+})();
+</script>
 {% endblock %}
