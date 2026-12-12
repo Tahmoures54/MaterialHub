@@ -326,11 +326,41 @@ def my_workspace():
             "url": url_for("quality_control.quality_control"),
         })
 
+    plan_key = str(getattr(current_user, "subscription_plan", "trial") or "trial").strip().lower()
+    plan_labels = {
+        "trial": "45-Day Free Trial",
+        "free": "Free Plan",
+        "starter": "Starter",
+        "professional": "Professional",
+        "business": "Business",
+        "enterprise": "Enterprise",
+    }
+    workspace_plan_label = plan_labels.get(plan_key, plan_key.replace("_", " ").title())
+    subscription_status = str(getattr(current_user, "subscription_status", "trial") or "trial").strip().lower()
+    workspace_plan_status = {
+        "active": "Active",
+        "trial": "Trial",
+        "past_due": "Payment due",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "suspended": "Suspended",
+    }.get(subscription_status, subscription_status.replace("_", " ").title())
+    workspace_trial_days_remaining = None
+    if subscription_status == "trial":
+        try:
+            workspace_trial_days_remaining = max(int(current_user.trial_days_remaining()), 0)
+        except (AttributeError, TypeError, ValueError):
+            workspace_trial_days_remaining = None
+
     return render_template(
         "dashboard/workspace_hub.html",
         workspace_role=role_name,
         workspace_role_label=role_labels.get(role_name, "Project Team"),
         workspace_actions=_workspace_actions(role_name),
+        all_stages=_stage_navigation(),
+        workspace_plan_label=workspace_plan_label,
+        workspace_plan_status=workspace_plan_status,
+        workspace_trial_days_remaining=workspace_trial_days_remaining,
         is_company_admin=is_company_admin,
         company_team_count=company_team_count,
         operational_queues=operational_queues,
