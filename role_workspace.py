@@ -142,6 +142,20 @@ STAGE_DASHBOARDS = {
 }
 
 
+# All stages remain visible for process context; only the owning roles receive
+# operational links. The destination endpoints continue to enforce their own
+# server-side authorization and tenant boundaries.
+STAGE_ROLE_ACCESS = {
+    "material-coding": {"company_admin", "admin", "engineering", "procurement", "warehouse"},
+    "engineering-demand": {"company_admin", "admin", "project_manager", "engineering"},
+    "material-requisition": {"company_admin", "admin", "project_manager", "engineering", "procurement", "quality"},
+    "technical-review-po": {"company_admin", "admin", "project_manager", "procurement", "quality"},
+    "delivery": {"company_admin", "admin", "project_manager", "procurement", "delivery"},
+    "receiving-qc": {"company_admin", "admin", "quality", "warehouse"},
+    "warehouse-issue": {"company_admin", "admin", "warehouse"},
+}
+
+
 def _stage_navigation():
     return [
         {
@@ -448,6 +462,10 @@ def stage_dashboard(stage_slug):
     stage_index = next(index for index, item in enumerate(stages) if item["slug"] == stage_slug)
     stage = dict(stage_data)
     stage["slug"] = stage_slug
+    role_name = user_role()
+    allowed_roles = STAGE_ROLE_ACCESS.get(stage_slug, set())
+    can_operate_stage = role_name in allowed_roles
+    stage["actions"] = list(stage_data["actions"]) if can_operate_stage else []
     return render_template(
         stage["template"],
         stage=stage,
