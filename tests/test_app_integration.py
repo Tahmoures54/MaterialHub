@@ -530,7 +530,8 @@ def test_first_company_admin_lands_on_role_focused_workspace(client, app):
     after_team_setup = client.get("/workspace/", follow_redirects=False)
     assert after_team_setup.status_code == 200
     assert b"Company Admin" in after_team_setup.data
-    assert b"Start material coding" in after_team_setup.data
+    assert b"THE CANONICAL MATERIAL FLOW" in after_team_setup.data
+    assert b"/workspace/stages/material-coding" in after_team_setup.data
     assert b"Manage team" in after_team_setup.data
 
 
