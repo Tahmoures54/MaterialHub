@@ -508,7 +508,8 @@ def test_first_company_admin_lands_on_role_focused_workspace(client, app):
     first_visit = client.get("/workspace/", follow_redirects=False)
     assert first_visit.status_code == 200
     assert b"Company Admin" in first_visit.data
-    assert b"Create / Review Material Requests" in first_visit.data
+    assert b"Material Requisition (MR)" in first_visit.data
+    assert b"/workspace/stages/material-requisition" in first_visit.data
     assert b"Add team members" in first_visit.data
 
     with app.app_context():
@@ -529,8 +530,9 @@ def test_first_company_admin_lands_on_role_focused_workspace(client, app):
     after_team_setup = client.get("/workspace/", follow_redirects=False)
     assert after_team_setup.status_code == 200
     assert b"Company Admin" in after_team_setup.data
-    assert b"Start material coding" in after_team_setup.data
-    assert b"Manage team" in after_team_setup.data
+    assert b"THE CANONICAL MATERIAL FLOW" in after_team_setup.data
+    assert b"/workspace/stages/material-coding" in after_team_setup.data
+    assert b"Manage company team" in after_team_setup.data
 
 
 
@@ -544,7 +546,8 @@ def test_platform_admin_email_promotes_an_existing_account(client, app, monkeypa
     response = client.get("/workspace/", follow_redirects=False)
     assert response.status_code == 200
     assert b"Platform Admin" in response.data
-    assert b"Material Requisitions" in response.data
+    assert b"Material Requisition (MR)" in response.data
+    assert b"/workspace/stages/material-requisition" in response.data
     with app.app_context():
         persisted = db.session.get(User, existing_user.id)
         assert persisted.is_admin is True
@@ -559,8 +562,8 @@ def test_delivery_role_is_routed_to_logistics_workspace(client, app):
     response = client.get("/workspace/", follow_redirects=True)
     assert response.status_code == 200
     assert b"Delivery &amp; Logistics" in response.data
-    assert b"Delivery Overview" in response.data
-    assert b"Track Deliveries" in response.data
+    assert b"Delivery" in response.data
+    assert b"/workspace/stages/delivery" in response.data
 
 
 

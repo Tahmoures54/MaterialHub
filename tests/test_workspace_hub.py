@@ -42,20 +42,26 @@ def test_workspace_hub_requires_authentication(client):
     assert response.status_code in (302, 401)
 
 
-def test_workspace_hub_is_a_simple_action_center(client, app):
+def test_workspace_hub_is_a_seven_stage_command_center(client, app):
     _sign_in(client, app)
     response = client.get("/workspace/")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "Welcome, Workspace Tester" in html
-    assert "Your work" in html
-    assert "Material Requisitions" in html
-    assert "Purchase Orders" in html
-    assert "Delivery Tracking" in html
-    assert "Material Coding System" not in html
-    assert "Engineering Demand" not in html
-    assert "STAGE 01" not in html
-    assert "One connected material journey" not in html
+    assert "My pending actions" in html
+    for stage_title in [
+        "Material Coding System", "Engineering Demand", "Material Requisition (MR)",
+        "Technical Review &amp; Purchase Orders", "Delivery", "Receiving &amp; Quality Control",
+        "Warehouse &amp; Issue",
+    ]:
+        assert stage_title in html
+    for slug in [
+        "material-coding", "engineering-demand", "material-requisition",
+        "technical-review-po", "delivery", "receiving-qc", "warehouse-issue",
+    ]:
+        assert f"/workspace/stages/{slug}" in html
+    assert "One material journey. Seven connected stages." in html
+    assert "My pending actions" in html
     assert "mh-sidebar" not in html
 
 
@@ -146,10 +152,10 @@ def test_company_admin_gets_team_setup_prompt_until_a_colleague_is_added(client,
     _sign_in(client, app, company_admin=True)
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
-    assert "First, build your company team" in html
-    assert "Invite the colleagues" in html
+    assert "Bring your operations team into one workspace" in html
+    assert "Invite Engineering, Purchasing, Logistics, Quality and Warehouse colleagues" in html
     assert "Add team members" in html
-    assert "GETTING YOUR WORKSPACE READY" in html
+    assert "GET YOUR TEAM READY" in html
 
 
 def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, app):
@@ -167,9 +173,10 @@ def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, ap
     assert added.status_code == 200
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
-    assert "Your team is ready to start" in html
-    assert "2 team accounts" in html
-    assert "Start material coding" in html
+    assert "THE CANONICAL MATERIAL FLOW" in html
+    assert "Team" in html
+    assert "2" in html
+    assert "Material Coding System" in html
     assert "WhatsApp" not in html
     assert "LinkedIn" not in html
 
@@ -205,3 +212,53 @@ def test_quality_role_sees_receiving_qc_queue_but_not_stock_issue_queue(client, 
     assert "Goods receipt lines awaiting QC" in html
     assert "Inventory available for issue" not in html
     assert "Open tenders" not in html
+
+
+def test_workspace_header_shows_plan_and_role_for_signed_in_user(client, app):
+    _sign_in(client, app, company_admin=True)
+    response = client.get("/workspace/")
+    html = response.get_data(as_text=True)
+    assert "Workspace Tester" in html
+    assert "Workspace Test Co" in html
+    assert "Company Admin" in html
+    assert "45-Day Free Trial" in html
+    assert "Trial" in html
+
+
+def test_all_seven_stage_entry_points_are_visible_to_operational_roles(client, app):
+    _sign_in(client, app)
+    html = client.get("/workspace/").get_data(as_text=True)
+    for slug in (
+        "material-coding", "engineering-demand", "material-requisition",
+        "technical-review-po", "delivery", "receiving-qc", "warehouse-issue",
+    ):
+        assert f"/workspace/stages/{slug}" in html
+
+
+def test_workspace_keeps_team_management_as_a_secondary_admin_action(client, app):
+    _sign_in(client, app, company_admin=True)
+    html = client.get("/workspace/").get_data(as_text=True)
+    assert "Add team members" in html
+    assert "THE CANONICAL MATERIAL FLOW" in html
+    assert html.index("THE CANONICAL MATERIAL FLOW") < html.index("Add team members")
+
+
+def test_stage_actions_are_scoped_to_the_assigned_operational_role(client, app):
+    from tests.test_app_integration import _persist_user, _authenticate_session
+
+    engineer = _persist_user(app, "stage-engineer@example.com", AccessLevel.engineering, "Stage Role EPC")
+    warehouse = _persist_user(app, "stage-warehouse@example.com", AccessLevel.warehouse, "Stage Role EPC")
+
+    _authenticate_session(client, engineer)
+    engineering_stage = client.get("/workspace/stages/engineering-demand").get_data(as_text=True)
+    warehouse_stage = client.get("/workspace/stages/warehouse-issue").get_data(as_text=True)
+    assert "Open Material Requisitions" in engineering_stage
+    assert "Warehouse Operations" not in warehouse_stage
+    assert "Process visibility" in warehouse_stage
+
+    _authenticate_session(client, warehouse)
+    warehouse_stage = client.get("/workspace/stages/warehouse-issue").get_data(as_text=True)
+    engineering_stage = client.get("/workspace/stages/engineering-demand").get_data(as_text=True)
+    assert "Warehouse Operations" in warehouse_stage
+    assert "Process visibility" in engineering_stage
+    assert "Open Material Requisitions" not in engineering_stage
