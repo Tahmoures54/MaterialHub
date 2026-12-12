@@ -48,7 +48,7 @@ def test_workspace_hub_is_a_seven_stage_command_center(client, app):
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "Welcome, Workspace Tester" in html
-    assert "Your work" in html
+    assert "My pending actions" in html
     for stage_title in [
         "Material Coding System", "Engineering Demand", "Material Requisition (MR)",
         "Technical Review &amp; Purchase Orders", "Delivery", "Receiving &amp; Quality Control",
