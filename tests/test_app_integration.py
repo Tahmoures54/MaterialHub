@@ -509,7 +509,7 @@ def test_first_company_admin_lands_on_role_focused_workspace(client, app):
     assert first_visit.status_code == 200
     assert b"Company Admin" in first_visit.data
     assert b"Create / Review Material Requests" in first_visit.data
-    assert b"Manage company team" in first_visit.data
+    assert b"Add team members" in first_visit.data
 
     with app.app_context():
         teammate = User(
@@ -529,7 +529,8 @@ def test_first_company_admin_lands_on_role_focused_workspace(client, app):
     after_team_setup = client.get("/workspace/", follow_redirects=False)
     assert after_team_setup.status_code == 200
     assert b"Company Admin" in after_team_setup.data
-    assert b"Manage company team" in after_team_setup.data
+    assert b"Start material coding" in after_team_setup.data
+    assert b"Manage team" in after_team_setup.data
 
 
 
