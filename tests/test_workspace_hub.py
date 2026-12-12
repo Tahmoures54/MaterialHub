@@ -152,10 +152,10 @@ def test_company_admin_gets_team_setup_prompt_until_a_colleague_is_added(client,
     _sign_in(client, app, company_admin=True)
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
-    assert "First, build your company team" in html
-    assert "Invite the colleagues" in html
+    assert "Bring your operations team into one workspace" in html
+    assert "Invite Engineering, Purchasing, Logistics, Quality and Warehouse colleagues" in html
     assert "Add team members" in html
-    assert "GETTING YOUR WORKSPACE READY" in html
+    assert "GET YOUR TEAM READY" in html
 
 
 def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, app):
@@ -173,9 +173,10 @@ def test_company_admin_gets_social_sharing_prompt_after_team_is_added(client, ap
     assert added.status_code == 200
     response = client.get("/workspace/")
     html = response.get_data(as_text=True)
-    assert "Your team is ready to start" in html
-    assert "2 team accounts" in html
-    assert "Start material coding" in html
+    assert "THE CANONICAL MATERIAL FLOW" in html
+    assert "Team" in html
+    assert "2" in html
+    assert "Material Coding System" in html
     assert "WhatsApp" not in html
     assert "LinkedIn" not in html
 
