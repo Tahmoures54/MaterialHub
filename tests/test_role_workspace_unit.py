@@ -89,7 +89,11 @@ def test_quality_assurance_is_a_control_thread_across_all_seven_stages():
     ]:
         assert checkpoint.lower() in source.lower()
     assert "stage.quality_checkpoint" in stage_base
-    assert "CONTINUOUS QUALITY ASSURANCE" in lifecycle
+    # Public lifecycle motion must show QC as embedded checkpoints, not a second flow.
+    for checkpoint in ["SPEC", "MR REVIEW", "ITP REVIEW", "FAT / SOURCE", "RECEIVING", "RELEASE"]:
+        assert checkpoint in lifecycle
+    assert "mh-quality-thread" not in lifecycle
+    assert "CONTINUOUS QUALITY ASSURANCE" not in lifecycle
     assert "Pre-purchase QC Reviews" in source
 
 
