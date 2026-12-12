@@ -16,13 +16,13 @@
     <div class="mh-flow-route" role="group" aria-label="{% if lifecycle_is_fa %}هفت مرحله چرخه متریال؛ برای مشاهده جزئیات هر مرحله انتخاب کنید{% else %}Seven material lifecycle stages. Select a stage to see its handoff.{% endif %}">
       <div class="mh-flow-rail" aria-hidden="true"><span class="mh-flow-rail-fill"></span></div>
       <span class="mh-flow-parcel" aria-hidden="true"><i class="fas fa-box"></i></span>
-      <button class="mh-flow-stop is-active" type="button" aria-pressed="true" data-step="0"><span class="mh-flow-number">01</span><span class="mh-flow-short">{% if lifecycle_is_fa %}کدینگ{% else %}Code{% endif %}</span></button>
+      <button class="mh-flow-stop is-active" type="button" aria-pressed="true" data-step="0"><span class="mh-flow-number">01</span><span class="mh-flow-short">{% if lifecycle_is_fa %}کدینگ{% else %}Code{% endif %}</span><span class="mh-flow-qc" title="{% if lifecycle_is_fa %}کنترل مشخصات و استاندارد متریال{% else %}Material specification and standards check{% endif %}"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>{% if lifecycle_is_fa %}مشخصات{% else %}SPEC{% endif %}</span></span></button>
       <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="1"><span class="mh-flow-number">02</span><span class="mh-flow-short">{% if lifecycle_is_fa %}نیاز{% else %}Demand{% endif %}</span></button>
-      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="2"><span class="mh-flow-number">03</span><span class="mh-flow-short">{% if lifecycle_is_fa %}درخواست MR{% else %}MR{% endif %}</span></button>
-      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="3"><span class="mh-flow-number">04</span><span class="mh-flow-short">{% if lifecycle_is_fa %}خرید PO{% else %}PO{% endif %}</span></button>
-      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="4"><span class="mh-flow-number">05</span><span class="mh-flow-short">{% if lifecycle_is_fa %}حمل{% else %}Delivery{% endif %}</span></button>
-      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="5"><span class="mh-flow-number">06</span><span class="mh-flow-short">{% if lifecycle_is_fa %}کنترل QC{% else %}QC{% endif %}</span></button>
-      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="6"><span class="mh-flow-number">07</span><span class="mh-flow-short">{% if lifecycle_is_fa %}تحویل سایت{% else %}Site Issue{% endif %}</span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="2"><span class="mh-flow-number">03</span><span class="mh-flow-short">{% if lifecycle_is_fa %}درخواست MR{% else %}MR{% endif %}</span><span class="mh-flow-qc" title="{% if lifecycle_is_fa %}بازبینی فنی و کیفیت درخواست متریال{% else %}MR technical and quality review{% endif %}"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>{% if lifecycle_is_fa %}بازبینی MR{% else %}MR REVIEW{% endif %}</span></span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="3"><span class="mh-flow-number">04</span><span class="mh-flow-short">{% if lifecycle_is_fa %}خرید PO{% else %}PO{% endif %}</span><span class="mh-flow-qc" title="{% if lifecycle_is_fa %}بررسی مدارک تأمین‌کننده و برنامه بازرسی ITP پیش از خرید{% else %}Pre-purchase supplier document and ITP review{% endif %}"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>{% if lifecycle_is_fa %}ITP{% else %}ITP REVIEW{% endif %}</span></span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="4"><span class="mh-flow-number">05</span><span class="mh-flow-short">{% if lifecycle_is_fa %}حمل{% else %}Delivery{% endif %}</span><span class="mh-flow-qc" title="{% if lifecycle_is_fa %}بازرسی مبدأ یا آزمون پذیرش کارخانه، در صورت نیاز{% else %}Source inspection or factory acceptance test, when required{% endif %}"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>{% if lifecycle_is_fa %}FAT{% else %}FAT / SOURCE{% endif %}</span></span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="5"><span class="mh-flow-number">06</span><span class="mh-flow-short">{% if lifecycle_is_fa %}کنترل QC{% else %}QC{% endif %}</span><span class="mh-flow-qc" title="{% if lifecycle_is_fa %}بازرسی دریافت، ثبت عدم انطباق و تعیین مقدار پذیرفته‌شده{% else %}Receiving inspection, non-conformance and accepted quantity recording{% endif %}"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>{% if lifecycle_is_fa %}دریافت{% else %}RECEIVING{% endif %}</span></span></button>
+      <button class="mh-flow-stop" type="button" aria-pressed="false" data-step="6"><span class="mh-flow-number">07</span><span class="mh-flow-short">{% if lifecycle_is_fa %}تحویل سایت{% else %}Site Issue{% endif %}</span><span class="mh-flow-qc" title="{% if lifecycle_is_fa %}آزادسازی مقدار تأییدشده برای انبار و تحویل به سایت{% else %}Release accepted material to warehouse stock and site issue{% endif %}"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>{% if lifecycle_is_fa %}آزادسازی{% else %}RELEASE{% endif %}</span></span></button>
     </div>
 
     <article class="mh-flow-detail" aria-live="polite" aria-atomic="true">
@@ -40,18 +40,7 @@
       </div>
     </article>
 
-    <div class="mh-quality-thread" role="group" aria-label="Continuous quality assurance controls">
-      <div class="mh-quality-thread-heading"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>CONTINUOUS QUALITY ASSURANCE</span><small>Risk-based QC controls across the full material journey</small></div>
-      <ol>
-        <li><b>01</b><span>Material specification</span></li>
-        <li><b>02</b><span>MR quality review</span></li>
-        <li><b>03</b><span>Pre-PO supplier / ITP review</span></li>
-        <li><b>04</b><span>Source inspection / FAT</span></li>
-        <li><b>05</b><span>Receiving inspection</span></li>
-        <li><b>06</b><span>Release to warehouse &amp; site</span></li>
-      </ol>
-    </div>
-    <p class="mh-flow-footnote">{% if lifecycle_is_fa %}این موشن گراف، مسئولیت‌های معمول هر واحد را نشان می‌دهد؛ سطح دسترسی و گردش تأیید نهایی بر اساس ساختار سازمانی هر شرکت تنظیم می‌شود.{% else %}This animation illustrates typical team responsibilities. Actual permissions and approval routes are configured for each company's organization.{% endif %}</p>
+    <p class="mh-flow-footnote">{% if lifecycle_is_fa %}نقاط کنترل QC درون مراحل مرتبط نمایش داده شده‌اند. دامنه بازرسی‌ها بر اساس ریسک تعیین می‌شود و سطح دسترسی و مسیر تأیید هر شرکت قابل تنظیم است.{% else %}QC checkpoints are shown within the relevant lifecycle stages. Their scope is risk-based, and actual inspections, permissions and approval routes are configured for each company's organization.{% endif %}</p>
   </div>
 </section>
 
@@ -70,18 +59,13 @@
   #material-lifecycle .mh-flow-stop{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:.55rem;min-width:0;padding:0 .1rem;border:0;background:transparent;color:#607782;cursor:pointer;font:inherit}
   #material-lifecycle .mh-flow-number{display:grid;place-items:center;width:48px;height:48px;border:2px solid #cbdde2;border-radius:50%;background:#fff;color:#607782;font-size:.78rem;font-weight:900;transition:all .3s ease}
   #material-lifecycle .mh-flow-short{font-size:.75rem;font-weight:800;text-align:center;white-space:normal;line-height:1.35}
+  #material-lifecycle .mh-flow-qc{display:inline-flex;align-items:center;justify-content:center;gap:.22rem;max-width:100%;margin-top:.05rem;padding:.2rem .34rem;border:1px solid #b8dfe2;border-radius:999px;background:#f0fbfa;color:#28717a;font-size:.52rem;font-weight:900;letter-spacing:.015em;line-height:1.25;white-space:nowrap;opacity:.78;transition:background .25s,border-color .25s,color .25s,opacity .25s,transform .25s}
+  #material-lifecycle .mh-flow-qc i{font-size:.55rem}
+  #material-lifecycle .mh-flow-stop.is-active .mh-flow-qc{border-color:#0b929b;background:#dff8f5;color:#066c75;opacity:1;transform:translateY(-1px);box-shadow:0 2px 8px #087f981c}
+  #material-lifecycle .mh-flow-stop:focus-visible .mh-flow-qc{outline:2px solid #f59e0b;outline-offset:2px}
   #material-lifecycle .mh-flow-stop.is-active .mh-flow-number{border-color:#087f98;background:#e4f9fc;color:#076b80;box-shadow:0 0 0 6px #0e9ab31a;transform:scale(1.08)}
   #material-lifecycle .mh-flow-stop.is-active .mh-flow-short{color:#087f98}
   #material-lifecycle .mh-flow-stop:focus-visible,#material-lifecycle .mh-flow-controls button:focus-visible{outline:3px solid #f59e0b;outline-offset:4px;border-radius:8px}
-  #material-lifecycle .mh-quality-thread{max-width:1050px;margin:-.1rem auto 1.35rem;padding:1rem 1.1rem;border:1px solid #b9e1e2;border-radius:14px;background:linear-gradient(110deg,#effbfa,#f8fcff)}
-  #material-lifecycle .mh-quality-thread-heading{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;color:#087f8c;font-size:.7rem;font-weight:950;letter-spacing:.09em}
-  #material-lifecycle .mh-quality-thread-heading small{margin-left:auto;color:#607782;font-size:.68rem;font-weight:650;letter-spacing:0}
-  #material-lifecycle .mh-quality-thread ol{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.45rem;margin:.8rem 0 0;padding:0;list-style:none}
-  #material-lifecycle .mh-quality-thread li{display:grid;gap:.28rem;padding:.55rem .6rem;border-left:2px solid #18a2a8;border-radius:0 8px 8px 0;background:#fff;color:#365a66;font-size:.69rem;font-weight:750;line-height:1.45}
-  #material-lifecycle .mh-quality-thread li b{color:#087f98;font-size:.65rem}
-  #material-lifecycle[dir="rtl"] .mh-quality-thread li{border-left:0;border-right:2px solid #18a2a8;border-radius:8px 0 0 8px}
-  @media(max-width:700px){#material-lifecycle .mh-quality-thread ol{grid-template-columns:repeat(3,minmax(0,1fr))}#material-lifecycle .mh-quality-thread-heading small{width:100%;margin-left:0}}
-  @media(max-width:430px){#material-lifecycle .mh-quality-thread{padding:.8rem .65rem}#material-lifecycle .mh-quality-thread ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
   #material-lifecycle .mh-flow-detail{max-width:920px;margin:0 auto;padding:clamp(1rem,2.5vw,1.7rem);border:1px solid #d5e9ed;border-radius:17px;background:#fff;box-shadow:0 12px 35px #0b52600d;animation:mhFlowReveal .4s ease both}
   #material-lifecycle .mh-flow-detail-top{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
   #material-lifecycle .mh-flow-detail-index{color:#087f98;font-size:.72rem;font-weight:950;letter-spacing:.08em}
@@ -98,8 +82,8 @@
   #material-lifecycle .mh-flow-auto-label{color:#81949c;font-size:.63rem;font-weight:850;letter-spacing:.1em}
   #material-lifecycle .mh-flow-footnote{max-width:920px;margin:.9rem auto 0;color:#71858d;font-size:.72rem;line-height:1.7;text-align:center}
   @keyframes mhFlowReveal{from{opacity:.45;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-  @media(max-width:700px){#material-lifecycle .mh-flow-route{gap:0}#material-lifecycle .mh-flow-number{width:38px;height:38px;font-size:.68rem}#material-lifecycle .mh-flow-rail{top:19px}#material-lifecycle .mh-flow-parcel{top:7px;width:23px;height:23px}#material-lifecycle .mh-flow-short{font-size:.65rem}#material-lifecycle .mh-flow-intro{margin-bottom:1.2rem}}
-  @media(max-width:430px){#material-lifecycle .mh-flow-animation{padding:.9rem .55rem}#material-lifecycle .mh-flow-route{margin-inline:-.1rem}#material-lifecycle .mh-flow-number{width:31px;height:31px;border-width:1.5px;font-size:.6rem}#material-lifecycle .mh-flow-rail{top:15px}#material-lifecycle .mh-flow-parcel{top:4px;width:20px;height:20px;font-size:.52rem}#material-lifecycle .mh-flow-short{font-size:.56rem;letter-spacing:-.02em}#material-lifecycle .mh-flow-stop{gap:.42rem}#material-lifecycle .mh-flow-controls button{padding:.4rem .55rem;font-size:.7rem}}
+  @media(max-width:700px){#material-lifecycle .mh-flow-route{gap:0}#material-lifecycle .mh-flow-number{width:38px;height:38px;font-size:.68rem}#material-lifecycle .mh-flow-rail{top:19px}#material-lifecycle .mh-flow-parcel{top:7px;width:23px;height:23px}#material-lifecycle .mh-flow-short{font-size:.65rem}#material-lifecycle .mh-flow-qc{font-size:.43rem;padding:.16rem .22rem;gap:.14rem}#material-lifecycle .mh-flow-qc i{font-size:.46rem}#material-lifecycle .mh-flow-intro{margin-bottom:1.2rem}}
+  @media(max-width:430px){#material-lifecycle .mh-flow-animation{padding:.9rem .55rem}#material-lifecycle .mh-flow-route{margin-inline:-.1rem}#material-lifecycle .mh-flow-number{width:31px;height:31px;border-width:1.5px;font-size:.6rem}#material-lifecycle .mh-flow-rail{top:15px}#material-lifecycle .mh-flow-parcel{top:4px;width:20px;height:20px;font-size:.52rem}#material-lifecycle .mh-flow-short{font-size:.56rem;letter-spacing:-.02em}#material-lifecycle .mh-flow-qc{font-size:.36rem;padding:.14rem .16rem;letter-spacing:-.035em}#material-lifecycle .mh-flow-qc i{font-size:.4rem}#material-lifecycle .mh-flow-stop{gap:.35rem}#material-lifecycle .mh-flow-controls button{padding:.4rem .55rem;font-size:.7rem}}
   @media(prefers-reduced-motion:reduce){#material-lifecycle .mh-flow-rail-fill,#material-lifecycle .mh-flow-parcel,#material-lifecycle .mh-flow-number{transition:none!important}#material-lifecycle .mh-flow-detail{animation:none!important}}
   #material-lifecycle[dir="rtl"] .mh-flow-rail-fill{margin-left:auto}
 </style>
